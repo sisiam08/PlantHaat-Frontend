@@ -97,6 +97,7 @@ list filter, detail page or action. Tick a row only after verifying the item at 
 | `/admin/stuck-orders` | Flagged queue, reminder count, overdue filter, age. | ✅ PageHeader; tables/filters/actions retained (no aggregate series, so no new chart). queue unchanged. |
 | `/admin/cod-risk` | Risk profiles, status/whitelist actions, search. | ✅ PageHeader; tables/filters/actions retained (no aggregate series, so no new chart). list/actions unchanged. |
 | `/admin/delivery-rates` | Courier quote health, cache table with from/to/source/stale filters, manual overrides (create/delete/CSV dry-run + import), Dhaka thana City/Sub-Urban editor, District → Steadfast mapping (unmapped highlighted), pickup warm-up. | — PageHeader + stacked cards; no chart (operational data). Uses existing tables/inputs; live switch is shown as OFF by default. |
+| `/admin/courier` | Steadfast connections (status, balance, last verified/webhook, open issues), issue queue with resolve/dismiss, booking failures, raw webhook viewer with replay, admin pickup retry. | � PageHeader + stacked cards/tables; fake-server tested at 360/1280; no chart (operational data). |
 | `/admin/content-reports` | Report list and hide/resolve actions. | ✅ PageHeader; tables/filters/actions retained (no aggregate series, so no new chart). list/actions unchanged. |
 | `/admin/review-reports` | Report list, resolve/hide/unhide review. | ✅ PageHeader; tables/filters/actions retained (no aggregate series, so no new chart). list/actions unchanged. |
 | `/admin/highlights` | Slides, master switch, autoplay/interval, reorder, duplicate/delete, previews, warnings. | ✅ PageHeader; tables/filters/actions retained (no aggregate series, so no new chart). editor unchanged. |
@@ -117,6 +118,7 @@ list filter, detail page or action. Tick a row only after verifying the item at 
 | `/seller/payout-accounts` | Canonical masked destination list/add/delete with cooldown messaging. | ✅ PageHeader; tables/forms/actions retained (no aggregate series, so no new chart). actions unchanged (no supporting series). |
 | `/seller/complaints`, `/[id]` | Queue filters; thread, response text/photos, deadlines. | ✅ PageHeader + disputes health strip (open/due soon/avg resolution/status bars); list/thread unchanged. |
 | `/seller/reviews`, `/seller/questions` | Review list/reply/report; question list/answer. | ✅ Reviews: PageHeader + rating distribution strip. Questions: PageHeader + list unchanged (no rating series). |
+| `/seller/courier` | Steadfast connect wizard, pickup details, one-time webhook URL/token, balance warning and money rules. | - PageHeader + cards; fake-server browser tests at 360/1280; manual sellers see the honest empty state. |
 | `/seller/shop`, `/seller/delivery-zones` | Shop profile fields/logo/banner/vacation; zones CRUD. | ✅ PageHeader; tables/forms/actions retained (no aggregate series, so no new chart). forms/actions unchanged. |
 | `/seller/analytics` | Range selector, delivered/revenue/commission/AOV KPIs, rating, daily revenue bars, orders by status, top products, low stock. | ✅ Existing charts retained; no information removed. |
 | `/seller/cancellation-requests`, `/seller/apply` | Request queue/respond; onboarding wizard + approved notice. | ✅ PageHeader; tables/forms/actions retained (no aggregate series, so no new chart). flows unchanged. |
@@ -223,4 +225,3 @@ Deliberate differences (not copied): pastel purple/pink/teal palette (PlantHaat 
   state 4,232 px. Verified at en/bn x 390/360 with axe 0 violations and 44 px button. Review shots:
   `_review-shots/seller-dashboard-390-after.png`, `...-390-bn-after.png`,
   `...-390-performance-open.png`, `...-360-after.png`.
-

@@ -247,6 +247,11 @@ function ShopForm({ shop }: { shop: SellerShop }) {
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">{t("quoteUnavailableNote")}</p>
+            <div>
+              <Button asChild type="button" variant="outline" size="sm">
+                <Link href="/seller/courier">{t("courierSettings")}</Link>
+              </Button>
+            </div>
             <FormField label={t("address")} {...form.register("address")} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
@@ -425,14 +430,3 @@ function VacationCard({ shop }: { shop: SellerShop }) {
     </Card>
   );
 }
-
-
-
-
-
-
-
-
-
-
-

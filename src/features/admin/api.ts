@@ -147,6 +147,15 @@ export const adminApi = {
     apiPost<{ reactivated: boolean }>(`/admin/shops/${encodeURIComponent(id)}/reactivate`).then(
       (result) => result.data,
     ),
+  setShopDuesGrace: (id: string, input: { days: number; reason: string }) =>
+    apiPost<import("./types").AdminShopListItem>(
+      `/admin/shops/${encodeURIComponent(id)}/dues-grace`,
+      input,
+    ).then((result) => result.data),
+  clearShopDuesGrace: (id: string) =>
+    apiDelete<import("./types").AdminShopListItem>(
+      `/admin/shops/${encodeURIComponent(id)}/dues-grace`,
+    ).then((result) => result.data),
 
   /* ───────────────────────── products ───────────────────────── */
   listProducts: (params?: { status?: string; page?: number; limit?: number }) =>
@@ -484,7 +493,87 @@ export const adminApi = {
   warmUpDeliveryPickup: (shopId: string) =>
     apiPost<{ queued: number; liveEnabled: boolean }>("/admin/delivery-rates/warm-up", {
       shopId,
-    }).then((result) => result.data),  reconciliation: (params?: { from?: string; to?: string }) =>
+    }).then((result) => result.data),
+  courierConnections: (params?: { status?: string; page?: number; limit?: number }) =>
+    apiGet<import("./types").AdminCourierConnection[]>(
+      "/admin/courier/connections",
+      qs(params),
+    ).then((result) => paginated(result)),
+  setCourierConnectionStatus: (id: string, action: "disable" | "enable") =>
+    apiPost<{ id: string; status: string }>(
+      `/admin/courier/connections/${encodeURIComponent(id)}/${action}`,
+    ).then((result) => result.data),
+  courierIssues: (params?: { status?: string; type?: string; page?: number; limit?: number }) =>
+    apiGet<import("./types").AdminCourierIssue[]>("/admin/courier/issues", qs(params)).then(
+      (result) => paginated(result),
+    ),
+  resolveCourierIssue: (
+    id: string,
+    input: { status: "RESOLVED" | "DISMISSED"; note?: string },
+  ) =>
+    apiPost<import("./types").AdminCourierIssue>(
+      `/admin/courier/issues/${encodeURIComponent(id)}/resolve`,
+      input,
+    ).then((result) => result.data),
+  resolvePartialCourierIssue: (
+    id: string,
+    input: {
+      outcome: "DELIVERED" | "FAILED";
+      note: string;
+      reauthToken: string;
+    },
+  ) =>
+    apiPost<import("./types").AdminCourierIssue>(
+      `/admin/courier/issues/${encodeURIComponent(id)}/resolve-partial`,
+      { outcome: input.outcome, note: input.note },
+      { headers: { "x-settings-reauth": input.reauthToken } },
+    ).then((result) => result.data),
+  courierBookingFailures: (params?: { page?: number; limit?: number }) =>
+    apiGet<import("./types").AdminCourierBookingFailure[]>(
+      "/admin/courier/booking-failures",
+      qs(params),
+    ).then((result) => paginated(result)),
+  courierWebhooks: (params?: { page?: number; limit?: number }) =>
+    apiGet<import("./types").AdminCourierWebhook[]>("/admin/courier/webhooks", qs(params)).then(
+      (result) => paginated(result),
+    ),
+  replayCourierWebhook: (id: string) =>
+    apiPost<{ queued: boolean }>(
+      `/admin/courier/webhooks/${encodeURIComponent(id)}/replay`,
+    ).then((result) => result.data),
+  courierPayouts: (params?: {
+    connectionId?: string;
+    match?: "matched" | "unmatched";
+    page?: number;
+    limit?: number;
+  }) =>
+    apiGet<import("./types").AdminCourierPayout[]>(
+      "/admin/courier/payouts",
+      qs(params),
+    ).then((result) => paginated(result)),
+  syncCourierPayouts: () =>
+    apiPost<{ queued: number }>("/admin/courier/payouts/sync").then(
+      (result) => result.data,
+    ),
+  courierVariance: (params?: {
+    from?: string;
+    to?: string;
+    shopId?: string;
+    lane?: string;
+    origin?: string;
+    destination?: string;
+    quoteSource?: string;
+    page?: number;
+    limit?: number;
+  }) =>
+    apiGet<import("./types").AdminCourierVariance>(
+      "/admin/courier/variance",
+      qs(params),
+    ).then((result) => result.data),
+  retryCourierPickup: (shopOrderId: string) =>
+    apiPost<{ queued: boolean }>(
+      `/admin/courier/shop-orders/${encodeURIComponent(shopOrderId)}/retry-pickup`,
+    ).then((result) => result.data),  reconciliation: (params?: { from?: string; to?: string }) =>
     apiGet<ReconciliationResult>("/admin/reconciliation", qs(params)).then((result) => result.data),
 };
 
@@ -515,7 +604,12 @@ export const adminSettlementApi = {
       `/admin/complaints/${encodeURIComponent(id)}/decision`,
       input,
     ).then((result) => result.data),
-  listWithdrawals: (params?: { status?: string; page?: number; limit?: number }) =>
+  listWithdrawals: (params?: {
+    status?: string;
+    due?: "soonest" | "overdue";
+    page?: number;
+    limit?: number;
+  }) =>
     apiGet<import("./types").AdminWithdrawalView[]>("/admin/withdrawals", qs(params)).then(
       (result) => paginated(result),
     ),

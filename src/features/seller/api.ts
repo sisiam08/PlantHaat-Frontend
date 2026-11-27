@@ -2,6 +2,8 @@ import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/common";
 import type {
   AddDocumentInput,
+  CourierPickupInput,
+  SellerCourierStatus,
   AdjustedStockView,
   AdjustStockInput,
   CreatePayoutAccountInput,
@@ -40,6 +42,28 @@ function paginated<T>(result: { data: T[]; meta?: PaginationMeta }) {
 }
 
 export const sellerApi = {
+  // Steadfast courier connection
+  courierStatus: () =>
+    apiGet<SellerCourierStatus>("/seller/courier").then((result) => result.data),
+  connectCourier: (input: { apiKey: string; secretKey: string }) =>
+    apiPut<SellerCourierStatus>("/seller/courier/connection", input).then(
+      (result) => result.data,
+    ),
+  testCourier: () =>
+    apiPost<SellerCourierStatus>("/seller/courier/test").then((result) => result.data),
+  saveCourierPickup: (input: CourierPickupInput) =>
+    apiPut<SellerCourierStatus>("/seller/courier/pickup", input).then(
+      (result) => result.data,
+    ),
+  rotateCourierWebhook: () =>
+    apiPost<{ webhookUrl: string; webhookToken: string }>(
+      "/seller/courier/webhook/rotate-token",
+    ).then((result) => result.data),
+  disconnectCourier: () =>
+    apiDelete<SellerCourierStatus>("/seller/courier/connection").then(
+      (result) => result.data,
+    ),
+
   // Dashboard (requires an approved seller with an active shop)
   dashboard: () =>
     apiGet<SellerDashboardCounters>("/seller/dashboard").then((result) => result.data),

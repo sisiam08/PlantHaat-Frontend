@@ -73,6 +73,7 @@ export function DashboardClient({
   const tComplaintStatus = useTranslations("seller.complaintStatus");
   const tWallet = useTranslations("part4.wallet");
   const tShop = useTranslations("seller.shop");
+  const tCourier = useTranslations("seller.courier");
   const tc = useTranslations("common");
   const locale = useLocale();
   const { user } = useAuth();
@@ -101,6 +102,12 @@ export function DashboardClient({
   const shop = useQuery({
     queryKey: queryKeys.seller.shop,
     queryFn: sellerApi.getShop,
+    enabled: approved,
+    retry: false,
+  });
+  const courier = useQuery({
+    queryKey: queryKeys.seller.courier,
+    queryFn: sellerApi.courierStatus,
     enabled: approved,
     retry: false,
   });
@@ -194,6 +201,41 @@ export function DashboardClient({
           </Link>
         </p>
       ) : null}
+      {approved ? (
+        <Card className="rounded-2xl">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{tCourier("statusTitle")}</span>
+              <Badge variant={courier.data?.status === "ACTIVE" ? "default" : "outline"}>
+                {courier.data?.status === "ACTIVE"
+                  ? tCourier("connectedBadge")
+                  : tCourier("manualBadge")}
+              </Badge>
+              {courier.data?.lowBalanceLevel && courier.data.lowBalanceLevel !== "OK" ? (
+                <Badge variant="destructive">
+                  {courier.data.lowBalanceLevel === "CRITICAL"
+                    ? tCourier("balanceCritical")
+                    : tCourier("balanceWarn")}
+                </Badge>
+              ) : null}
+              {courier.data?.balance ? (
+                <span className="text-muted-foreground">
+                  {tCourier("balance")}: {courier.data.balance}
+                </span>
+              ) : null}
+              {courier.data && courier.data.issues.length > 0 ? (
+                <Badge variant="secondary">
+                  {courier.data.issues.length} {tCourier("issuesTitle")}
+                </Badge>
+              ) : null}
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/seller/courier">{tCourier("title")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {approved ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="text-xs">{t("applicationStatus")}</span>
@@ -1026,4 +1068,3 @@ function Trend({
     </div>
   );
 }
-

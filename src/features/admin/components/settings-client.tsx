@@ -36,7 +36,7 @@ import { toApiError } from "@/lib/api/client";
 import { adminApi } from "../api";
 import type { AdminSettingDefinition, AdminSettings } from "../types";
 
-const GROUPS = ["home", "payments", "orders", "wallet", "payouts", "support", "security", "delivery"] as const;
+const GROUPS = ["home", "payments", "orders", "wallet", "payouts", "support", "security", "delivery", "courier"] as const;
 
 const GROUP_LABELS: Record<(typeof GROUPS)[number], string> = {
   home: "Home",
@@ -47,6 +47,7 @@ const GROUP_LABELS: Record<(typeof GROUPS)[number], string> = {
   support: "Support",
   security: "Security & Sessions",
   delivery: "Delivery",
+  courier: "Courier",
 };
 
 export function SettingsClient() {
@@ -993,5 +994,3 @@ function HomeSettingsFields({
     </div>
   );
 }
-
-

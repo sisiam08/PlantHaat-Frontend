@@ -99,6 +99,7 @@ const SELLER_GROUPS: { key: string; items: NavItem[] }[] = [
     items: [
       { href: "/seller/shop", key: "shop", icon: Store },
       { href: "/seller/delivery-zones", key: "zones", icon: MapPin },
+      { href: "/seller/courier", key: "courier", icon: Truck },
       { href: "/seller/payout-accounts", key: "payouts", icon: CreditCard },
       { href: "/seller/apply", key: "apply", icon: FileText },
     ],
@@ -141,6 +142,7 @@ const ADMIN_GROUPS: { key: string; items: NavItem[] }[] = [
       { href: "/admin/orders", key: "orders", icon: ShoppingCart },
       { href: "/admin/stuck-orders", key: "stuckOrders", icon: AlarmClock },
       { href: "/admin/cod-risk", key: "codRisk", icon: ShieldAlert },
+      { href: "/admin/courier", key: "courier", icon: Truck },
     ],
   },
   {
@@ -405,4 +407,3 @@ export function DashboardShell({
     </div>
   );
 }
-

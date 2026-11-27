@@ -79,6 +79,41 @@ export interface DeliveryConditionInput {
   isActive?: boolean;
 }
 
+export type CourierConnectionState = "MANUAL" | "CONNECTED" | "INVALID" | "DISABLED_BY_ADMIN" | "PENDING";
+
+export interface SellerCourierStatus {
+  state: CourierConnectionState;
+  status: "PENDING" | "ACTIVE" | "INVALID" | "DISABLED_BY_ADMIN";
+  provider: "STEADFAST";
+  maskedKey: string | null;
+  balance: string | null;
+  lastBalanceAt: string | null;
+  lowBalanceLevel: "OK" | "WARN" | "CRITICAL";
+  webhookUrl: string | null;
+  webhookTokenMasked: string | null;
+  webhookPublicId?: string;
+  webhookToken?: string;
+  lastWebhookAt: string | null;
+  lastVerifiedAt: string | null;
+  lastErrorCode: string | null;
+  pickup: {
+    pickupAddressId: string | null;
+    pickupContactNumber: string | null;
+    pickupAddressText: string | null;
+    defaultNote: string | null;
+    pickupThanaId: string | null;
+  };
+  issues: { id: string; type: string; status: string; createdAt: string }[];
+}
+
+export interface CourierPickupInput {
+  pickupAddressId: string;
+  pickupContactNumber: string;
+  pickupAddressText: string;
+  defaultNote?: string | null;
+  pickupThanaId?: string | null;
+}
+
 export type PayoutAccount = Schemas["SellerPayoutAccountDto"] & {
   /** Legacy destination that no longer passes validation; replace before withdrawing. */
   needsUpdate?: boolean;
@@ -187,6 +222,7 @@ export interface SellerWallet {
     methods: PayoutMethod[];
     maxPendingRequests: number;
     codDuesLimit: number;
+    payWithinHours: number;
     processingText: string;
   };
 }
@@ -217,6 +253,9 @@ export interface SellerWithdrawal {
   rejectionReason: string | null;
   requestedById: string | null;
   balanceSnapshot: string | null;
+  dueBy: string | null;
+  overdue: boolean;
+  paidLate: boolean;
   createdAt: string;
   processedAt: string | null;
 }
@@ -226,5 +265,3 @@ export interface PayoutProfileInput {
   accountNumber: string;
   accountName: string;
 }
-
-

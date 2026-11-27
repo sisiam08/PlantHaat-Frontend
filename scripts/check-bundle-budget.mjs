@@ -20,11 +20,15 @@ const routes = {
   "/admin/settings": "server/app/(admin)/admin/settings/page_client-reference-manifest.js",
   "/admin/delivery-rates":
     "server/app/(admin)/admin/delivery-rates/page_client-reference-manifest.js",
+  "/admin/courier":
+    "server/app/(admin)/admin/courier/page_client-reference-manifest.js",
   "/seller/dashboard":
     "server/app/(seller)/seller/dashboard/page_client-reference-manifest.js",
   "/seller/orders": "server/app/(seller)/seller/orders/page_client-reference-manifest.js",
   "/seller/earnings": "server/app/(seller)/seller/earnings/page_client-reference-manifest.js",
   "/seller/products": "server/app/(seller)/seller/products/page_client-reference-manifest.js",
+  "/seller/courier":
+    "server/app/(seller)/seller/courier/page_client-reference-manifest.js",
 };
 
 // Public budgets are the documented storefront limits; admin/seller budgets are
@@ -41,10 +45,12 @@ const budgetsKb = {
   "/admin/complaints": 500,
   "/admin/settings": 500,
   "/admin/delivery-rates": 500,
+  "/admin/courier": 500,
   "/seller/dashboard": 500,
   "/seller/orders": 500,
   "/seller/earnings": 500,
   "/seller/products": 500,
+  "/seller/courier": 500,
 };
 
 // Public routes must never pull dashboard/chart code (or the private panel
@@ -116,4 +122,3 @@ for (const [route, manifestPath] of Object.entries(routes)) {
 }
 
 if (failed) process.exitCode = 1;
-

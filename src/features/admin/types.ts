@@ -172,6 +172,12 @@ export interface AdminShopListItem {
   district: string | null;
   createdAt: string;
   suspensionReason: string | null;
+  duesHidden: boolean;
+  duesWarningState: "OK" | "WARN" | "LIMIT" | null;
+  duesGraceUntil: string | null;
+  duesGraceReason: string | null;
+  codDues: string;
+  codDuesLimit: number;
   sellerProfile: { id: string; businessName: string; status: SellerStatus };
 }
 
@@ -284,6 +290,20 @@ export interface AdminShopOrderView {
   quoteSource?: string | null;
   quoteFetchedAt?: string | null;
   freeDeliveryApplied?: boolean;
+  courierProvider?: string | null;
+  courierBookingStatus?: string | null;
+  courierInvoice?: string | null;
+  courierConsignmentId?: string | null;
+  courierTrackingCode?: string | null;
+  courierTrackingLink?: string | null;
+  courierStatus?: string | null;
+  courierStatusAt?: string | null;
+  courierPickupStatus?: string | null;
+  courierReturnStatus?: string | null;
+  courierReturnReceivedAt?: string | null;
+  courierDeliveryCharge?: string | null;
+  courierReportedCodAmount?: string | null;
+  deliveredAtSource?: string | null;
   trackingCode: string | null;
   estimatedDeliveryFrom: string | null;
   estimatedDeliveryTo: string | null;
@@ -534,6 +554,9 @@ export interface AdminWithdrawalView {
   reference: string | null;
   rejectionReason: string | null;
   balanceSnapshot: string | null;
+  dueBy: string | null;
+  overdue: boolean;
+  paidLate: boolean;
   createdAt: string;
   processedAt: string | null;
   seller?: { id: string; businessName: string; name: string };
@@ -967,6 +990,130 @@ export interface AdminOverrideInput {
   charge: number;
   available?: boolean;
   lane?: string | null;
+}
+
+
+
+/* Courier (Prompt 2) */
+
+export interface AdminCourierConnection {
+  id: string;
+  shopId: string;
+  shopName: string;
+  provider: string;
+  status: "PENDING" | "ACTIVE" | "INVALID" | "DISABLED_BY_ADMIN";
+  lastVerifiedAt: string | null;
+  lastWebhookAt: string | null;
+  lastBalance: string | null;
+  lastErrorCode: string | null;
+  webhookPublicId: string;
+  openIssueCount: number;
+  openIssues: { id: string; type: string; createdAt: string }[];
+}
+
+export interface AdminCourierIssue {
+  id: string;
+  shopOrderId: string | null;
+  connectionId: string | null;
+  type: string;
+  status: "OPEN" | "RESOLVED" | "DISMISSED";
+  details: Record<string, unknown> | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  shopOrder?: { id: string; shopOrderNumber: string } | null;
+  connection?: { id: string; shopId: string; shop: { name: string } } | null;
+}
+
+export interface AdminCourierBookingFailure {
+  id: string;
+  shopOrderId: string;
+  state: "FAILED" | "UNKNOWN";
+  outcomeCode: string | null;
+  responseRedacted: Record<string, unknown> | null;
+  startedAt: string;
+  finishedAt: string | null;
+  shopOrder: { id: string; shopOrderNumber: string; shop: { name: string } };
+}
+
+export interface AdminCourierWebhook {
+  id: string;
+  connectionId: string;
+  notificationType: string | null;
+  signatureValid: boolean;
+  receivedAt: string;
+  processedAt: string | null;
+  processingError: string | null;
+  rawBody: Record<string, unknown>;
+  connection: { id: string; shopId: string; shop: { name: string } };
+}
+
+export interface AdminCourierPayoutLine {
+  id: string;
+  invoice: string;
+  matchState: string;
+  codAmount: string | null;
+  deliveryCharge: string | null;
+  raw: Record<string, unknown>;
+  shopOrder: {
+    id: string;
+    shopOrderNumber: string;
+    status: string;
+    courierBookedCodAmount: string | null;
+    courierReportedCodAmount: string | null;
+    courierDeliveryCharge: string | null;
+    courierPayoutCharge: string | null;
+    courierChargeConflict: boolean;
+  } | null;
+}
+
+export interface AdminCourierPayout {
+  id: string;
+  externalId: string;
+  amount: string | null;
+  method: string | null;
+  dueBills: number | null;
+  paidBills: number | null;
+  charges: string | null;
+  total: string | null;
+  statusLabel: string | null;
+  rawCreatedAt: string | null;
+  rawReadyAt: string | null;
+  rawPaidAt: string | null;
+  firstSeenAt: string;
+  connection: { id: string; shopId: string; shop: { name: string } };
+  lines: AdminCourierPayoutLine[];
+}
+
+export interface AdminCourierVarianceRow {
+  id: string;
+  shopOrderNumber: string;
+  shopId: string;
+  shopName: string;
+  deliveredAt: string | null;
+  lane: string | null;
+  origin: string;
+  destination: string;
+  originSteadfastId: number;
+  destinationSteadfastId: number;
+  quoteSource: string | null;
+  quotedCharge: string;
+  actualCharge: string;
+  difference: string;
+  weightKg: string | null;
+  customerDeliveryCharge: string;
+  freeDeliveryApplied: boolean;
+  aboveQuote: boolean;
+}
+
+export interface AdminCourierVariance {
+  rows: AdminCourierVarianceRow[];
+  summary: {
+    count: number;
+    shareAboveQuote: number;
+    averageByLane: { lane: string; count: number; averageDifference: string }[];
+    worstRoutes: { route: string; count: number; averageDifference: string }[];
+  };
 }
 
 

@@ -46,6 +46,7 @@ export const queryKeys = {
     shop: ["seller", "shop"] as const,
     deliveryZones: ["seller", "delivery-zones"] as const,
     deliveryConditions: ["seller", "delivery-conditions"] as const,
+    courier: ["seller", "courier"] as const,
     payoutAccounts: ["seller", "payout-accounts"] as const,
     products: (filters?: Record<string, unknown>) => ["seller", "products", filters ?? {}] as const,
     product: (id: string) => ["seller", "product", id] as const,

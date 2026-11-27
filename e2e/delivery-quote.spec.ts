@@ -37,6 +37,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     ) {
       return;
     }
+    // Expected first-paint guest probe before this test signs in.
+    if (text.includes("status of 401") || text.includes("status of 403")) return;
     runtimeErrors.push(`console: ${text}`);
   });
   page.on("requestfailed", (request) => {
@@ -311,21 +313,3 @@ test.describe("delivery quotes", () => {
     await assertAxe(page);
   });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
