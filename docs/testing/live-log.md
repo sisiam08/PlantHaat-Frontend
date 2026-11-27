@@ -233,3 +233,32 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
 - Unit: `tests/locations.test.ts` verifies placeholder filtering and duplicate-name de-duplication (2/2).
 - Regression found and fixed in this pass: cart fixed-bar Checkout link overflow at 360; long district/thana selects overflow at 360; seller pickup-thana select lost its initial value after async options; admin override number inputs had no accessible name.
 - Test-stack seed: `npm run db:seed:delivery-test-stack` (test DB only) sets live OFF, override 1?1 = 55, outside fallback 90, Mirpur/Savar/Zone Not Clear thanas, buyer2 without thana, and a second Sylhet pickup shop.
+
+## 2026-11-27 Steadfast courier browser verification (Prompt 2)
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- `e2e/courier.spec.ts`: **2/2 desktop (1280)** and **2/2 mobile (360)**, en. Seller connect via the wizard, pickup saved via the fake API and displayed after reload, admin connection list, booking a real test order with PACKED + BOOKED, admin courier snapshot. Axe clean, no overflow, no console/network errors.
+- `e2e/delivery-quote.spec.ts` re-run on the same stack: **7/7 desktop + 7/7 mobile**, so Prompt 1 delivery work still passes with the courier changes.
+- Known isolated-stack exceptions kept filtered: realtime CSP `ws://localhost:5000` and expected first-paint guest 401/403 resource probes.
+
+## 2026-11-27 settlement, dues and deadline UI (Prompt 3 A/B/E)
+
+- Backend e2e covered the new flows instead of a browser run: shop hidden at the COD dues limit and visible through an audited admin grace, restored after dues payment (settlement.e2e-spec 13/13); partial-delivery resolution posts one COD dues row and rejects a second resolve (courier-booking.e2e-spec 4/4).
+- Frontend typecheck and lint pass. Full Vitest: **33 files / 122 tests** with `--maxWorkers=1`. The admin shops grace dialog, admin withdrawal due filters and seller due/overdue labels were not exercised in Playwright in this pass; no browser result is claimed here.
+- The later C/D pass built `.next-test` successfully.
+
+
+## 2026-11-27 Prompt 3 C/D and UI verification
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome. Must set `NEXT_PUBLIC_SITE_URL=http://localhost:3002` so the older specs do not hit the owner's :3000 dev server by accident.
+- `e2e/prompt3-settlement-ui.spec.ts` **1/1 desktop + 1/1 mobile**: seller withdrawal "Expected by", "Pay by" history, 80% dues banner, hidden-shop message, admin due filters, admin shop hidden badge, grace save/clear. Axe/overflow clean.
+- `e2e/prompt3-courier-ui.spec.ts` **1/1 desktop + 1/1 mobile**: Steadfast payouts and delivery variance tabs, empty states, sync action toast, variance filters, CSV disabled with no rows, axe/overflow clean. No payout/variance rows were seeded, so row/CSV content was not browser-tested.
+- `e2e/courier.spec.ts` **2/2 desktop + 2/2 mobile** including the seller pickup form filled and saved through the UI; Prompt 2 admin connection/snapshot regression still passes.
+- Partial-delivery dialog and filled payout/variance rows were covered by backend e2e/unit, not Playwright. Full backend e2e was attempted but the shared test DB was polluted by the browser seed; unrelated `advance-payments`/`catalog` cases failed, relevant suites pass.
+
+
+## 2026-11-27 Prompt 3 populated browser verification
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome. Seeded a fake payout through the fake server, synced through the admin API, and wrote a partial-delivery webhook for two booked orders.
+- `e2e/prompt3-c-populated-ui.spec.ts` **1/1 desktop (1280, en)** and **1/1 mobile (360, bn)**: populated Payouts table with matched line, populated Delivery variance table, CSV download named `delivery-variance.csv`, and both partial-delivery outcomes (fully delivered and failed) with note + admin re-auth. Axe and horizontal overflow clean.
+- Full backend e2e was run in slices after seeding and before this browser pass: 26 suites, 193 passed, 3 skipped, including advance-payments, catalog and settlement.

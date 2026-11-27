@@ -63,6 +63,15 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
     onError: (error) => toastApiError(error, tErrors),
   });
 
+  const retryPickup = useMutation({
+    mutationFn: () => adminApi.retryCourierPickup(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.orders({ id }) });
+      toast.success(t("pickupQueued"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
   const respond = useMutation({
     mutationFn: (approve: boolean) =>
       adminApi.respondCancellation(cancelId ?? "", {
@@ -234,6 +243,60 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
             ) : null}
             {data.freeDeliveryApplied ? (
               <Row label={t("freeDeliveryApplied")} value={t("yes")} />
+            ) : null}
+            {data.courierBookingStatus ? (
+              <Row label={t("courierStatus")} value={data.courierBookingStatus} />
+            ) : null}
+            {data.courierInvoice ? (
+              <Row label={t("courierInvoice")} value={data.courierInvoice} />
+            ) : null}
+            {data.courierConsignmentId ? (
+              <Row label={t("consignmentId")} value={data.courierConsignmentId} />
+            ) : null}
+            {data.courierStatus ? (
+              <Row label={t("courierRawStatus")} value={data.courierStatus} />
+            ) : null}
+            {data.courierPickupStatus ? (
+              <Row label={t("courierPickup")} value={data.courierPickupStatus} />
+            ) : null}
+            {data.courierReturnStatus ? (
+              <Row label={t("courierReturn")} value={data.courierReturnStatus} />
+            ) : null}
+            {data.courierDeliveryCharge ? (
+              <Row
+                label={t("courierDeliveryCharge")}
+                value={
+                  <Price value={data.courierDeliveryCharge} locale={locale} size="sm" />
+                }
+              />
+            ) : null}
+            {data.courierReportedCodAmount ? (
+              <Row
+                label={t("courierReportedCod")}
+                value={
+                  <Price
+                    value={data.courierReportedCodAmount}
+                    locale={locale}
+                    size="sm"
+                  />
+                }
+              />
+            ) : null}
+            {data.deliveredAtSource ? (
+              <Row label={t("deliveredAtSource")} value={data.deliveredAtSource} />
+            ) : null}
+            {data.courierBookingStatus === "BOOKED" ? (
+              <div className="flex justify-end pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => retryPickup.mutate()}
+                  disabled={retryPickup.isPending}
+                >
+                  {t("retryPickup")}
+                </Button>
+              </div>
             ) : null}
             <Row
               label={t("commission")}

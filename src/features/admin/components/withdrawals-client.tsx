@@ -58,6 +58,7 @@ export function WithdrawalsClient({
   const [destination, setDestination] = useState<AdminWithdrawalDestination | null>(null);
   const [destinationError, setDestinationError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [due, setDue] = useState<"overdue" | "soonest" | undefined>();
 
   useEffect(() => {
     if (!destination) return;
@@ -74,7 +75,7 @@ export function WithdrawalsClient({
   const page = Math.max(1, initialPage);
 
   const query = useQuery({
-    queryKey: queryKeys.admin.withdrawals({ status, page }),
+    queryKey: queryKeys.admin.withdrawals({ status, page, due }),
     queryFn: () =>
       adminSettlementApi.listWithdrawals({
         status: status === "ALL" ? undefined : status,
@@ -156,6 +157,23 @@ export function WithdrawalsClient({
             {filter === "ALL" ? t("all") : t(`status.${filter}`)}
           </Button>
         ))}
+        <span className="mx-1 h-6 w-px bg-border" aria-hidden />
+        <Button
+          type="button"
+          size="sm"
+          variant={due === "overdue" ? "secondary" : "ghost"}
+          onClick={() => setDue(due === "overdue" ? undefined : "overdue")}
+        >
+          {t("overdue")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={due === "soonest" ? "secondary" : "ghost"}
+          onClick={() => setDue(due === "soonest" ? undefined : "soonest")}
+        >
+          {t("soonest")}
+        </Button>
       </div>
 
       {query.isLoading ? <Skeleton className="h-28 w-full rounded-2xl" /> : null}
@@ -197,6 +215,18 @@ export function WithdrawalsClient({
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       {t("snapshot")}:
                       <Price value={item.balanceSnapshot} locale={locale} size="sm" />
+                    </span>
+                  ) : null}
+                  {item.dueBy ? (
+                    <span
+                      className={
+                        item.overdue
+                          ? "text-xs font-medium text-destructive"
+                          : "text-xs text-muted-foreground"
+                      }
+                    >
+                      {item.overdue ? t("overdueBadge") : t("dueBy")}:{" "}
+                      {formatLatinDateTime(item.dueBy)}
                     </span>
                   ) : null}
                   {item.reference ? (

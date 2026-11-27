@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,31 @@ export function DeliveryRatesClient() {
   const [csv, setCsv] = useState("");
   const [importErrors, setImportErrors] = useState<{ line: number; error: string }[]>([]);
   const [shopId, setShopId] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fromSteadfastId = Number(params.get("fromSteadfastId"));
+    const toSteadfastId = Number(params.get("toSteadfastId"));
+    const weightStep = Number(params.get("weightStep"));
+    const charge = Number(params.get("charge"));
+    if (
+      Number.isInteger(fromSteadfastId) &&
+      fromSteadfastId > 0 &&
+      Number.isInteger(toSteadfastId) &&
+      toSteadfastId > 0
+    ) {
+      const timer = window.setTimeout(() => {
+        setOverride((current) => ({
+          ...current,
+          fromSteadfastId,
+          toSteadfastId,
+          ...(Number.isFinite(weightStep) && weightStep > 0 ? { weightStep } : {}),
+          ...(Number.isFinite(charge) && charge >= 0 ? { charge } : {}),
+        }));
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const health = useQuery({
     queryKey: ["admin", "delivery-rates", "health"],
@@ -771,7 +796,3 @@ function NumberField({
     </div>
   );
 }
-
-
-
-

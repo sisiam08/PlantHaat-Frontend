@@ -2,16 +2,28 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { formatBdt } from "@/lib/format/money";
 import { adminApi } from "../api";
 import { shopStatusVariant } from "../status";
 import { Pager } from "./pager";
@@ -30,8 +42,12 @@ export function ShopsList({
   const tStatus = useTranslations("admin.shopStatus");
   const tCommon = useTranslations("admin.common");
   const tErrors = useTranslations("errors");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [graceFor, setGraceFor] = useState<string | null>(null);
+  const [graceDays, setGraceDays] = useState(3);
+  const [graceReason, setGraceReason] = useState("");
 
   const status = (STATUSES as readonly string[]).includes(initialStatus) ? initialStatus : "ALL";
   const page = Math.max(1, initialPage);
@@ -66,6 +82,29 @@ export function ShopsList({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.admin.shops() });
       toast.success(t("updated"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
+  const grace = useMutation({
+    mutationFn: () =>
+      adminApi.setShopDuesGrace(graceFor!, {
+        days: graceDays,
+        reason: graceReason.trim(),
+      }),
+    onSuccess: async () => {
+      setGraceFor(null);
+      setGraceReason("");
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.shops() });
+      toast.success(t("graceSaved"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+  const clearGrace = useMutation({
+    mutationFn: (id: string) => adminApi.clearShopDuesGrace(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.shops() });
+      toast.success(t("graceCleared"));
     },
     onError: (error) => toastApiError(error, tErrors),
   });
@@ -106,6 +145,13 @@ export function ShopsList({
                   {shop.isOnVacation ? (
                     <Badge variant="secondary">{t("onVacation")}</Badge>
                   ) : null}
+                  {shop.duesHidden ? (
+                    <Badge variant="destructive">{t("duesHidden")}</Badge>
+                  ) : shop.duesWarningState === "LIMIT" ? (
+                    <Badge variant="outline">{t("duesLimit")}</Badge>
+                  ) : shop.duesWarningState === "WARN" ? (
+                    <Badge variant="secondary">{t("duesWarning")}</Badge>
+                  ) : null}
                 </div>
                 <span className="text-xs text-muted-foreground">
                   {shop.sellerProfile.businessName} · {t("rating", { rating: Number(shop.ratingAvg).toFixed(1), count: shop.ratingCount })}
@@ -113,8 +159,43 @@ export function ShopsList({
                 <span className="text-xs text-muted-foreground">
                   {shop.district ?? "-"} · {formatLatinDateTime(shop.createdAt)}
                 </span>
+                <span className="text-xs text-muted-foreground">
+                  {t("duesAmount", {
+                    dues: formatBdt(shop.codDues, locale),
+                    limit: formatBdt(shop.codDuesLimit, locale),
+                  })}
+                </span>
+                {shop.duesGraceUntil ? (
+                  <span className="text-xs text-muted-foreground">
+                    {t("graceUntil", { date: formatLatinDateTime(shop.duesGraceUntil) })}
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
+                {shop.duesGraceUntil ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={clearGrace.isPending}
+                    onClick={() => clearGrace.mutate(shop.id)}
+                  >
+                    {t("clearGrace")}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setGraceDays(3);
+                      setGraceReason("");
+                      setGraceFor(shop.id);
+                    }}
+                  >
+                    {t("grace")}
+                  </Button>
+                )}
                 {shop.status === "SUSPENDED" ? (
                   <Button
                     type="button"
@@ -147,6 +228,55 @@ export function ShopsList({
       </div>
 
       {meta ? <Pager page={meta.page} totalPages={meta.totalPages} onPage={(p) => go(status, p)} /> : null}
+
+      <Dialog open={graceFor !== null} onOpenChange={(open) => !open && setGraceFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("graceTitle")}</DialogTitle>
+            <DialogDescription>{t("graceBody")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="grace-days">{t("graceDays")}</Label>
+              <Input
+                id="grace-days"
+                type="number"
+                min={1}
+                max={30}
+                value={graceDays}
+                onChange={(event) => setGraceDays(Number(event.target.value))}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="grace-reason">{t("graceReason")}</Label>
+              <Input
+                id="grace-reason"
+                value={graceReason}
+                maxLength={300}
+                onChange={(event) => setGraceReason(event.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setGraceFor(null)}>
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="cta"
+              disabled={
+                grace.isPending ||
+                graceReason.trim().length < 5 ||
+                graceDays < 1 ||
+                graceDays > 30
+              }
+              onClick={() => grace.mutate()}
+            >
+              {t("saveGrace")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

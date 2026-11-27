@@ -50,6 +50,7 @@ export function WalletClient({
   const queryClient = useQueryClient();
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawKey, setWithdrawKey] = useState("");
+  const [withdrawExpectedBy, setWithdrawExpectedBy] = useState<string | null>(null);
   const wallet = useQuery({
     queryKey: queryKeys.seller.wallet,
     queryFn: sellerWalletApi.get,
@@ -79,6 +80,9 @@ export function WalletClient({
     return <QueryError message={t("loadError")} onRetry={() => void wallet.refetch()} />;
   }
   const data = wallet.data;
+  const dues = Number(data.balances.codDues);
+  const duesPercent =
+    data.settings.codDuesLimit > 0 ? (dues / data.settings.codDuesLimit) * 100 : 0;
   const windowLabel =
     windowHours && windowHours % 24 === 0
       ? t("windowDays", { count: windowHours / 24 })
@@ -104,6 +108,11 @@ export function WalletClient({
               disabled={Number(data.balances.available) <= 0}
               onClick={() => {
                 setWithdrawKey(globalThis.crypto.randomUUID());
+                setWithdrawExpectedBy(
+                  new Date(
+                    Date.now() + data.settings.payWithinHours * 3_600_000,
+                  ).toISOString(),
+                );
                 setWithdrawOpen(true);
               }}
             >
@@ -131,13 +140,23 @@ export function WalletClient({
           value={<Price value={data.balances.totalWithdrawn} locale={locale} size="xl" />}
         />{" "}
       </div>{" "}
-      {Number(data.balances.codDues) > 0 ? (
+      {duesPercent >= 80 ? (
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
           {" "}
           <div className="grid gap-1">
             {" "}
             <span className="font-medium">{t("codDuesTitle")}</span>{" "}
-            <span> {t("codDuesBody", { limit: String(data.settings.codDuesLimit) })} </span>{" "}
+            <span>
+              {duesPercent >= 100
+                ? t("codDuesBlocked", {
+                    amount: formatBdt(data.balances.codDues, locale),
+                    limit: formatBdt(data.settings.codDuesLimit, locale),
+                  })
+                : t("codDuesWarn", {
+                    amount: formatBdt(data.balances.codDues, locale),
+                    limit: formatBdt(data.settings.codDuesLimit, locale),
+                  })}
+            </span>{" "}
           </div>{" "}
           <span className="font-semibold">
             {" "}
@@ -304,6 +323,7 @@ export function WalletClient({
         windowLabel={windowLabel}
         onDone={invalidate}
         idempotencyKey={withdrawKey}
+        expectedBy={withdrawExpectedBy}
       />
     </div>
   );
@@ -668,7 +688,19 @@ function WithdrawalsList({ onChanged }: { onChanged: () => Promise<void> }) {
                     {formatLatinDateTime(item.createdAt)}{" "}
                     {item.rejectionReason ? ` — ${item.rejectionReason}` : ""}{" "}
                   </span>{" "}
-                </div>{" "}
+                                  {item.dueBy ? (
+                    <span
+                      className={
+                        item.overdue
+                          ? "text-xs font-medium text-destructive"
+                          : "text-xs text-muted-foreground"
+                      }
+                    >
+                      {item.overdue ? t("overdueBadge") : t("dueBy")}:{" "}
+                      {formatLatinDateTime(item.dueBy)}
+                    </span>
+                  ) : null}{" "}
+</div>{" "}
                 <div className="flex items-center gap-2">
                   {" "}
                   <Price value={item.amount} locale={locale} size="sm" />{" "}
@@ -707,6 +739,7 @@ function WithdrawDialog({
   windowLabel,
   onDone,
   idempotencyKey,
+  expectedBy,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -714,6 +747,7 @@ function WithdrawDialog({
   windowLabel: string;
   onDone: () => Promise<void>;
   idempotencyKey: string;
+  expectedBy: string | null;
 }) {
   const t = useTranslations("part4.wallet");
   const tErrors = useTranslations("errors");
@@ -801,6 +835,11 @@ function WithdrawDialog({
                 available: wallet.balances.available,
                 max: wallet.settings.maxPendingRequests,
               })}{" "}
+            </p>{" "}
+            <p className="text-xs text-muted-foreground">
+              {t("expectedBy", {
+                date: expectedBy ? formatLatinDateTime(expectedBy) : "-",
+              })}
             </p>{" "}
             {amountError ? <p className="text-sm text-destructive">{amountError}</p> : null}
           </div>{" "}
