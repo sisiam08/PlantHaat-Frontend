@@ -20,6 +20,7 @@ import {
   requireStack,
 } from "./part4-helpers";
 
+const FAKE = "http://127.0.0.1:5003";
 test.describe.configure({ mode: "serial" });
 test.setTimeout(600_000);
 requireStack();
@@ -57,6 +58,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   const connectedSeller = await loginApi(playwright, SELLER);
   const buyer = await loginApi(playwright, BUYER);
   const admin = await loginApi(playwright, ADMIN);
+  const fake = await playwright.request.newContext({ baseURL: FAKE });
 
   const manualOrder = await placeOrder(buyer, "COD", SHOP3);
   const manualShopOrderId = manualOrder.shopOrders[0].id;
@@ -172,6 +174,19 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
 
   const order = await admin.get(`/api/v1/admin/orders/${fallbackShopOrderId}`);
   const adminOrder = await order.json();
+  const connections = await admin.get("/api/v1/admin/courier/connections?limit=50");
+  const connectionRow = (await connections.json()).data.find(
+    (row: { shopName: string }) => row.shopName === SHOP,
+  ) as { id: string } | undefined;
+  expect(connectionRow).toBeTruthy();
+  await admin
+    .post(`/api/v1/admin/courier/connections/${connectionRow!.id}/enable`)
+    .then((response) => expect(response.ok()).toBeTruthy());
+  await fake
+    .post("/__test/parcel/status", {
+      data: { invoice: adminOrder.data.courierInvoice, status: "cancelled" },
+    })
+    .then((response) => expect(response.ok()).toBeTruthy());
   const body = {
     notification_type: "delivery_status",
     consignment_id: Number(adminOrder.data.courierConsignmentId),
@@ -181,7 +196,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   };
   const raw = JSON.stringify(body);
   const signature = createHmac("sha256", connection.token).update(raw).digest("hex");
-  await fetch(`${API}/api/v1/webhooks/steadfast/${connection.publicId}`, {
+  const webhookResponse = await fetch(`${API}/api/v1/webhooks/steadfast/${connection.publicId}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${connection.token}`,
@@ -192,6 +207,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
     },
     body: raw,
   });
+  expect(webhookResponse.ok, await webhookResponse.text()).toBeTruthy();
 
   await page.context().clearCookies();
   await loginBrowser(page.context(), ADMIN, "bn");
@@ -207,7 +223,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
         );
         return (await response.json()).data.length;
       },
-      { timeout: 60_000, intervals: [1000] },
+      { timeout: 150_000, intervals: [1000] },
     )
     .toBeGreaterThan(0);
   await page.goto(`${BASE}/admin/orders/${manualShopOrderId}`, {
@@ -240,6 +256,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   await connectedSeller.dispose();
   await buyer.dispose();
   await admin.dispose();
+  await fake.dispose();
 });
 
 

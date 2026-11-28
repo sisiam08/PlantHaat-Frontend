@@ -336,6 +336,7 @@ export function AdminCourierClient() {
                 "COURIER_FALLBACK_USED",
                 "PICKUP_DELAYED",
                 "COURIER_CONFLICT",
+                "COURIER_REFUND_OVERDUE",
               ].map((value) => (
                 <option key={value} value={value}>
                   {value.replace(/_/g, " ").toLowerCase()}
@@ -506,6 +507,9 @@ export function AdminCourierClient() {
                   {formatLatinDateTime(row.receivedAt, locale)}
                   {row.processingError ? ` · ${row.processingError}` : ""}
                 </span>
+                <p className="mt-1 text-xs text-warning-foreground">
+                  {t("unverifiedWebhook")}
+                </p>
                 <details className="mt-1">
                   <summary className="cursor-pointer text-xs text-primary">
                     {t("payload")}

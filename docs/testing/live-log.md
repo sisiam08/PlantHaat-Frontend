@@ -328,3 +328,21 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   320 KB, `/seller/courier` 315 KB and `/seller/earnings-report` 321 KB, with no missing manifests.
 - Frontend typecheck/lint green (0 errors, 12 pre-existing warnings); Vitest **33 files / 122 tests**;
   repository encoding test **1/1**.
+
+## 2026-11-29 Courier security remediation C1/H1-H3 browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome; run with
+  both `NEXT_PUBLIC_SITE_URL=http://localhost:3002` and the `PAYMENTS_TEST_*` URLs.
+- `e2e/prompt4-tracking-manual.spec.ts` **4/4** (desktop 1280 + mobile 360): a seller-style signed
+  delivered webhook changes nothing; the verified API poll applies Shipped/Delivered; forged tracking
+  text is not shown; the real fake-server tracking text is shown; the manual seller flow still passes.
+- `e2e/prompt4-bn-verification.spec.ts` **2/2** (desktop 1280 + mobile 360): Bengali hint-then-verify
+  tracking, earnings, stats, wizard, fallback, admin enable of the admin-disabled connection, and the
+  verified `COURIER_CONFLICT` after the fake parcel is cancelled. Axe/overflow clean.
+- The first BN run failed only because the script sent the conflict webhook while the connection was
+  still admin-invalid (correctly rejected); enabling it through the admin endpoint then reran green.
+- Not browser-driven in this pass: the admin disable button click itself (backend e2e covers disable),
+  the advance-refund admin queue row (backend e2e covers the obligation and SLA issue), and courier
+  health counters (M6 remains out of scope for this pass).
+- `.next-test` build and bundle check green; Vitest **33 files / 122 tests**; frontend typecheck/lint
+  green (0 errors, 12 pre-existing warnings).

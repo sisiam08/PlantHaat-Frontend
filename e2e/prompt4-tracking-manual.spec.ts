@@ -84,7 +84,6 @@ test("connected parcel shows live customer tracking and refresh floor", async ({
   const seller = await loginApi(playwright, SELLER2);
   const fake = await playwright.request.newContext({ baseURL: FAKE });
   const connection = await connect(seller);
-  void fake;
   const order = await placeOrder(buyer, "COD", SHOP2);
   const shopOrderId = order.shopOrders[0].id;
   let packed: { data: { courierInvoice?: string; courierConsignmentId?: string; courierTrackingCode?: string } } | null = null;
@@ -108,24 +107,15 @@ test("connected parcel shows live customer tracking and refresh floor", async ({
   await expect(page.getByText(trackingCode).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Refresh in/ })).toBeVisible();
 
-  await sendWebhook(connection, {
-    notification_type: "delivery_status",
-    consignment_id: Number(packed?.data.courierConsignmentId),
-    invoice,
-    status: "in_review",
-    updated_at: new Date().toISOString(),
-    tracking: [
-      {
-        consignment_id: Number(packed?.data.courierConsignmentId),
-        text: "Parcel received at the sorting hub.",
-        created_at: new Date(Date.now() + 1_000).toISOString(),
+  await fake
+    .post("/__test/parcel/status", {
+      data: {
+        invoice,
+        status: "in_review",
+        tracking_text: "Parcel received at the sorting hub.",
       },
-    ],
-  });
-  await page.waitForTimeout(65_000);
-  await expect(page.getByText("Shipped").first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Parcel received at the sorting hub.").first()).toBeVisible();
-
+    })
+    .then((response) => expect(response.ok()).toBeTruthy());
   await sendWebhook(connection, {
     notification_type: "delivery_status",
     consignment_id: Number(packed?.data.courierConsignmentId),
@@ -135,7 +125,35 @@ test("connected parcel shows live customer tracking and refresh floor", async ({
     tracking: [
       {
         consignment_id: Number(packed?.data.courierConsignmentId),
-        text: "Parcel delivered to the customer.",
+        text: "Seller-forged delivered webhook.",
+        created_at: new Date(Date.now() + 1_000).toISOString(),
+      },
+    ],
+  });
+  await page.waitForTimeout(65_000);
+  await expect(page.getByText("Shipped").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Parcel received at the sorting hub.").first()).toBeVisible();
+  await expect(page.getByText("Seller-forged delivered webhook.").first()).toHaveCount(0);
+
+  await fake
+    .post("/__test/parcel/status", {
+      data: {
+        invoice,
+        status: "delivered",
+        tracking_text: "Parcel delivered to the customer.",
+      },
+    })
+    .then((response) => expect(response.ok()).toBeTruthy());
+  await sendWebhook(connection, {
+    notification_type: "delivery_status",
+    consignment_id: Number(packed?.data.courierConsignmentId),
+    invoice,
+    status: "delivered",
+    updated_at: new Date().toISOString(),
+    tracking: [
+      {
+        consignment_id: Number(packed?.data.courierConsignmentId),
+        text: "Seller-forged delivered webhook again.",
         created_at: new Date(Date.now() + 2_000).toISOString(),
       },
     ],
@@ -152,6 +170,7 @@ test("connected parcel shows live customer tracking and refresh floor", async ({
   expect(overflow).toBe(false);
   await seller.dispose();
   await buyer.dispose();
+  await fake.dispose();
 });
 
 test("manual seller form validates and customer sees seller courier fields", async ({
