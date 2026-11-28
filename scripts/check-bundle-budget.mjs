@@ -29,6 +29,8 @@ const routes = {
   "/seller/products": "server/app/(seller)/seller/products/page_client-reference-manifest.js",
   "/seller/courier":
     "server/app/(seller)/seller/courier/page_client-reference-manifest.js",
+  "/seller/earnings-report":
+    "server/app/(seller)/seller/earnings-report/page_client-reference-manifest.js",
 };
 
 // Public budgets are the documented storefront limits; admin/seller budgets are
@@ -51,6 +53,7 @@ const budgetsKb = {
   "/seller/earnings": 500,
   "/seller/products": 500,
   "/seller/courier": 500,
+  "/seller/earnings-report": 500,
 };
 
 // Public routes must never pull dashboard/chart code (or the private panel

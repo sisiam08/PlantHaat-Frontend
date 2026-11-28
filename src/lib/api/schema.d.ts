@@ -2450,23 +2450,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/courier/shop-orders/{id}/retry-pickup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin-only pickup retry */
-        post: operations["AdminCourierController_retryPickup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/webhooks/steadfast/{publicId}": {
         parameters: {
             query?: never;
@@ -5865,12 +5848,8 @@ export interface components {
             secretKey: string;
         };
         SavePickupDto: {
-            pickupAddressId: string;
-            /** @example 01712345678 */
-            pickupContactNumber: string;
-            pickupAddressText: string;
             defaultNote?: Record<string, never> | null;
-            pickupThanaId?: Record<string, never> | null;
+            pickupThanaId?: Record<string, never>;
         };
         ResolveCourierIssueDto: {
             /** @enum {string} */
@@ -11657,25 +11636,6 @@ export interface operations {
         };
     };
     AdminCourierController_replay: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AdminCourierController_retryPickup: {
         parameters: {
             query?: never;
             header?: never;

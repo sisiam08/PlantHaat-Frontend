@@ -35,10 +35,8 @@ async function connect(seller: APIRequestContext) {
   await seller
     .put("/api/v1/seller/courier/pickup", {
       data: {
-        pickupAddressId: `addr-prompt4-${Date.now()}`,
-        pickupContactNumber: "+8801712345678",
-        pickupAddressText: "Prompt 4 browser pickup",
         pickupThanaId: mirpur!.id,
+        defaultNote: "Prompt 4 browser rider note",
       },
     })
     .then((result) => expect(result.ok()).toBeTruthy());

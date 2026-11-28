@@ -334,6 +334,7 @@ export function AdminCourierClient() {
                 "CONNECTION_INVALID",
                 "WEBHOOK_SIGNATURE_FAILURES",
                 "COURIER_FALLBACK_USED",
+                "PICKUP_DELAYED",
                 "COURIER_CONFLICT",
               ].map((value) => (
                 <option key={value} value={value}>

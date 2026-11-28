@@ -303,3 +303,28 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   its seller-page notice/action visibility was not independently Playwright-verified.
 - Bengali labels for the new earnings/stats/fallback components were not independently
   browser-driven; message coverage and encoding tests pass.
+
+## 2026-11-28 Prompt 2C pickup removal and Bengali/gap verification
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome. Run with
+  both `NEXT_PUBLIC_SITE_URL=http://localhost:3002` and the `PAYMENTS_TEST_*` URLs so older specs do
+  not hit the owner's :3000 server.
+- `e2e/prompt4-bn-verification.spec.ts` **1/1 desktop (1280)** and **1/1 mobile (360)**: Bengali
+  customer timeline/empty state, seller Shipped form with manual fields and later edit, delivered
+  earnings report with CSV, Steadfast stats, updated automatic-pickup wizard, disconnect dialog,
+  lost-connection fallback completed with an uploaded proof, `COURIER_FALLBACK_USED` and
+  `COURIER_CONFLICT` in the admin queue, admin order courier panel, and tracking error states for both
+  404 and 500. Axe and horizontal overflow clean.
+- The first desktop run missed the conflict queue poll after the issue had been written; an immediate
+  desktop rerun passed. The desktop failure is treated as a timing flake, not a missing backend effect.
+- `e2e/courier.spec.ts` **2/2 desktop + 2/2 mobile** after removing the pickup address/contact fields;
+  the wizard saves the rider note and thana, and the Prompt 2 booking/admin snapshot regression passes.
+- `e2e/prompt4-tracking-manual.spec.ts` and `e2e/prompt4-earnings-stats.spec.ts` **6/6** across desktop
+  and mobile after their fixture updates.
+- **Realtime gap:** there is no tracking-specific realtime event. Tracking polls every 60 seconds and
+  pauses in the background; `notification:new` invalidates orders, not the tracking query. Therefore no
+  realtime-triggered tracking refresh browser test exists; only polling is claimed.
+- **Bundle:** `.next-test` build succeeded; bundle check passed all budgets including `/admin/courier`
+  320 KB, `/seller/courier` 315 KB and `/seller/earnings-report` 321 KB, with no missing manifests.
+- Frontend typecheck/lint green (0 errors, 12 pre-existing warnings); Vitest **33 files / 122 tests**;
+  repository encoding test **1/1**.

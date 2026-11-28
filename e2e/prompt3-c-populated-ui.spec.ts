@@ -43,10 +43,8 @@ async function connectCourier(seller: APIRequestContext) {
   await seller
     .put("/api/v1/seller/courier/pickup", {
       data: {
-        pickupAddressId: `addr-${Date.now()}`,
-        pickupContactNumber: "01712345678",
-        pickupAddressText: "Populated browser pickup",
         pickupThanaId: thana!.id,
+        defaultNote: "Populated browser rider note",
       },
     })
     .then((result) => expect(result.ok()).toBeTruthy());

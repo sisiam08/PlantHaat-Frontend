@@ -42,10 +42,8 @@ async function connect(seller: APIRequestContext) {
   await seller
     .put("/api/v1/seller/courier/pickup", {
       data: {
-        pickupAddressId: `addr-tracking-${Date.now()}`,
-        pickupContactNumber: "01712345678",
-        pickupAddressText: "Tracking browser pickup",
         pickupThanaId: thana!.id,
+        defaultNote: "Tracking browser rider note",
       },
     })
     .then((result) => expect(result.ok()).toBeTruthy());

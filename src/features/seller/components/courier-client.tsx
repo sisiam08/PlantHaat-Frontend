@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Copy, RefreshCw, Truck } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -20,12 +21,6 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { sellerApi } from "../api";
 import { CourierStatsCard } from "./courier-stats-card";
 
-const PICKUP_PHONE = /^01[3-9]\d{8}$/;
-
-function normalizePickupPhone(value: string): string {
-  return value.trim().replace(/[\s-]/g, "").replace(/^\+?88/, "");
-}
-
 export function CourierClient() {
   const t = useTranslations("seller.courier");
   const tRoot = useTranslations();
@@ -35,9 +30,6 @@ export function CourierClient() {
   const [secretKey, setSecretKey] = useState("");
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [pickup, setPickup] = useState({
-    pickupAddressId: "",
-    pickupContactNumber: "",
-    pickupAddressText: "",
     defaultNote: "",
     pickupThanaId: "",
   });
@@ -89,30 +81,13 @@ export function CourierClient() {
   });
 
   const savePickup = useMutation({
-    mutationFn: () => {
-      const contact = normalizePickupPhone(pickup.pickupContactNumber);
-      if (!PICKUP_PHONE.test(contact)) {
-        throw new Error("INVALID_PICKUP_PHONE");
-      }
-      return sellerApi.saveCourierPickup({
-        pickupAddressId: pickup.pickupAddressId,
-        pickupContactNumber: contact,
-        pickupAddressText: pickup.pickupAddressText,
-        defaultNote: pickup.defaultNote || null,
-        pickupThanaId: pickup.pickupThanaId || null,
-      });
-    },
+    mutationFn: (payload: { defaultNote: string | null; pickupThanaId: string | null }) =>
+      sellerApi.saveCourierPickup(payload),
     onSuccess: async () => {
       await invalidate();
       toast.success(t("pickupSaved"));
     },
-    onError: (error) => {
-      if (error instanceof Error && error.message === "INVALID_PICKUP_PHONE") {
-        toast.error(t("invalidPickupPhone"));
-        return;
-      }
-      toastApiError(error, tErrors);
-    },
+    onError: (error) => toastApiError(error, tErrors),
   });
 
   const rotate = useMutation({
@@ -144,10 +119,6 @@ export function CourierClient() {
 
   const data = status.data;
   const connected = data.status === "ACTIVE";
-  const missingPickup =
-    !data.pickup.pickupAddressId ||
-    !data.pickup.pickupContactNumber ||
-    !data.pickup.pickupAddressText;
   const pickupThanaValue = pickup.pickupThanaId || data.pickup.pickupThanaId || "";
 
   return (
@@ -276,62 +247,26 @@ export function CourierClient() {
                 className="grid gap-3 sm:grid-cols-2"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  savePickup.mutate();
+                  const form = new FormData(event.currentTarget);
+                  const note = String(form.get("defaultNote") ?? "").trim();
+                  const thanaId = String(form.get("pickupThanaId") ?? "");
+                  savePickup.mutate({
+                    defaultNote: note || null,
+                    pickupThanaId: thanaId || null,
+                  });
                 }}
               >
-                <div className="grid gap-1.5">
-                  <Label htmlFor="pickupAddressId">{t("pickupAddressId")}</Label>
-                  <Input
-                    id="pickupAddressId"
-                    value={pickup.pickupAddressId || data.pickup.pickupAddressId || ""}
-                    onChange={(event) =>
-                      setPickup((prev) => ({
-                        ...prev,
-                        pickupAddressId: event.target.value,
-                      }))
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("pickupAddressIdHint")}
-                  </p>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="pickupContactNumber">{t("contact")}</Label>
-                  <Input
-                    id="pickupContactNumber"
-                    inputMode="tel"
-                    value={
-                      pickup.pickupContactNumber ||
-                      data.pickup.pickupContactNumber ||
-                      ""
-                    }
-                    onChange={(event) =>
-                      setPickup((prev) => ({
-                        ...prev,
-                        pickupContactNumber: event.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="grid gap-1.5 sm:col-span-2">
-                  <Label htmlFor="pickupAddressText">{t("pickupAddressText")}</Label>
-                  <Input
-                    id="pickupAddressText"
-                    value={
-                      pickup.pickupAddressText || data.pickup.pickupAddressText || ""
-                    }
-                    onChange={(event) =>
-                      setPickup((prev) => ({
-                        ...prev,
-                        pickupAddressText: event.target.value,
-                      }))
-                    }
-                  />
+                <div className="rounded-xl bg-secondary/30 p-3 text-sm text-secondary-foreground sm:col-span-2">
+                  <p>{t("pickupAutomatic")}</p>
+                  <Link href="/seller/shop" className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
+                    {t("shopPickupLink")}
+                  </Link>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="pickupThana">{t("pickupThana")}</Label>
                   <select
                     id="pickupThana"
+                    name="pickupThanaId"
                     className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
                     value={pickupThanaValue}
                     onChange={(event) =>
@@ -348,11 +283,13 @@ export function CourierClient() {
                       </option>
                     ))}
                   </select>
+                  <p className="text-xs text-muted-foreground">{t("pickupThanaHint")}</p>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="courierDefaultNote">{t("defaultNote")}</Label>
                   <Input
                     id="courierDefaultNote"
+                    name="defaultNote"
                     value={pickup.defaultNote || data.pickup.defaultNote || ""}
                     onChange={(event) =>
                       setPickup((prev) => ({
@@ -363,11 +300,7 @@ export function CourierClient() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Button
-                    type="submit"
-                    variant="cta"
-                    disabled={savePickup.isPending || !pickupThanaValue}
-                  >
+                  <Button type="submit" variant="cta" disabled={savePickup.isPending}>
                     {t("savePickup")}
                   </Button>
                 </div>
@@ -442,12 +375,6 @@ export function CourierClient() {
             ))}
           </CardContent>
         </Card>
-      ) : null}
-
-      {connected && missingPickup ? (
-        <p className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning-foreground">
-          {t("pickupIncomplete")}
-        </p>
       ) : null}
 
       {connected ? (

@@ -587,10 +587,7 @@ export const adminApi = {
       "/admin/courier/variance",
       qs(params),
     ).then((result) => result.data),
-  retryCourierPickup: (shopOrderId: string) =>
-    apiPost<{ queued: boolean }>(
-      `/admin/courier/shop-orders/${encodeURIComponent(shopOrderId)}/retry-pickup`,
-    ).then((result) => result.data),  reconciliation: (params?: { from?: string; to?: string }) =>
+  reconciliation: (params?: { from?: string; to?: string }) =>
     apiGet<ReconciliationResult>("/admin/reconciliation", qs(params)).then((result) => result.data),
 };
 

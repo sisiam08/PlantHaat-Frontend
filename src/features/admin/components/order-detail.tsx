@@ -63,15 +63,6 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
     onError: (error) => toastApiError(error, tErrors),
   });
 
-  const retryPickup = useMutation({
-    mutationFn: () => adminApi.retryCourierPickup(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.orders({ id }) });
-      toast.success(t("pickupQueued"));
-    },
-    onError: (error) => toastApiError(error, tErrors),
-  });
-
   const respond = useMutation({
     mutationFn: (approve: boolean) =>
       adminApi.respondCancellation(cancelId ?? "", {
@@ -285,19 +276,7 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
             {data.deliveredAtSource ? (
               <Row label={t("deliveredAtSource")} value={data.deliveredAtSource} />
             ) : null}
-            {data.courierBookingStatus === "BOOKED" ? (
-              <div className="flex justify-end pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => retryPickup.mutate()}
-                  disabled={retryPickup.isPending}
-                >
-                  {t("retryPickup")}
-                </Button>
-              </div>
-            ) : null}
+
             {data.courierName ? (
               <Row label={t("manualCourierName")} value={data.courierName} />
             ) : null}

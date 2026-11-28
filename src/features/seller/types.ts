@@ -97,8 +97,11 @@ export interface SellerCourierStatus {
   lastVerifiedAt: string | null;
   lastErrorCode: string | null;
   pickup: {
+    /** @deprecated Pickup is automatic on booking; kept for historical rows. */
     pickupAddressId: string | null;
+    /** @deprecated Pickup is automatic on booking; kept for historical rows. */
     pickupContactNumber: string | null;
+    /** @deprecated Pickup is automatic on booking; kept for historical rows. */
     pickupAddressText: string | null;
     defaultNote: string | null;
     pickupThanaId: string | null;
@@ -125,9 +128,6 @@ export interface CourierStatsResult {
 }
 
 export interface CourierPickupInput {
-  pickupAddressId: string;
-  pickupContactNumber: string;
-  pickupAddressText: string;
   defaultNote?: string | null;
   pickupThanaId?: string | null;
 }

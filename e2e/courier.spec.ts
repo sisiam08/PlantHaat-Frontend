@@ -87,10 +87,8 @@ async function savePickup(api: APIRequestContext): Promise<string> {
   const thanaId = thanas.find((thana) => thana.name === "Mirpur")!.id;
   const response = await api.put("/api/v1/seller/courier/pickup", {
     data: {
-      pickupAddressId: "addr-browser",
-      pickupContactNumber: "01712345678",
-      pickupAddressText: "Browser test pickup",
       pickupThanaId: thanaId,
+      defaultNote: "Browser test rider note",
     },
   });
   expect(response.ok()).toBeTruthy();
@@ -118,15 +116,18 @@ test("seller connects and saves pickup; admin sees the connection", async ({
   await page.locator("#courier-secret").fill("good-secret");
   await page.getByRole("button", { name: /verify and save/i }).click();
   await expect(page.getByText("Connected").first()).toBeVisible();
-  await page.locator("#pickupAddressId").fill("addr-browser");
-  await page.locator("#pickupContactNumber").fill("01712345678");
-  await page.locator("#pickupAddressText").fill("Browser test pickup");
+  await expect(page.getByText(/arranges pickup automatically/i)).toBeVisible();
+  await expect(page.locator("#pickupAddressId")).toHaveCount(0);
   await page.locator("#pickupThana").selectOption({ label: "Mirpur" });
   const thanaId = await page.locator("#pickupThana").inputValue();
-  await page.getByRole("button", { name: /save pickup/i }).click();
+  await page.locator("#courierDefaultNote").fill("Browser test rider note");
+  await expect(page.locator("#courierDefaultNote")).toHaveValue("Browser test rider note");
+  await page.locator("#courierDefaultNote").blur();
+  await page.getByRole("button", { name: /save rider note/i }).click();
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator("#pickupAddressId")).toHaveValue("addr-browser");
+  await expect(page.locator("#pickupAddressId")).toHaveCount(0);
   await expect(page.locator("#pickupThana")).toHaveValue(thanaId);
+  await expect(page.locator("#courierDefaultNote")).toHaveValue("Browser test rider note");
   await page.waitForTimeout(4500);
   await assertPage(page);
   await sellerApi.dispose();
