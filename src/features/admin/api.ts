@@ -432,6 +432,23 @@ export const adminApi = {
       "/admin/delivery-rates/cache",
       qs(params),
     ).then((result) => paginated(result)),
+  exportDeliveryCache: (params?: { from?: number; to?: number; source?: string }) =>
+    apiGet<{ csv: string }>("/admin/delivery-rates/cache/export", qs(params)).then(
+      (result) => result.data.csv,
+    ),
+  pinDeliveryCache: (ids?: string[]) =>
+    apiPost<{ count: number }>(
+      "/admin/delivery-rates/cache/pin",
+      ids?.length ? { ids } : {},
+    ).then((result) => result.data),
+  refreshDeliveryCache: () =>
+    apiPost<{ queued: boolean; liveEnabled: boolean; jobId?: string }>(
+      "/admin/delivery-rates/cache/refresh",
+    ).then((result) => result.data),
+  deliveryRefreshJob: (id: string) =>
+    apiGet<import("./types").AdminDeliveryRefreshJob>(
+      `/admin/delivery-rates/cache/refresh/${encodeURIComponent(id)}`,
+    ).then((result) => result.data),
   deliveryHealth: () =>
     apiGet<import("./types").AdminDeliveryHealth>("/admin/delivery-rates/health").then(
       (result) => result.data,
@@ -633,5 +650,3 @@ export const adminWithdrawalDestinationApi = {
       { headers: { "x-settings-reauth": reauthToken } },
     ).then((result) => result.data),
 };
-
-

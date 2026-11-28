@@ -27,6 +27,7 @@ import type {
   SellerEarnings,
   SellerProductListItem,
   SellerProductView,
+  ManualCourierInput,
   SellerReviewView,
   SellerShopOrderView,
   SetVacationInput,
@@ -189,6 +190,11 @@ export const sellerApi = {
     apiPost<SellerShopOrderView>(`/seller/orders/${encodeURIComponent(id)}/status`, input).then(
       (result) => result.data,
     ),
+  updateManualCourier: (id: string, input: ManualCourierInput) =>
+    apiPatch<SellerShopOrderView>(
+      `/seller/orders/${encodeURIComponent(id)}/manual-courier`,
+      input,
+    ).then((result) => result.data),
   listCancellationRequests: (params?: { status?: string; page?: number; limit?: number }) =>
     apiGet<SellerCancellationRequestView[]>("/seller/cancellation-requests", { params }).then(
       (result) => paginated(result),

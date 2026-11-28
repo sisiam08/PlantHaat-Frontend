@@ -1,3 +1,31 @@
+export interface OrderTrackingView {
+  shopOrderId: string;
+  shopOrderNumber: string;
+  status: string;
+  placedAt: string;
+  history: { id: string; status: string; at: string }[];
+  expectedDeliveryFrom: string | null;
+  expectedDeliveryTo: string | null;
+  courier: {
+    connected: boolean;
+    provider: string | null;
+    name: string | null;
+    trackingCode: string | null;
+    trackingUrl: string | null;
+    status: string | null;
+    statusAt: string | null;
+    bookedAt: string | null;
+  };
+  events: { id: string; text: string; at: string }[];
+  latestEventAt: string | null;
+  canRefresh: boolean;
+  nextRefreshAt: string | null;
+  refreshedAt: string | null;
+  stale: boolean;
+  staleReason: string | null;
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export interface OrderItemView {
   id: string;
   productName: string;
@@ -83,5 +111,12 @@ export interface OrderSummaryView {
   paymentStatus: string;
   paymentMethod: string;
   placedAt: string;
-  shopOrders: { status: string; shopId: string; kind: string; parentShopOrderId: string | null }[];
+  shopOrders: {
+    status: string;
+    shopId: string;
+    kind: string;
+    parentShopOrderId: string | null;
+    shopOrderNumber: string;
+    latestCourierEventAt: string | null;
+  }[];
 }

@@ -298,6 +298,36 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
                 </Button>
               </div>
             ) : null}
+            {data.courierName ? (
+              <Row label={t("manualCourierName")} value={data.courierName} />
+            ) : null}
+            {data.trackingCode ? (
+              <Row label={t("manualTrackingCode")} value={data.trackingCode} />
+            ) : null}
+            {data.trackingUrl ? (
+              <Row
+                label={t("manualTrackingUrl")}
+                value={
+                  <a
+                    href={data.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {t("manualTrackingUrl")}
+                  </a>
+                }
+              />
+            ) : null}
+            {data.estimatedDeliveryTo || data.estimatedDeliveryFrom ? (
+              <Row
+                label={t("expectedDelivery")}
+                value={formatDateTime(
+                  data.estimatedDeliveryTo ?? (data.estimatedDeliveryFrom as string),
+                  locale,
+                )}
+              />
+            ) : null}
             <Row
               label={t("commission")}
               value={<Price value={data.commissionAmount} locale={locale} size="sm" />}
@@ -406,6 +436,26 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
           )}
         </CardContent>
       </Card>
+
+      <Card className="rounded-2xl">
+        <CardHeader>
+          <CardTitle>{t("courierUpdates")}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-2 text-sm">
+          {!data.courierTrackingEvents?.length ? (
+            <p className="text-muted-foreground">{t("noCourierUpdates")}</p>
+          ) : (
+            data.courierTrackingEvents.map((event) => (
+              <div key={event.id} className="flex items-start justify-between gap-3">
+                <span className="break-words">{event.text}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatDateTime(event.courierCreatedAt ?? event.createdAt, locale)}
+                </span>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -418,4 +468,3 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
-

@@ -9,6 +9,7 @@ import { QueryError } from "@/components/feedback/query-error";
 import { PageHeader } from "@/components/layout/page-header";
 import { Price } from "@/components/product/price";
 import { ProductLine } from "@/components/product/quantity-line";
+import { OrderTracking } from "@/components/order/order-tracking";
 
 import {
   AlertDialog,
@@ -36,8 +37,6 @@ import { paymentsApi } from "@/features/payments/api";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { orderSettlementApi, ordersApi } from "../api";
 import type { ShopOrderView } from "../types";
-
-const FLOW = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"];
 
 export function OrderDetail({
   orderId,
@@ -116,6 +115,7 @@ export function OrderDetail({
       {detail.shopOrders.map((shopOrder) => (
         <ShopOrderCard
           key={shopOrder.id}
+          orderId={detail.id}
           shopOrder={shopOrder}
           locale={locale}
           t={t}
@@ -293,6 +293,7 @@ function OrderPaymentPanel({ orderId }: { orderId: string }) {
 }
 
 function ShopOrderCard({
+  orderId,
   shopOrder,
   locale,
   t,
@@ -301,6 +302,7 @@ function ShopOrderCard({
   onRequest,
   earlyRelease,
 }: {
+  orderId: string;
   shopOrder: ShopOrderView;
   locale: string;
   t: (key: string, values?: Record<string, string | number>) => string;
@@ -309,7 +311,6 @@ function ShopOrderCard({
   onRequest: () => void;
   earlyRelease: boolean;
 }) {
-  const activeIndex = FLOW.indexOf(shopOrder.status);
   const terminal = shopOrder.status === "CANCELLED" || shopOrder.status === "FAILED_DELIVERY";
 
   return (
@@ -349,28 +350,7 @@ function ShopOrderCard({
           </div>
         ) : null}
 
-        {!terminal ? (
-          <ol className="flex flex-wrap items-center gap-2 text-xs">
-            {FLOW.map((step, index) => (
-              <li
-                key={step}
-                className={
-                  index <= activeIndex ? "font-medium text-primary" : "text-muted-foreground"
-                }
-              >
-                {t(`status.${step}`)}
-                {index < FLOW.length - 1 ? <span className="mx-1">›</span> : null}
-              </li>
-            ))}
-          </ol>
-        ) : null}
-
-        {shopOrder.courierName || shopOrder.trackingCode ? (
-          <p className="text-sm text-muted-foreground">
-            {shopOrder.courierName} {shopOrder.trackingCode}
-          </p>
-        ) : null}
-
+        <OrderTracking orderId={orderId} shopOrderId={shopOrder.id} />
         {shopOrder.deliveryProofs?.length ? (
           <div className="grid gap-2" data-delivery-proofs>
             <span className="text-sm font-medium">

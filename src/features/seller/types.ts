@@ -157,11 +157,21 @@ export type ProductImageInput = Schemas["CreateProductImageDto"];
 export type SellerOrderItemView = Schemas["SellerOrderItemDto"];
 export type SellerOrderStatusHistoryView = Schemas["SellerOrderStatusHistoryDto"];
 export type SellerShopOrderView = Schemas["SellerShopOrderDto"] & {
+  courierBookingStatus?: "NOT_BOOKED" | "BOOKING" | "BOOKED" | "FAILED";
+  trackingUrl?: string | null;
   deliveryProofs?: { id: string; url: string; createdAt: string }[];
 };
 export type TransitionOrderInput = Schemas["TransitionOrderDto"] & {
   deliveryProofUrls?: string[];
+  trackingUrl?: string;
+  expectedDeliveryDate?: string;
 };
+export interface ManualCourierInput {
+  courierName?: string;
+  trackingCode?: string;
+  trackingUrl?: string;
+  expectedDeliveryDate?: string;
+}
 export type SellerCancellationRequestView = Schemas["SellerCancellationRequestDto"];
 export type RespondCancellationInput = Schemas["RespondCancellationDto"];
 

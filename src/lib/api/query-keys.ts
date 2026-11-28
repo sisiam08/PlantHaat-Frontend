@@ -31,6 +31,8 @@ export const queryKeys = {
   checkout: ["checkout"] as const,
   orders: (filters?: Record<string, unknown>) => ["orders", filters ?? {}] as const,
   order: (id: string) => ["orders", id] as const,
+  orderTracking: (orderId: string, shopOrderId: string) =>
+    ["orders", orderId, "tracking", shopOrderId] as const,
   orderCounts: ["orders", "status-counts"] as const,
   payment: (orderId: string) => ["payments", "order", orderId] as const,
   sellerPayment: (shopOrderId: string) => ["payments", "seller", shopOrderId] as const,

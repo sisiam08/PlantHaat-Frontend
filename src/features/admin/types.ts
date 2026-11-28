@@ -305,6 +305,7 @@ export interface AdminShopOrderView {
   courierReportedCodAmount?: string | null;
   deliveredAtSource?: string | null;
   trackingCode: string | null;
+  trackingUrl?: string | null;
   estimatedDeliveryFrom: string | null;
   estimatedDeliveryTo: string | null;
   sellerNote: string | null;
@@ -322,6 +323,12 @@ export interface AdminShopOrderView {
   createdAt: string;
   items: AdminOrderItemView[];
   statusHistory: AdminOrderStatusHistoryView[];
+  courierTrackingEvents?: {
+    id: string;
+    text: string;
+    courierCreatedAt: string | null;
+    createdAt: string;
+  }[];
   payments: AdminPaymentView[];
   shop: { id: string; name: string; slug: string };
   order: {
@@ -949,10 +956,26 @@ export interface AdminDeliveryHealth {
   locations: number;
   cached: number;
   stale: number;
+  expired: number;
   overrides: number;
+  pinnable: number;
   freshHours: number;
+  staleDays: number;
   fallbackInside: number;
   fallbackOutside: number;
+}
+
+export interface AdminDeliveryRefreshJob {
+  id: string;
+  status: "PENDING" | "RUNNING" | "DONE" | "FAILED";
+  fetched: number;
+  failed: number;
+  skipped: number;
+  total: number;
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
 }
 
 export interface AdminDeliveryMappingRow {
@@ -1115,5 +1138,3 @@ export interface AdminCourierVariance {
     worstRoutes: { route: string; count: number; averageDifference: string }[];
   };
 }
-
-

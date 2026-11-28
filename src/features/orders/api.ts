@@ -1,5 +1,5 @@
 import { apiGet, apiPost } from "@/lib/api/client";
-import type { OrderDetailView, OrderSummaryView } from "./types";
+import type { OrderDetailView, OrderSummaryView, OrderTrackingView } from "./types";
 
 export const ordersApi = {
   list: (params?: { overallStatus?: string; page?: number }) =>
@@ -13,6 +13,11 @@ export const ordersApi = {
     ),
   get: (id: string) =>
     apiGet<OrderDetailView>(`/orders/${encodeURIComponent(id)}`).then((result) => result.data),
+  tracking: (orderId: string, shopOrderId: string, page = 1) =>
+    apiGet<OrderTrackingView>(
+      `/orders/${encodeURIComponent(orderId)}/shop-orders/${encodeURIComponent(shopOrderId)}/tracking`,
+      { params: { page } },
+    ).then((result) => result.data),
   cancelShopOrder: (shopOrderId: string) =>
     apiPost<unknown>(`/orders/shop-orders/${encodeURIComponent(shopOrderId)}/cancel`, {}).then(
       () => undefined,

@@ -126,7 +126,10 @@ export function useRealtime(): void {
       socket.on("connect", () => {
         attemptRef.current = 0;
       });
-      socket.on("notification:new", invalidateNotifications);
+      socket.on("notification:new", () => {
+        invalidateNotifications();
+        void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      });
       socket.on("notification:unread_count", (payload: UnreadCountPayload) => {
         if (typeof payload?.count === "number") {
           queryClient.setQueryData(queryKeys.notificationsUnreadCount, payload.count);

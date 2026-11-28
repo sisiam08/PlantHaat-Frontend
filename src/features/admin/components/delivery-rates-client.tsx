@@ -12,6 +12,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -40,6 +48,8 @@ export function DeliveryRatesClient() {
   const [csv, setCsv] = useState("");
   const [importErrors, setImportErrors] = useState<{ line: number; error: string }[]>([]);
   const [shopId, setShopId] = useState("");
+  const [pinOpen, setPinOpen] = useState(false);
+  const [refreshJobId, setRefreshJobId] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -162,6 +172,37 @@ export function DeliveryRatesClient() {
     },
     onError: (error) => toastApiError(error, tErrors),
   });
+  const refreshJob = useQuery({
+    queryKey: ["admin", "delivery-rates", "refresh-job", refreshJobId],
+    queryFn: () => adminApi.deliveryRefreshJob(refreshJobId!),
+    enabled: Boolean(refreshJobId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "DONE" || status === "FAILED" ? false : 2_000;
+    },
+  });
+  const pinCache = useMutation({
+    mutationFn: adminApi.pinDeliveryCache,
+    onSuccess: async (result) => {
+      setPinOpen(false);
+      await invalidate();
+      toast.success(t("pinSaved", { count: result.count }));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+  const refreshCache = useMutation({
+    mutationFn: adminApi.refreshDeliveryCache,
+    onSuccess: async (result) => {
+      if (!result.liveEnabled || !result.jobId) {
+        toast.error(t("warmUpLiveOff"));
+        return;
+      }
+      setRefreshJobId(result.jobId);
+      toast.success(t("refreshQueued"));
+      await invalidate();
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
   const warmUp = useMutation({
     mutationFn: () => adminApi.warmUpDeliveryPickup(shopId.trim()),
     onSuccess: (result) => {
@@ -173,6 +214,26 @@ export function DeliveryRatesClient() {
     },
     onError: (error) => toastApiError(error, tErrors),
   });
+
+  const downloadCache = async () => {
+    const value = await adminApi.exportDeliveryCache({
+      ...(from ? { from: Number(from) } : {}),
+      ...(to ? { to: Number(to) } : {}),
+      ...(source ? { source } : {}),
+    });
+    const blob = new Blob([value], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "courier-cache.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const loadCsvFile = async (file: File | undefined) => {
+    if (!file) return;
+    setCsv(await file.text());
+  };
 
   const download = async () => {
     const value = await adminApi.exportDeliveryOverrides();
@@ -229,6 +290,7 @@ export function DeliveryRatesClient() {
                 value={t("cacheCounts", {
                   fresh: h.cached,
                   stale: h.stale,
+                  expired: h.expired,
                   overrides: h.overrides,
                 })}
               />
@@ -331,36 +393,77 @@ export function DeliveryRatesClient() {
               <RefreshCw aria-hidden className="size-4" />
               {t("refresh")}
             </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => void downloadCache()}>
+              <Download aria-hidden className="size-4" />
+              {t("exportCache")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pinCache.isPending || !h?.pinnable}
+              onClick={() => setPinOpen(true)}
+            >
+              {t("pinCache")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={refreshCache.isPending || !h?.liveEnabled}
+              onClick={() => refreshCache.mutate()}
+            >
+              {t("refreshStale")}
+            </Button>
           </div>
+          {refreshJob.data ? (
+            <p className="rounded-lg bg-secondary/40 px-3 py-2 text-xs">
+              {t("refreshResult", {
+                status: refreshJob.data.status,
+                fetched: refreshJob.data.fetched,
+                failed: refreshJob.data.failed,
+                skipped: refreshJob.data.skipped,
+              })}
+            </p>
+          ) : null}
 
           {cache.isLoading ? <Skeleton className="h-40 w-full" /> : null}
           {rows.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
+            <div
+              aria-label={t("cacheTitle")}
+              className="overflow-x-auto"
+              role="region"
+              tabIndex={0}
+            >
+              <table className="w-full text-sm sm:min-w-[760px]">
+
                 <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2">{t("from")}</th>
-                    <th className="px-3 py-2">{t("to")}</th>
-                    <th className="px-3 py-2 text-right">{t("weight")}</th>
-                    <th className="px-3 py-2 text-right">{t("charge")}</th>
-                    <th className="px-3 py-2">{t("source")}</th>
-                    <th className="px-3 py-2">{t("fetched")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("from")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("to")}</th>
+                    <th className="px-2 py-2 text-right sm:px-3">{t("weight")}</th>
+                    <th className="px-2 py-2 text-right sm:px-3">{t("charge")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("source")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("fetched")}</th>
+                    <th className="px-2 py-2 sm:px-3">
+                      <span className="sr-only">{t("pinRow")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id} className="border-t border-border/60">
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-2 sm:px-3">
                         {row.fromSteadfastId} {row.fromName ? `· ${row.fromName}` : ""}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-2 sm:px-3">
                         {row.toSteadfastId} {row.toName ? `· ${row.toName}` : ""}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{row.weightStep}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-2 py-2 text-right tabular-nums sm:px-3">{row.weightStep}</td>
+                      <td className="px-2 py-2 text-right tabular-nums sm:px-3">
                         {row.charge ?? "—"}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="hidden px-2 py-2 sm:table-cell sm:px-3">
                         <div className="flex flex-wrap gap-1">
                           <Badge variant={row.isOverride ? "default" : "outline"}>
                             {row.isOverride ? t("override") : row.source}
@@ -368,8 +471,20 @@ export function DeliveryRatesClient() {
                           {row.stale ? <Badge variant="secondary">{t("stale")}</Badge> : null}
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                      <td className="hidden px-2 py-2 text-xs text-muted-foreground sm:table-cell sm:px-3">
                         {formatLatinDateTime(row.fetchedAt, locale)}
+                      </td>
+                      <td className="px-2 py-2 text-right sm:px-3">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={pinCache.isPending}
+                          aria-label={`${t("pinRow")}: ${row.fromSteadfastId} to ${row.toSteadfastId}`}
+                          onClick={() => pinCache.mutate([row.id])}
+                        >
+                          {t("pinRow")}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -467,27 +582,33 @@ export function DeliveryRatesClient() {
           </div>
 
           {overrides.data && overrides.data.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-sm">
+            <div
+              aria-label={t("overrideTitle")}
+              className="overflow-x-auto"
+              role="region"
+              tabIndex={0}
+            >
+              <table className="w-full text-sm sm:min-w-[680px]">
+
                 <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2">{t("from")}</th>
-                    <th className="px-3 py-2">{t("to")}</th>
-                    <th className="px-3 py-2 text-right">{t("weight")}</th>
-                    <th className="px-3 py-2 text-right">{t("charge")}</th>
-                    <th className="px-3 py-2">{t("lane")}</th>
-                    <th className="px-3 py-2" />
+                    <th className="px-2 py-2 sm:px-3">{t("from")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("to")}</th>
+                    <th className="px-2 py-2 text-right sm:px-3">{t("weight")}</th>
+                    <th className="px-2 py-2 text-right sm:px-3">{t("charge")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("lane")}</th>
+                    <th className="px-2 py-2 sm:px-3"><span className="sr-only">{t("delete")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {overrides.data.map((row) => (
                     <tr key={row.id} className="border-t border-border/60">
-                      <td className="px-3 py-2">{row.fromSteadfastId}</td>
-                      <td className="px-3 py-2">{row.toSteadfastId}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{row.weightStep}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{row.charge}</td>
-                      <td className="px-3 py-2">{row.lane ?? "—"}</td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-2 py-2 sm:px-3">{row.fromSteadfastId}</td>
+                      <td className="px-2 py-2 sm:px-3">{row.toSteadfastId}</td>
+                      <td className="px-2 py-2 text-right tabular-nums sm:px-3">{row.weightStep}</td>
+                      <td className="px-2 py-2 text-right tabular-nums sm:px-3">{row.charge}</td>
+                      <td className="hidden px-2 py-2 sm:table-cell sm:px-3">{row.lane ?? "—"}</td>
+                      <td className="px-2 py-2 text-right sm:px-3">
                         <Button
                           type="button"
                           variant="ghost"
@@ -520,6 +641,16 @@ export function DeliveryRatesClient() {
                 <Download aria-hidden className="size-4" />
                 {t("export")}
               </Button>
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="sr-only"
+                  onChange={(event) => void loadCsvFile(event.target.files?.[0])}
+                />
+                <Upload aria-hidden className="size-4" />
+                {t("loadCsv")}
+              </label>
               <Button
                 type="button"
                 variant="outline"
@@ -561,15 +692,20 @@ export function DeliveryRatesClient() {
           {thanas.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : (
-            <div className="max-h-[420px] overflow-y-auto">
-              <table className="w-full min-w-[520px] text-sm">
+            <div
+              aria-label={t("thanaTitle")}
+              className="max-h-[420px] overflow-auto"
+              role="region"
+              tabIndex={0}
+            >
+              <table className="w-full text-sm sm:min-w-[520px]">
                 <thead className="sticky top-0 bg-secondary/80 text-left text-xs text-muted-foreground backdrop-blur">
                   <tr>
-                    <th className="px-3 py-2">{t("thanaId")}</th>
-                    <th className="px-3 py-2">{t("thana")}</th>
-                    <th className="px-3 py-2">{t("zone")}</th>
-                    <th className="px-3 py-2">{t("selectable")}</th>
-                    <th className="px-3 py-2">{t("classification")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("thanaId")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("thana")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("zone")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("selectable")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("classification")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -582,13 +718,14 @@ export function DeliveryRatesClient() {
                           : "border-t border-warning/40 bg-warning/5"
                       }
                     >
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                      <td className="hidden px-2 py-2 text-xs text-muted-foreground sm:table-cell sm:px-3">
                         {thana.steadfastPoliceStationId ?? "-"}
                       </td>
-                      <td className="px-3 py-2">{thana.name}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-2 sm:px-3">{thana.name}</td>
+                      <td className="px-2 py-2 sm:px-3">
                         <select
-                          className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
+                          aria-label={`${t("zone")}: ${thana.name}`}
+                          className="h-9 max-w-[110px] rounded-lg border border-input bg-background px-2 text-xs sm:max-w-none sm:text-sm"
                           value={thana.dhakaZone ?? "CITY"}
                           disabled={updateThana.isPending}
                           onChange={(event) =>
@@ -602,8 +739,8 @@ export function DeliveryRatesClient() {
                           <option value="SUBURBAN">{t("suburban")}</option>
                         </select>
                       </td>
-                      <td className="px-3 py-2">
-                        <label className="flex items-center gap-2 text-xs">
+                      <td className="px-2 py-2 sm:px-3">
+                        <label className="flex items-center gap-1 text-xs sm:gap-2">
                           <input
                             type="checkbox"
                             checked={thana.selectableByCustomer}
@@ -619,7 +756,7 @@ export function DeliveryRatesClient() {
                           {thana.selectableByCustomer ? t("yes") : t("no")}
                         </label>
                       </td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                      <td className="hidden px-2 py-2 text-xs text-muted-foreground sm:table-cell sm:px-3">
                         {thana.classificationSource === "DEFAULT_UNVERIFIED" ? (
                           <Badge variant="secondary">{t("defaultUnverified")}</Badge>
                         ) : (
@@ -644,13 +781,18 @@ export function DeliveryRatesClient() {
           {mapping.isLoading ? (
             <Skeleton className="h-48 w-full" />
           ) : mapping.data ? (
-            <div className="max-h-[520px] overflow-y-auto">
-              <table className="w-full min-w-[620px] text-sm">
+            <div
+              aria-label={t("mappingTitle")}
+              className="max-h-[520px] overflow-auto"
+              role="region"
+              tabIndex={0}
+            >
+              <table className="w-full text-sm sm:min-w-[620px]">
                 <thead className="sticky top-0 bg-secondary/80 text-left text-xs text-muted-foreground backdrop-blur">
                   <tr>
-                    <th className="px-3 py-2">{t("district")}</th>
-                    <th className="px-3 py-2">{t("steadfastLocation")}</th>
-                    <th className="px-3 py-2">{t("thanas")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("district")}</th>
+                    <th className="px-2 py-2 sm:px-3">{t("steadfastLocation")}</th>
+                    <th className="hidden px-2 py-2 sm:table-cell sm:px-3">{t("thanas")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -663,22 +805,23 @@ export function DeliveryRatesClient() {
                           : "border-t border-warning/40 bg-warning/5"
                       }
                     >
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-2 sm:px-3">
                         {district.name}
                         {district.isDhaka ? (
-                          <Badge variant="outline" className="ml-2">
+                          <Badge variant="outline" className="ml-1 sm:ml-2">
                             {t("dhakaSpecial")}
                           </Badge>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-2 sm:px-3">
                         {district.isDhaka ? (
                           <span className="text-xs text-muted-foreground">
                             {t("dhakaMappingNote")}
                           </span>
                         ) : (
                           <select
-                            className="h-9 max-w-[260px] rounded-lg border border-input bg-background px-2 text-sm"
+                            aria-label={`${t("steadfastLocation")}: ${district.name}`}
+                            className="h-9 w-full max-w-[180px] rounded-lg border border-input bg-background px-2 text-xs sm:max-w-[260px] sm:text-sm"
                             value={district.steadfastLocationId ?? ""}
                             disabled={updateMapping.isPending}
                             onChange={(event) =>
@@ -699,7 +842,7 @@ export function DeliveryRatesClient() {
                           </select>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                      <td className="hidden px-2 py-2 text-xs text-muted-foreground sm:table-cell sm:px-3">
                         {district.thanaCount}
                       </td>
                     </tr>
@@ -739,6 +882,30 @@ export function DeliveryRatesClient() {
           </Button>
         </CardContent>
       </Card>
+
+      <Dialog open={pinOpen} onOpenChange={setPinOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("pinTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("pinBody", { count: h?.pinnable ?? 0 })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setPinOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="cta"
+              disabled={pinCache.isPending || !h?.pinnable}
+              onClick={() => pinCache.mutate()}
+            >
+              {t("pinConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

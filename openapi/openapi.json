@@ -39,6 +39,53 @@
         ]
       }
     },
+    "/api/v1/locations/thanas": {
+      "get": {
+        "operationId": "LocationsController_listThanas",
+        "parameters": [
+          {
+            "name": "districtId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ThanaDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Steadfast thanas for a district (guests too)",
+        "tags": [
+          "Locations"
+        ]
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "operationId": "CategoriesController_getTree",
@@ -1325,6 +1372,55 @@
         ]
       }
     },
+    "/api/v1/seller/delivery-conditions": {
+      "get": {
+        "operationId": "SellerShopController_listConditions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the two nationwide delivery/payment conditions",
+        "tags": [
+          "Seller shop"
+        ]
+      }
+    },
+    "/api/v1/seller/delivery-conditions/{condition}": {
+      "put": {
+        "operationId": "SellerShopController_upsertCondition",
+        "parameters": [
+          {
+            "name": "condition",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertDeliveryConditionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Create or update a nationwide delivery condition",
+        "tags": [
+          "Seller shop"
+        ]
+      }
+    },
     "/api/v1/seller/delivery-zones": {
       "get": {
         "operationId": "SellerShopController_listZones",
@@ -1479,6 +1575,486 @@
         "summary": "Delete a delivery zone",
         "tags": [
           "Seller shop"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/cache": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_listCache",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LIVE",
+                "IMPORTED",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "stale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the courier quote cache (filterable)",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/cache/export": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_exportCache",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LIVE",
+                "IMPORTED",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "stale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Export live-fetched cache rows as CSV",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/cache/pin": {
+      "post": {
+        "operationId": "AdminDeliveryRatesController_pinCache",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinCacheDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Convert current cache rows into non-expiring overrides",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/cache/refresh": {
+      "post": {
+        "operationId": "AdminDeliveryRatesController_refreshCache",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Queue a durable refresh of stale cache rows",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/cache/refresh/{id}": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_refreshCacheJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read a stale-rate refresh job",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/health": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Live quote switch, circuit state and cache counts",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/mapping": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_mapping",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "District -> Steadfast mapping",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/mapping/{districtId}": {
+      "patch": {
+        "operationId": "AdminDeliveryRatesController_updateMapping",
+        "parameters": [
+          {
+            "name": "districtId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Set or clear a district's Steadfast location",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/thanas": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_thanas",
+        "parameters": [
+          {
+            "name": "districtId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List thanas (defaults to Dhaka) for the zone editor",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/thanas/{id}": {
+      "patch": {
+        "operationId": "AdminDeliveryRatesController_updateThana",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateThanaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update a Dhaka thana's City/Sub-Urban zone",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/overrides": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_overrides",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List manual override rows",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      },
+      "post": {
+        "operationId": "AdminDeliveryRatesController_upsertOverride",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create or replace a manual override row",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/overrides/{id}": {
+      "delete": {
+        "operationId": "AdminDeliveryRatesController_deleteOverride",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Delete a manual override row",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/overrides/export": {
+      "get": {
+        "operationId": "AdminDeliveryRatesController_exportOverrides",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Export override rows as CSV",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/overrides/import": {
+      "post": {
+        "operationId": "AdminDeliveryRatesController_importOverrides",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportOverridesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Validate and optionally apply override CSV rows",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-rates/warm-up": {
+      "post": {
+        "operationId": "AdminDeliveryRatesController_warmUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarmUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Queue live quotes for a shop's pickup to every destination",
+        "tags": [
+          "Admin delivery rates"
+        ]
+      }
+    },
+    "/api/v1/delivery-quote/preview": {
+      "post": {
+        "operationId": "PublicDeliveryQuoteController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewQuoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Preview courier charges for guest cart lines (district/thana + shop variants only)",
+        "tags": [
+          "Delivery quote"
         ]
       }
     },
@@ -4493,6 +5069,15 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "thanaId",
+            "required": false,
+            "in": "query",
+            "description": "Steadfast thana id. Required when the district is Dhaka.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4979,6 +5564,35 @@
                 "FAILED_DELIVERY"
               ]
             }
+          },
+          {
+            "name": "overallStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "PACKED",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "FAILED_DELIVERY",
+                "PARTIAL"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary"
+              ]
+            }
           }
         ],
         "responses": {
@@ -5014,6 +5628,72 @@
           }
         },
         "summary": "List the current customer's orders",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/status-counts": {
+      "get": {
+        "operationId": "OrdersController_statusCounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Count the current customer's orders by overall status",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/shop-orders/{shopOrderId}/tracking": {
+      "get": {
+        "operationId": "OrdersController_tracking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shopOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Customer-safe live tracking for one shop order",
         "tags": [
           "Orders"
         ]
@@ -5234,6 +5914,35 @@
                 "FAILED_DELIVERY"
               ]
             }
+          },
+          {
+            "name": "overallStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "PACKED",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "FAILED_DELIVERY",
+                "PARTIAL"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary"
+              ]
+            }
           }
         ],
         "responses": {
@@ -5372,6 +6081,60 @@
         ]
       }
     },
+    "/api/v1/seller/orders/{id}/manual-courier": {
+      "patch": {
+        "operationId": "SellerOrdersController_updateManualCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualCourierFieldsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SellerShopOrderDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit manual courier details while SHIPPED",
+        "tags": [
+          "Seller: orders"
+        ]
+      }
+    },
     "/api/v1/seller/cancellation-requests": {
       "get": {
         "operationId": "SellerOrdersController_listCancellations",
@@ -5409,6 +6172,35 @@
                 "DELIVERED",
                 "CANCELLED",
                 "FAILED_DELIVERY"
+              ]
+            }
+          },
+          {
+            "name": "overallStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "PACKED",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "FAILED_DELIVERY",
+                "PARTIAL"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary"
               ]
             }
           }
@@ -5542,6 +6334,35 @@
                 "DELIVERED",
                 "CANCELLED",
                 "FAILED_DELIVERY"
+              ]
+            }
+          },
+          {
+            "name": "overallStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "PACKED",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "FAILED_DELIVERY",
+                "PARTIAL"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary"
               ]
             }
           }
@@ -6245,6 +7066,685 @@
         "summary": "Read-only advance payment status for one shop order",
         "tags": [
           "Seller: advance payment status"
+        ]
+      }
+    },
+    "/api/v1/seller/courier": {
+      "get": {
+        "operationId": "SellerCourierController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Courier connection status and pickup details",
+        "tags": [
+          "Seller courier"
+        ]
+      }
+    },
+    "/api/v1/seller/courier/connection": {
+      "put": {
+        "operationId": "SellerCourierController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCourierConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verify and save Steadfast API credentials",
+        "tags": [
+          "Seller courier"
+        ]
+      },
+      "delete": {
+        "operationId": "SellerCourierController_disconnect",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Disconnect Steadfast and wipe the saved secrets",
+        "tags": [
+          "Seller courier"
+        ]
+      }
+    },
+    "/api/v1/seller/courier/test": {
+      "post": {
+        "operationId": "SellerCourierController_test",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Re-verify the saved credentials once",
+        "tags": [
+          "Seller courier"
+        ]
+      }
+    },
+    "/api/v1/seller/courier/pickup": {
+      "put": {
+        "operationId": "SellerCourierController_pickup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePickupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Save Steadfast pickup address details",
+        "tags": [
+          "Seller courier"
+        ]
+      }
+    },
+    "/api/v1/seller/courier/webhook/rotate-token": {
+      "post": {
+        "operationId": "SellerCourierController_rotate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate the webhook token; the old token stops working",
+        "tags": [
+          "Seller courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/connections": {
+      "get": {
+        "operationId": "AdminCourierController_connections",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Seller Steadfast connections",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/connections/{id}/disable": {
+      "post": {
+        "operationId": "AdminCourierController_disable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Force a connection back to manual mode",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/connections/{id}/enable": {
+      "post": {
+        "operationId": "AdminCourierController_enable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Re-enable a disabled connection",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/issues": {
+      "get": {
+        "operationId": "AdminCourierController_issues",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Courier issue queue",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/issues/{id}/resolve": {
+      "post": {
+        "operationId": "AdminCourierController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveCourierIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Resolve or dismiss a courier issue",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/issues/{id}/resolve-partial": {
+      "post": {
+        "operationId": "AdminCourierController_resolvePartial",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePartialDeliveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Resolve a partial-delivery issue with a recorded outcome",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/payouts": {
+      "get": {
+        "operationId": "AdminCourierController_payouts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "connectionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "match",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matched",
+                "unmatched"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List Steadfast payouts and matched lines",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/payouts/sync": {
+      "post": {
+        "operationId": "AdminCourierController_syncPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Queue a payout sync for every active connection",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/variance": {
+      "get": {
+        "operationId": "AdminCourierController_variance",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shopId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lane",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "origin",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destination",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteSource",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Delivery charge quote vs actual variance report",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/booking-failures": {
+      "get": {
+        "operationId": "AdminCourierController_bookingFailures",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Failed or unknown booking attempts",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/webhooks": {
+      "get": {
+        "operationId": "AdminCourierController_webhooks",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Raw webhook event viewer",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/webhooks/{id}/replay": {
+      "post": {
+        "operationId": "AdminCourierController_replay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Replay a stored webhook through the mapping",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/admin/courier/shop-orders/{id}/retry-pickup": {
+      "post": {
+        "operationId": "AdminCourierController_retryPickup",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Admin-only pickup retry",
+        "tags": [
+          "Admin courier"
+        ]
+      }
+    },
+    "/api/v1/webhooks/steadfast/{publicId}": {
+      "post": {
+        "operationId": "CourierWebhookController_receive",
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Steadfast webhook receiver (HMAC verified, raw body)",
+        "tags": [
+          "Courier webhooks"
         ]
       }
     },
@@ -7094,6 +8594,18 @@
                 "FAILED"
               ]
             }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "soonest",
+                "overdue"
+              ]
+            }
           }
         ],
         "responses": {
@@ -7165,6 +8677,18 @@
                 "PAID",
                 "REJECTED",
                 "FAILED"
+              ]
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "soonest",
+                "overdue"
               ]
             }
           }
@@ -10710,6 +12234,62 @@
         ]
       }
     },
+    "/api/v1/admin/shops/{id}/dues-grace": {
+      "post": {
+        "operationId": "AdminShopsController_setDuesGrace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuesGraceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Keep a shop visible above the COD dues limit",
+        "tags": [
+          "Admin: shops"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminShopsController_clearDuesGrace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "End a COD dues grace window",
+        "tags": [
+          "Admin: shops"
+        ]
+      }
+    },
     "/api/v1/admin/shops/{id}/reactivate": {
       "post": {
         "operationId": "AdminShopsController_reactivate",
@@ -12166,6 +13746,14 @@
           "metro": {
             "type": "boolean",
             "description": "Metro district (city/outside scope applies)"
+          },
+          "insideDhaka": {
+            "type": "boolean",
+            "description": "Legacy inside-Dhaka pricing flag"
+          },
+          "requiresThana": {
+            "type": "boolean",
+            "description": "A thana must be chosen for this district"
           }
         },
         "required": [
@@ -12173,7 +13761,47 @@
           "name",
           "nameBn",
           "division",
-          "metro"
+          "metro",
+          "insideDhaka",
+          "requiresThana"
+        ]
+      },
+      "ThanaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameBn": {
+            "type": "string",
+            "nullable": true
+          },
+          "districtId": {
+            "type": "number"
+          },
+          "dhakaZone": {
+            "type": "string",
+            "enum": [
+              "CITY",
+              "SUBURBAN"
+            ],
+            "nullable": true
+          },
+          "selectableByCustomer": {
+            "type": "boolean",
+            "description": "Can be offered as an address-level thana"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nameBn",
+          "districtId",
+          "dhakaZone",
+          "selectableByCustomer"
         ]
       },
       "CategoryNodeDto": {
@@ -12362,6 +13990,35 @@
           }
         }
       },
+      "AddressThanaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameBn": {
+            "type": "string",
+            "nullable": true
+          },
+          "dhakaZone": {
+            "type": "string",
+            "enum": [
+              "CITY",
+              "SUBURBAN"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nameBn",
+          "dhakaZone"
+        ]
+      },
       "AddressDto": {
         "type": "object",
         "properties": {
@@ -12383,6 +14040,19 @@
           },
           "district": {
             "$ref": "#/components/schemas/DistrictDto"
+          },
+          "thanaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "thana": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressThanaDto"
+              }
+            ]
           },
           "area": {
             "type": "string"
@@ -12417,6 +14087,8 @@
           "phone",
           "districtId",
           "district",
+          "thanaId",
+          "thana",
           "area",
           "addressLine",
           "postalCode",
@@ -12443,6 +14115,10 @@
           "districtId": {
             "type": "number",
             "example": 1
+          },
+          "thanaId": {
+            "type": "string",
+            "description": "Steadfast thana id. Required when the district is Dhaka; optional elsewhere."
           },
           "area": {
             "type": "string",
@@ -12496,6 +14172,10 @@
           "districtId": {
             "type": "number",
             "example": 1
+          },
+          "thanaId": {
+            "type": "string",
+            "description": "Steadfast thana id. Required when the district is Dhaka; optional elsewhere."
           },
           "area": {
             "type": "string",
@@ -12886,6 +14566,10 @@
           "isDefault": {
             "type": "boolean"
           },
+          "needsUpdate": {
+            "type": "boolean",
+            "description": "Legacy destination that no longer passes validation; replace before withdrawing"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -12897,6 +14581,7 @@
           "accountName",
           "accountMasked",
           "isDefault",
+          "needsUpdate",
           "createdAt"
         ]
       },
@@ -12963,6 +14648,22 @@
             "type": "string",
             "nullable": true
           },
+          "pickupDistrictId": {
+            "type": "number",
+            "nullable": true
+          },
+          "pickupThanaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickupThana": {
+            "type": "object",
+            "nullable": true
+          },
+          "pickupDistrict": {
+            "type": "object",
+            "nullable": true
+          },
           "address": {
             "type": "string",
             "nullable": true
@@ -13024,6 +14725,10 @@
           "bannerUrl",
           "phone",
           "district",
+          "pickupDistrictId",
+          "pickupThanaId",
+          "pickupThana",
+          "pickupDistrict",
           "address",
           "latitude",
           "longitude",
@@ -13061,6 +14766,14 @@
             "type": "string",
             "example": "Dhaka"
           },
+          "pickupDistrictId": {
+            "type": "number",
+            "description": "Pickup district id (steers the courier quote)"
+          },
+          "pickupThanaId": {
+            "type": "string",
+            "description": "Pickup thana id; required for Dhaka-district shops"
+          },
           "address": {
             "type": "string"
           },
@@ -13086,6 +14799,47 @@
             "example": "Back after Eid"
           }
         }
+      },
+      "UpsertDeliveryConditionDto": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "type": "number",
+            "example": 60,
+            "description": "Legacy seller charge. Stored for history only; courier pricing is authoritative."
+          },
+          "freeDeliveryAbove": {
+            "type": "number",
+            "example": 1500
+          },
+          "estimatedDaysMin": {
+            "type": "number",
+            "default": 1
+          },
+          "estimatedDaysMax": {
+            "type": "number",
+            "default": 3
+          },
+          "paymentMode": {
+            "type": "string",
+            "enum": [
+              "COD_AND_ADVANCE",
+              "COD_ONLY",
+              "ADVANCE_ONLY"
+            ]
+          },
+          "freeDeliveryEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "paymentMode"
+        ]
       },
       "DistrictRefDto": {
         "type": "object",
@@ -13284,6 +15038,165 @@
           }
         }
       },
+      "PinCacheDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Cache row ids; omit to pin all",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "UpdateMappingDto": {
+        "type": "object",
+        "properties": {
+          "steadfastLocationId": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateThanaDto": {
+        "type": "object",
+        "properties": {
+          "dhakaZone": {
+            "type": "string",
+            "enum": [
+              "CITY",
+              "SUBURBAN"
+            ],
+            "nullable": true
+          },
+          "nameBn": {
+            "type": "object",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "selectableByCustomer": {
+            "type": "boolean",
+            "description": "Offer this thana to customers/sellers"
+          }
+        }
+      },
+      "OverrideInputDto": {
+        "type": "object",
+        "properties": {
+          "fromSteadfastId": {
+            "type": "number"
+          },
+          "toSteadfastId": {
+            "type": "number"
+          },
+          "weightStep": {
+            "type": "number",
+            "example": 0.5
+          },
+          "charge": {
+            "type": "number",
+            "example": 65
+          },
+          "available": {
+            "type": "boolean",
+            "default": true
+          },
+          "lane": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "fromSteadfastId",
+          "toSteadfastId",
+          "weightStep",
+          "charge"
+        ]
+      },
+      "ImportOverridesDto": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "csv"
+        ]
+      },
+      "WarmUpDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shopId"
+        ]
+      },
+      "PreviewQuoteItemDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "PreviewQuoteShopDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewQuoteItemDto"
+            }
+          }
+        },
+        "required": [
+          "shopId",
+          "items"
+        ]
+      },
+      "PreviewQuoteDto": {
+        "type": "object",
+        "properties": {
+          "districtId": {
+            "type": "number"
+          },
+          "thanaId": {
+            "type": "string"
+          },
+          "shops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewQuoteShopDto"
+            }
+          }
+        },
+        "required": [
+          "districtId",
+          "shops"
+        ]
+      },
       "SellerVariantSummaryDto": {
         "type": "object",
         "properties": {
@@ -13432,6 +15345,20 @@
             "type": "object",
             "nullable": true
           },
+          "weightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "Packed weight in kg"
+          },
+          "extraChargeAfterQty": {
+            "type": "number",
+            "nullable": true
+          },
+          "extraChargePerUnit": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal as string"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -13525,6 +15452,9 @@
           "matureHeightCm",
           "tags",
           "careDetails",
+          "weightKg",
+          "extraChargeAfterQty",
+          "extraChargePerUnit",
           "status",
           "rejectionReason",
           "publishedAt",
@@ -13771,6 +15701,20 @@
             "type": "object",
             "nullable": true
           },
+          "weightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "Packed weight in kg"
+          },
+          "extraChargeAfterQty": {
+            "type": "number",
+            "nullable": true
+          },
+          "extraChargePerUnit": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal as string"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -13853,6 +15797,9 @@
           "matureHeightCm",
           "tags",
           "careDetails",
+          "weightKg",
+          "extraChargeAfterQty",
+          "extraChargePerUnit",
           "status",
           "rejectionReason",
           "minPrice",
@@ -13940,6 +15887,21 @@
           },
           "careDetails": {
             "type": "object"
+          },
+          "weightKg": {
+            "type": "number",
+            "example": 1.2,
+            "description": "Packed weight incl. pot and packaging, in kg"
+          },
+          "extraChargeAfterQty": {
+            "type": "number",
+            "example": 10,
+            "description": "Quantity after which the extra charge applies"
+          },
+          "extraChargePerUnit": {
+            "type": "number",
+            "example": 10,
+            "description": "Whole-taka extra charge per additional unit"
           }
         },
         "required": [
@@ -14019,6 +15981,21 @@
           },
           "careDetails": {
             "type": "object"
+          },
+          "weightKg": {
+            "type": "number",
+            "example": 1.2,
+            "description": "Packed weight incl. pot and packaging, in kg"
+          },
+          "extraChargeAfterQty": {
+            "type": "number",
+            "example": 10,
+            "description": "Quantity after which the extra charge applies"
+          },
+          "extraChargePerUnit": {
+            "type": "number",
+            "example": 10,
+            "description": "Whole-taka extra charge per additional unit"
           }
         }
       },
@@ -15409,6 +17386,11 @@
           "available": {
             "type": "number",
             "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional reason, e.g. DUES_LIMIT"
           }
         },
         "required": [
@@ -15542,6 +17524,44 @@
             "type": "number",
             "nullable": true,
             "description": "Present when a zone matched"
+          },
+          "freeDeliveryEnabled": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Seller-funded free delivery enabled"
+          },
+          "courierCharge": {
+            "type": "string",
+            "nullable": true,
+            "description": "Courier portion as a decimal string"
+          },
+          "sellerExtraCharge": {
+            "type": "string",
+            "nullable": true,
+            "description": "Seller extra portion as a decimal string"
+          },
+          "deliveryQuoteSource": {
+            "type": "string",
+            "nullable": true,
+            "description": "LIVE|CACHE|STALE|OVERRIDE|FALLBACK"
+          },
+          "deliveryQuoteEstimated": {
+            "type": "boolean",
+            "description": "True when the price is stale or a fallback"
+          },
+          "deliveryReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "ADDRESS_THANA_REQUIRED|SHOP_PICKUP_INCOMPLETE|DISTRICT_UNMAPPED|NO_RATE|ROUTE_UNAVAILABLE"
+          },
+          "parcelWeightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "Parcel weight in kg"
+          },
+          "freeDeliveryApplied": {
+            "type": "boolean",
+            "description": "Free delivery applied to this shop"
           }
         },
         "required": [
@@ -15556,7 +17576,15 @@
           "priceChanged",
           "items",
           "estimatedDaysMin",
-          "estimatedDaysMax"
+          "estimatedDaysMax",
+          "freeDeliveryEnabled",
+          "courierCharge",
+          "sellerExtraCharge",
+          "deliveryQuoteSource",
+          "deliveryQuoteEstimated",
+          "deliveryReason",
+          "parcelWeightKg",
+          "freeDeliveryApplied"
         ]
       },
       "CartViewDto": {
@@ -15843,6 +17871,11 @@
             "type": "number",
             "example": 1250.5,
             "description": "Grand total the customer saw on the cart. When it no longer matches, checkout returns 409 PRICE_CHANGED and applies nothing."
+          },
+          "expectedDeliveryTotal": {
+            "type": "number",
+            "example": 120,
+            "description": "Delivery total the customer saw on the cart. A mismatch returns 409 DELIVERY_CHARGE_CHANGED with the new amounts."
           }
         },
         "required": [
@@ -15878,13 +17911,23 @@
           "parentShopOrderId": {
             "type": "string",
             "nullable": true
+          },
+          "shopOrderNumber": {
+            "type": "string"
+          },
+          "latestCourierEventAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
           }
         },
         "required": [
           "status",
           "shopId",
           "kind",
-          "parentShopOrderId"
+          "parentShopOrderId",
+          "shopOrderNumber",
+          "latestCourierEventAt"
         ]
       },
       "SellerOrderPaymentDto": {
@@ -16403,7 +18446,15 @@
             "type": "string",
             "nullable": true
           },
+          "courierBookingStatus": {
+            "type": "string",
+            "nullable": true
+          },
           "trackingCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "trackingUrl": {
             "type": "string",
             "nullable": true
           },
@@ -16556,7 +18607,9 @@
           "commissionAmount",
           "sellerNetAmount",
           "courierName",
+          "courierBookingStatus",
           "trackingCode",
+          "trackingUrl",
           "estimatedDeliveryFrom",
           "estimatedDeliveryTo",
           "sellerNote",
@@ -16697,6 +18750,20 @@
       "TransitionOrderDto": {
         "type": "object",
         "properties": {
+          "courierName": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": "string"
+          },
+          "trackingUrl": {
+            "type": "string",
+            "description": "HTTPS tracking link only"
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "description": "Expected delivery date (not in the past)"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -16710,12 +18777,6 @@
             ]
           },
           "note": {
-            "type": "string"
-          },
-          "courierName": {
-            "type": "string"
-          },
-          "trackingCode": {
             "type": "string"
           },
           "deliveryNote": {
@@ -16744,6 +18805,25 @@
         "required": [
           "status"
         ]
+      },
+      "ManualCourierFieldsDto": {
+        "type": "object",
+        "properties": {
+          "courierName": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": "string"
+          },
+          "trackingUrl": {
+            "type": "string",
+            "description": "HTTPS tracking link only"
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "description": "Expected delivery date (not in the past)"
+          }
+        }
       },
       "CancellationRespondResultDto": {
         "type": "object",
@@ -16992,7 +19072,9 @@
             "type": "string",
             "enum": [
               "BKASH",
-              "NAGAD"
+              "NAGAD",
+              "ROCKET",
+              "UPAY"
             ]
           },
           "trxId": {
@@ -17046,6 +19128,86 @@
         },
         "required": [
           "refundTrxId"
+        ]
+      },
+      "SaveCourierConnectionDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string"
+          },
+          "secretKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiKey",
+          "secretKey"
+        ]
+      },
+      "SavePickupDto": {
+        "type": "object",
+        "properties": {
+          "pickupAddressId": {
+            "type": "string"
+          },
+          "pickupContactNumber": {
+            "type": "string",
+            "example": "01712345678"
+          },
+          "pickupAddressText": {
+            "type": "string"
+          },
+          "defaultNote": {
+            "type": "object",
+            "nullable": true
+          },
+          "pickupThanaId": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pickupAddressId",
+          "pickupContactNumber",
+          "pickupAddressText"
+        ]
+      },
+      "ResolveCourierIssueDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ResolvePartialDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "note"
         ]
       },
       "SellerPayoutDto": {
@@ -21961,6 +24123,24 @@
         },
         "required": [
           "suspended"
+        ]
+      },
+      "DuesGraceDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "example": 3,
+            "minimum": 1,
+            "maximum": 30
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "reason"
         ]
       },
       "AdminShopReactivateDto": {

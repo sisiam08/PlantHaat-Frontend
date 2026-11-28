@@ -23,8 +23,20 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { formatDateTime } from "@/lib/format/date";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { sellerApi } from "../api";
+import {
+  COURIER_OPTIONS,
+  EMPTY_MANUAL_COURIER,
+  ManualCourierFields,
+  manualCourierPayload,
+  type ManualCourierValue,
+} from "./manual-courier-fields";
 import { orderStatusVariant } from "../status";
-import type { OrderStatus, SellerShopOrderView, TransitionOrderInput } from "../types";
+import type {
+  ManualCourierInput,
+  OrderStatus,
+  SellerShopOrderView,
+  TransitionOrderInput,
+} from "../types";
 
 const SELLER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -46,9 +58,8 @@ export function SellerOrderDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<OrderStatus | null>(null);
   const [note, setNote] = useState("");
-  const [courierName, setCourierName] = useState("");
-  const [trackingCode, setTrackingCode] = useState("");
-  const [etaDays, setEtaDays] = useState("");
+  const [courier, setCourier] = useState<ManualCourierValue>(EMPTY_MANUAL_COURIER);
+  const [editingCourier, setEditingCourier] = useState(false);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [deliveryProofUrls, setDeliveryProofUrls] = useState<string[]>([]);
   const [proofUploading, setProofUploading] = useState(false);
@@ -65,15 +76,25 @@ export function SellerOrderDetail({ id }: { id: string }) {
     onSuccess: async () => {
       setPending(null);
       setNote("");
-      setCourierName("");
-      setTrackingCode("");
-      setEtaDays("");
+      setCourier(EMPTY_MANUAL_COURIER);
+      setEditingCourier(false);
       setDeliveryNote("");
       setDeliveryProofUrls([]);
       setRestock(false);
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.order(id) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.orders() });
       toast.success(t("statusUpdated"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
+  const updateCourier = useMutation({
+    mutationFn: (input: ManualCourierInput) => sellerApi.updateManualCourier(id, input),
+    onSuccess: async () => {
+      setEditingCourier(false);
+      setCourier(EMPTY_MANUAL_COURIER);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.seller.order(id) });
+      toast.success(t("courierUpdated"));
     },
     onError: (error) => toastApiError(error, tErrors),
   });
@@ -98,14 +119,8 @@ export function SellerOrderDetail({ id }: { id: string }) {
     if (!pending) return;
     const input: TransitionOrderInput = { status: pending };
     if (note.trim()) input.note = note.trim();
-    if (pending === "SHIPPED") {
-      if (courierName.trim()) input.courierName = courierName.trim();
-      if (trackingCode.trim()) input.trackingCode = trackingCode.trim();
-      const days = Number(etaDays);
-      if (etaDays.trim() && Number.isFinite(days) && days > 0) {
-        input.estimatedDeliveryFrom = new Date().toISOString();
-        input.estimatedDeliveryTo = new Date(Date.now() + days * 86_400_000).toISOString();
-      }
+    if (pending === "SHIPPED" && data.courierBookingStatus !== "BOOKED") {
+      Object.assign(input, manualCourierPayload(courier));
     }
     if (pending === "DELIVERED" && deliveryNote.trim()) {
       input.deliveryNote = deliveryNote.trim();
@@ -117,6 +132,28 @@ export function SellerOrderDetail({ id }: { id: string }) {
       input.restock = restock;
     }
     transition.mutate(input);
+  };
+
+  const startEditCourier = () => {
+    const stored = data.courierName ?? "";
+    const known = (COURIER_OPTIONS as readonly string[]).includes(stored);
+    setCourier({
+      courierName: stored ? (known ? stored : "Other") : "",
+      otherCourierName: stored && !known ? stored : "",
+      trackingCode: data.trackingCode ?? "",
+      trackingUrl: data.trackingUrl ?? "",
+      expectedDeliveryDate: (data.estimatedDeliveryTo ?? data.estimatedDeliveryFrom)?.slice(0, 10) ?? "",
+    });
+    setEditingCourier(true);
+  };
+
+  const saveCourier = () => {
+    const payload = manualCourierPayload(courier);
+    if (Object.keys(payload).length === 0) {
+      toast.error(t("courierRequired"));
+      return;
+    }
+    updateCourier.mutate(payload);
   };
 
   return (
@@ -229,9 +266,20 @@ export function SellerOrderDetail({ id }: { id: string }) {
               {data.courierName ?? "-"} · {data.trackingCode ?? "-"}
             </p>
           ) : null}
-          {data.estimatedDeliveryTo ? (
+          {data.trackingUrl ? (
+            <a
+              href={data.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+            >
+              {t("trackingUrl")}
+            </a>
+          ) : null}
+          {data.estimatedDeliveryTo || data.estimatedDeliveryFrom ? (
             <p className="text-muted-foreground">
-              {t("eta")}: {formatDateTime(data.estimatedDeliveryTo, locale)}
+              {t("expectedDeliveryDate")}:{" "}
+              {formatDateTime(data.estimatedDeliveryTo ?? data.estimatedDeliveryFrom!, locale)}
             </p>
           ) : null}
           {settlement.deliveredAt && settlement.releaseAt ? (
@@ -275,6 +323,53 @@ export function SellerOrderDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
 
+      {data.status === "SHIPPED" && data.courierBookingStatus !== "BOOKED" ? (
+        <Card className="rounded-2xl">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t("courierName")}</CardTitle>
+            {!editingCourier ? (
+              <Button type="button" variant="outline" size="sm" onClick={startEditCourier}>
+                {t("editCourier")}
+              </Button>
+            ) : null}
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {editingCourier ? (
+              <>
+                <ManualCourierFields
+                  idPrefix="edit-courier"
+                  value={courier}
+                  onChange={setCourier}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="cta"
+                    disabled={updateCourier.isPending}
+                    onClick={saveCourier}
+                  >
+                    {t("saveCourier")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={updateCourier.isPending}
+                    onClick={() => {
+                      setEditingCourier(false);
+                      setCourier(EMPTY_MANUAL_COURIER);
+                    }}
+                  >
+                    {t("cancelAction")}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("courierName")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {allowed.length > 0 ? (
         <Card className="rounded-2xl">
           <CardHeader>
@@ -314,33 +409,15 @@ export function SellerOrderDetail({ id }: { id: string }) {
             {pending ? (
               <div className="grid gap-3 rounded-xl border border-border p-3">
                 {pending === "SHIPPED" ? (
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="courierName">{t("courierName")}</Label>
-                      <Input
-                        id="courierName"
-                        value={courierName}
-                        onChange={(event) => setCourierName(event.target.value)}
-                      />
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="trackingCode">{t("trackingCode")}</Label>
-                      <Input
-                        id="trackingCode"
-                        value={trackingCode}
-                        onChange={(event) => setTrackingCode(event.target.value)}
-                      />
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="etaDays">{t("etaDays")}</Label>
-                      <Input
-                        id="etaDays"
-                        inputMode="numeric"
-                        value={etaDays}
-                        onChange={(event) => setEtaDays(event.target.value)}
-                      />
-                    </div>
-                  </div>
+                  data.courierBookingStatus === "BOOKED" ? (
+                    <p className="text-sm text-muted-foreground">{t("courierBookedNote")}</p>
+                  ) : (
+                    <ManualCourierFields
+                      idPrefix="ship-courier"
+                      value={courier}
+                      onChange={setCourier}
+                    />
+                  )
                 ) : null}
 
                 {pending === "DELIVERED" ? (

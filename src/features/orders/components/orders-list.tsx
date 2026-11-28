@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDateTime } from "@/lib/format/date";
+import { formatDateTime, formatRelativeLatin } from "@/lib/format/date";
 import { Price } from "@/components/product/price";
 import { queryKeys } from "@/lib/api/query-keys";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
@@ -111,6 +111,18 @@ export function OrdersList({
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(order.placedAt, locale)}
               </p>
+              <div className="grid gap-0.5">
+                {order.shopOrders.map((shopOrder) => (
+                  <p key={`${shopOrder.shopId}-${shopOrder.shopOrderNumber}`} className="text-xs text-muted-foreground">
+                    {shopOrder.shopOrderNumber}  ·  {t(`status.${shopOrder.status}`)}  · {" "}
+                    {shopOrder.latestCourierEventAt
+                      ? t("tracking.listLatest", {
+                          time: formatRelativeLatin(shopOrder.latestCourierEventAt, locale),
+                        })
+                      : t("tracking.listNoUpdate")}
+                  </p>
+                ))}
+              </div>
             </div>
             <Badge variant={statusVariant(order.overallStatus)}>
               {t(`status.${order.overallStatus}`)}
@@ -148,4 +160,3 @@ export function OrdersList({
     </div>
   );
 }
-

@@ -262,3 +262,32 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
 - Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome. Seeded a fake payout through the fake server, synced through the admin API, and wrote a partial-delivery webhook for two booked orders.
 - `e2e/prompt3-c-populated-ui.spec.ts` **1/1 desktop (1280, en)** and **1/1 mobile (360, bn)**: populated Payouts table with matched line, populated Delivery variance table, CSV download named `delivery-variance.csv`, and both partial-delivery outcomes (fully delivered and failed) with note + admin re-auth. Axe and horizontal overflow clean.
 - Full backend e2e was run in slices after seeding and before this browser pass: 26 suites, 193 passed, 3 skipped, including advance-payments, catalog and settlement.
+
+## 2026-11-27 delivery cache durability browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- `e2e/prompt3-delivery-durability.spec.ts` **1/1 desktop (1280, en)** and **1/1 mobile (360, en)**,
+  serial one worker (the specs share database state): pinned one selected cache row, then exported
+  `courier-cache.csv`, dry-ran the CSV, pinned all 3 cache rows as overrides, and queued/ran a durable
+  stale refresh. Axe and horizontal overflow clean.
+- The desktop first failed axe on an empty action header/unnamed selects; mobile then exposed
+  scrollable regions without keyboard access and 360 px page overflow from fixed-width tables.
+  Fixed with `sr-only` action header, labelled selects, focusable `role=region` scroll areas, and
+  secondary-column hiding below `sm`. Rebuilt and re-ran both projects green.
+- Health API also exposed expired/pinnable cache counts; the meter broken from the cache expiration
+  key resolved in the same pass.
+
+
+## 2026-11-28 Prompt 4 A/B tracking and manual courier browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- `e2e/prompt4-tracking-manual.spec.ts` **4/4** (desktop 1280 + mobile 360, English labels, serial
+  one worker): connected parcel PACKED -> SHIPPED -> DELIVERED through signed fake webhooks with
+  polling updates, tracking code/link/ETA, disabled 60-second refresh floor; manual seller Mark
+  Shipped validation (bad URL stays on form), successful Pathao/tracking code/link/date save, later
+  edit form, and customer-visible manual fields with the empty courier-updates state. Axe and
+  overflow clean on the customer pages.
+- Bengali labels for the new tracking/manual components were not independently browser-driven in
+  this pass; the existing locale/message guard and encoding tests pass.
+- `.next-test` production build succeeded. Bundle check ran with the pre-existing missing-manifest
+  warnings for `/admin/courier` and `/seller/courier`; the checked public/customer budgets passed.

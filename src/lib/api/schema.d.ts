@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locations/thanas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Steadfast thanas for a district (guests too) */
+        get: operations["LocationsController_listThanas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -451,6 +468,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/delivery-conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the two nationwide delivery/payment conditions */
+        get: operations["SellerShopController_listConditions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/delivery-conditions/{condition}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create or update a nationwide delivery condition */
+        put: operations["SellerShopController_upsertCondition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/delivery-zones": {
         parameters: {
             query?: never;
@@ -485,6 +536,279 @@ export interface paths {
         head?: never;
         /** Update a delivery zone */
         patch: operations["SellerShopController_updateZone"];
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the courier quote cache (filterable) */
+        get: operations["AdminDeliveryRatesController_listCache"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/cache/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export live-fetched cache rows as CSV */
+        get: operations["AdminDeliveryRatesController_exportCache"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/cache/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert current cache rows into non-expiring overrides */
+        post: operations["AdminDeliveryRatesController_pinCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/cache/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a durable refresh of stale cache rows */
+        post: operations["AdminDeliveryRatesController_refreshCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/cache/refresh/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a stale-rate refresh job */
+        get: operations["AdminDeliveryRatesController_refreshCacheJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live quote switch, circuit state and cache counts */
+        get: operations["AdminDeliveryRatesController_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** District -> Steadfast mapping */
+        get: operations["AdminDeliveryRatesController_mapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/mapping/{districtId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set or clear a district's Steadfast location */
+        patch: operations["AdminDeliveryRatesController_updateMapping"];
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/thanas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List thanas (defaults to Dhaka) for the zone editor */
+        get: operations["AdminDeliveryRatesController_thanas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/thanas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a Dhaka thana's City/Sub-Urban zone */
+        patch: operations["AdminDeliveryRatesController_updateThana"];
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List manual override rows */
+        get: operations["AdminDeliveryRatesController_overrides"];
+        put?: never;
+        /** Create or replace a manual override row */
+        post: operations["AdminDeliveryRatesController_upsertOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/overrides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a manual override row */
+        delete: operations["AdminDeliveryRatesController_deleteOverride"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/overrides/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export override rows as CSV */
+        get: operations["AdminDeliveryRatesController_exportOverrides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/overrides/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate and optionally apply override CSV rows */
+        post: operations["AdminDeliveryRatesController_importOverrides"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-rates/warm-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue live quotes for a shop's pickup to every destination */
+        post: operations["AdminDeliveryRatesController_warmUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-quote/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview courier charges for guest cart lines (district/thana + shop variants only) */
+        post: operations["PublicDeliveryQuoteController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/seller/products": {
@@ -1341,6 +1665,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/status-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the current customer's orders by overall status */
+        get: operations["OrdersController_statusCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/shop-orders/{shopOrderId}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer-safe live tracking for one shop order */
+        get: operations["OrdersController_tracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}": {
         parameters: {
             query?: never;
@@ -1458,6 +1816,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/orders/{id}/manual-courier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit manual courier details while SHIPPED */
+        patch: operations["SellerOrdersController_updateManualCourier"];
         trace?: never;
     };
     "/api/v1/seller/cancellation-requests": {
@@ -1762,6 +2137,330 @@ export interface paths {
         get: operations["SellerPaymentsController_status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/courier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Courier connection status and pickup details */
+        get: operations["SellerCourierController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/courier/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Verify and save Steadfast API credentials */
+        put: operations["SellerCourierController_save"];
+        post?: never;
+        /** Disconnect Steadfast and wipe the saved secrets */
+        delete: operations["SellerCourierController_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/courier/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-verify the saved credentials once */
+        post: operations["SellerCourierController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/courier/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Steadfast pickup address details */
+        put: operations["SellerCourierController_pickup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/courier/webhook/rotate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate the webhook token; the old token stops working */
+        post: operations["SellerCourierController_rotate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seller Steadfast connections */
+        get: operations["AdminCourierController_connections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/connections/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Force a connection back to manual mode */
+        post: operations["AdminCourierController_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/connections/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-enable a disabled connection */
+        post: operations["AdminCourierController_enable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Courier issue queue */
+        get: operations["AdminCourierController_issues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/issues/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve or dismiss a courier issue */
+        post: operations["AdminCourierController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/issues/{id}/resolve-partial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a partial-delivery issue with a recorded outcome */
+        post: operations["AdminCourierController_resolvePartial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Steadfast payouts and matched lines */
+        get: operations["AdminCourierController_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/payouts/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a payout sync for every active connection */
+        post: operations["AdminCourierController_syncPayouts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery charge quote vs actual variance report */
+        get: operations["AdminCourierController_variance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/booking-failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Failed or unknown booking attempts */
+        get: operations["AdminCourierController_bookingFailures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Raw webhook event viewer */
+        get: operations["AdminCourierController_webhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/webhooks/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay a stored webhook through the mapping */
+        post: operations["AdminCourierController_replay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/shop-orders/{id}/retry-pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin-only pickup retry */
+        post: operations["AdminCourierController_retryPickup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/steadfast/{publicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Steadfast webhook receiver (HMAC verified, raw body) */
+        post: operations["CourierWebhookController_receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3042,6 +3741,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shops/{id}/dues-grace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a shop visible above the COD dues limit */
+        post: operations["AdminShopsController_setDuesGrace"];
+        /** End a COD dues grace window */
+        delete: operations["AdminShopsController_clearDuesGrace"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shops/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -3514,6 +4231,20 @@ export interface components {
             division: string;
             /** @description Metro district (city/outside scope applies) */
             metro: boolean;
+            /** @description Legacy inside-Dhaka pricing flag */
+            insideDhaka: boolean;
+            /** @description A thana must be chosen for this district */
+            requiresThana: boolean;
+        };
+        ThanaDto: {
+            id: string;
+            name: string;
+            nameBn: string | null;
+            districtId: number;
+            /** @enum {string|null} */
+            dhakaZone: "CITY" | "SUBURBAN" | null;
+            /** @description Can be offered as an address-level thana */
+            selectableByCustomer: boolean;
         };
         CategoryNodeDto: {
             id: string;
@@ -3577,6 +4308,13 @@ export interface components {
              */
             notificationPrefs?: Record<string, never>;
         };
+        AddressThanaDto: {
+            id: string;
+            name: string;
+            nameBn: string | null;
+            /** @enum {string|null} */
+            dhakaZone: "CITY" | "SUBURBAN" | null;
+        };
         AddressDto: {
             id: string;
             label: string | null;
@@ -3584,6 +4322,8 @@ export interface components {
             phone: string;
             districtId: number;
             district: components["schemas"]["DistrictDto"];
+            thanaId: string | null;
+            thana: components["schemas"]["AddressThanaDto"] | null;
             area: string;
             addressLine: string;
             postalCode: string | null;
@@ -3602,6 +4342,8 @@ export interface components {
             phone: string;
             /** @example 1 */
             districtId: number;
+            /** @description Steadfast thana id. Required when the district is Dhaka; optional elsewhere. */
+            thanaId?: string;
             /** @example Mirpur */
             area: string;
             /** @example House 12, Road 5, Block B */
@@ -3625,6 +4367,8 @@ export interface components {
             phone?: string;
             /** @example 1 */
             districtId?: number;
+            /** @description Steadfast thana id. Required when the district is Dhaka; optional elsewhere. */
+            thanaId?: string;
             /** @example Mirpur */
             area?: string;
             /** @example House 12, Road 5, Block B */
@@ -3731,6 +4475,8 @@ export interface components {
             accountName: string;
             accountMasked: string;
             isDefault: boolean;
+            /** @description Legacy destination that no longer passes validation; replace before withdrawing */
+            needsUpdate: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -3753,6 +4499,10 @@ export interface components {
             bannerUrl: string | null;
             phone: string | null;
             district: string | null;
+            pickupDistrictId: number | null;
+            pickupThanaId: string | null;
+            pickupThana: Record<string, never> | null;
+            pickupDistrict: Record<string, never> | null;
             address: string | null;
             /** @description Decimal as string */
             latitude: string | null;
@@ -3782,6 +4532,10 @@ export interface components {
             phone?: string;
             /** @example Dhaka */
             district?: string;
+            /** @description Pickup district id (steers the courier quote) */
+            pickupDistrictId?: number;
+            /** @description Pickup thana id; required for Dhaka-district shops */
+            pickupThanaId?: string;
             address?: string;
             /** @example 23.8103 */
             latitude?: number;
@@ -3793,6 +4547,25 @@ export interface components {
             until?: string;
             /** @example Back after Eid */
             message?: string;
+        };
+        UpsertDeliveryConditionDto: {
+            /**
+             * @description Legacy seller charge. Stored for history only; courier pricing is authoritative.
+             * @example 60
+             */
+            charge?: number;
+            /** @example 1500 */
+            freeDeliveryAbove?: number;
+            /** @default 1 */
+            estimatedDaysMin: number;
+            /** @default 3 */
+            estimatedDaysMax: number;
+            /** @enum {string} */
+            paymentMode: "COD_AND_ADVANCE" | "COD_ONLY" | "ADVANCE_ONLY";
+            /** @default false */
+            freeDeliveryEnabled: boolean;
+            /** @default true */
+            isActive: boolean;
         };
         DistrictRefDto: {
             id: number;
@@ -3862,6 +4635,53 @@ export interface components {
             /** @example 3 */
             estimatedDaysMax?: number;
         };
+        PinCacheDto: {
+            /** @description Cache row ids; omit to pin all */
+            ids?: string[];
+        };
+        UpdateMappingDto: {
+            steadfastLocationId?: number | null;
+        };
+        UpdateThanaDto: {
+            /** @enum {string|null} */
+            dhakaZone?: "CITY" | "SUBURBAN" | null;
+            nameBn?: Record<string, never> | null;
+            isActive?: boolean;
+            /** @description Offer this thana to customers/sellers */
+            selectableByCustomer?: boolean;
+        };
+        OverrideInputDto: {
+            fromSteadfastId: number;
+            toSteadfastId: number;
+            /** @example 0.5 */
+            weightStep: number;
+            /** @example 65 */
+            charge: number;
+            /** @default true */
+            available: boolean;
+            lane?: Record<string, never>;
+        };
+        ImportOverridesDto: {
+            csv: string;
+            /** @default true */
+            dryRun: boolean;
+        };
+        WarmUpDto: {
+            shopId: string;
+        };
+        PreviewQuoteItemDto: {
+            variantId: string;
+            quantity: number;
+        };
+        PreviewQuoteShopDto: {
+            shopId: string;
+            items: components["schemas"]["PreviewQuoteItemDto"][];
+        };
+        PreviewQuoteDto: {
+            districtId: number;
+            thanaId?: string;
+            shops: components["schemas"]["PreviewQuoteShopDto"][];
+        };
         SellerVariantSummaryDto: {
             id: string;
             /** @description Decimal as string */
@@ -3900,6 +4720,11 @@ export interface components {
             matureHeightCm: number | null;
             tags: string[];
             careDetails: Record<string, never> | null;
+            /** @description Packed weight in kg */
+            weightKg: string | null;
+            extraChargeAfterQty: number | null;
+            /** @description Decimal as string */
+            extraChargePerUnit: string | null;
             /** @enum {string} */
             status: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "INACTIVE" | "REJECTED" | "REMOVED";
             rejectionReason: string | null;
@@ -3984,6 +4809,11 @@ export interface components {
             matureHeightCm: number | null;
             tags: string[];
             careDetails: Record<string, never> | null;
+            /** @description Packed weight in kg */
+            weightKg: string | null;
+            extraChargeAfterQty: number | null;
+            /** @description Decimal as string */
+            extraChargePerUnit: string | null;
             /** @enum {string} */
             status: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "INACTIVE" | "REJECTED" | "REMOVED";
             rejectionReason: string | null;
@@ -4028,6 +4858,21 @@ export interface components {
             matureHeightCm?: number;
             tags?: string[];
             careDetails?: Record<string, never>;
+            /**
+             * @description Packed weight incl. pot and packaging, in kg
+             * @example 1.2
+             */
+            weightKg?: number;
+            /**
+             * @description Quantity after which the extra charge applies
+             * @example 10
+             */
+            extraChargeAfterQty?: number;
+            /**
+             * @description Whole-taka extra charge per additional unit
+             * @example 10
+             */
+            extraChargePerUnit?: number;
         };
         UpdateProductDto: {
             categoryId?: string;
@@ -4052,6 +4897,21 @@ export interface components {
             matureHeightCm?: number;
             tags?: string[];
             careDetails?: Record<string, never>;
+            /**
+             * @description Packed weight incl. pot and packaging, in kg
+             * @example 1.2
+             */
+            weightKg?: number;
+            /**
+             * @description Quantity after which the extra charge applies
+             * @example 10
+             */
+            extraChargeAfterQty?: number;
+            /**
+             * @description Whole-taka extra charge per additional unit
+             * @example 10
+             */
+            extraChargePerUnit?: number;
         };
         SetProductStatusDto: {
             /** @enum {string} */
@@ -4464,6 +5324,8 @@ export interface components {
             /** @description Issue code, e.g. OUT_OF_STOCK, INSUFFICIENT_STOCK */
             code: string;
             available?: number | null;
+            /** @description Optional reason, e.g. DUES_LIMIT */
+            reason?: string | null;
         };
         CartItemDto: {
             variantId: string;
@@ -4506,6 +5368,22 @@ export interface components {
             estimatedDaysMin: number | null;
             /** @description Present when a zone matched */
             estimatedDaysMax: number | null;
+            /** @description Seller-funded free delivery enabled */
+            freeDeliveryEnabled: boolean | null;
+            /** @description Courier portion as a decimal string */
+            courierCharge: string | null;
+            /** @description Seller extra portion as a decimal string */
+            sellerExtraCharge: string | null;
+            /** @description LIVE|CACHE|STALE|OVERRIDE|FALLBACK */
+            deliveryQuoteSource: string | null;
+            /** @description True when the price is stale or a fallback */
+            deliveryQuoteEstimated: boolean;
+            /** @description ADDRESS_THANA_REQUIRED|SHOP_PICKUP_INCOMPLETE|DISTRICT_UNMAPPED|NO_RATE|ROUTE_UNAVAILABLE */
+            deliveryReason: string | null;
+            /** @description Parcel weight in kg */
+            parcelWeightKg: string | null;
+            /** @description Free delivery applied to this shop */
+            freeDeliveryApplied: boolean;
         };
         CartViewDto: {
             shops: components["schemas"]["CartShopGroupDto"][];
@@ -4591,6 +5469,11 @@ export interface components {
              * @example 1250.5
              */
             expectedGrandTotal?: number;
+            /**
+             * @description Delivery total the customer saw on the cart. A mismatch returns 409 DELIVERY_CHARGE_CHANGED with the new amounts.
+             * @example 120
+             */
+            expectedDeliveryTotal?: number;
         };
         OrderListShopOrderRefDto: {
             /** @enum {string} */
@@ -4599,6 +5482,9 @@ export interface components {
             /** @enum {string} */
             kind: "ORDER" | "REPLACEMENT";
             parentShopOrderId: string | null;
+            shopOrderNumber: string;
+            /** Format: date-time */
+            latestCourierEventAt: string | null;
         };
         SellerOrderPaymentDto: {
             id: string;
@@ -4738,7 +5624,9 @@ export interface components {
             /** @description Decimal as string */
             sellerNetAmount: string;
             courierName: string | null;
+            courierBookingStatus: string | null;
             trackingCode: string | null;
+            trackingUrl: string | null;
             /** Format: date-time */
             estimatedDeliveryFrom: string | null;
             /** Format: date-time */
@@ -4810,11 +5698,15 @@ export interface components {
             reason: string;
         };
         TransitionOrderDto: {
+            courierName?: string;
+            trackingCode?: string;
+            /** @description HTTPS tracking link only */
+            trackingUrl?: string;
+            /** @description Expected delivery date (not in the past) */
+            expectedDeliveryDate?: string;
             /** @enum {string} */
             status: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
             note?: string;
-            courierName?: string;
-            trackingCode?: string;
             /** @description Optional seller note recorded when marking DELIVERED */
             deliveryNote?: string;
             /** @description Delivery proof image URLs (1-3) */
@@ -4823,6 +5715,14 @@ export interface components {
             estimatedDeliveryTo?: string;
             /** @description Restock on cancellation (default false) */
             restock?: boolean;
+        };
+        ManualCourierFieldsDto: {
+            courierName?: string;
+            trackingCode?: string;
+            /** @description HTTPS tracking link only */
+            trackingUrl?: string;
+            /** @description Expected delivery date (not in the past) */
+            expectedDeliveryDate?: string;
         };
         CancellationRespondResultDto: {
             /** @example true */
@@ -4891,7 +5791,7 @@ export interface components {
         };
         CreatePaymentSubmissionDto: {
             /** @enum {string} */
-            provider: "BKASH" | "NAGAD";
+            provider: "BKASH" | "NAGAD" | "ROCKET" | "UPAY";
             /** @example 9F7K2M1Q */
             trxId: string;
             /** @example 01700000000 */
@@ -4908,6 +5808,28 @@ export interface components {
         CompleteRefundDto: {
             /** @example BKASHREF1234 */
             refundTrxId: string;
+        };
+        SaveCourierConnectionDto: {
+            apiKey: string;
+            secretKey: string;
+        };
+        SavePickupDto: {
+            pickupAddressId: string;
+            /** @example 01712345678 */
+            pickupContactNumber: string;
+            pickupAddressText: string;
+            defaultNote?: Record<string, never> | null;
+            pickupThanaId?: Record<string, never> | null;
+        };
+        ResolveCourierIssueDto: {
+            /** @enum {string} */
+            status: "RESOLVED" | "DISMISSED";
+            note?: string;
+        };
+        ResolvePartialDeliveryDto: {
+            /** @enum {string} */
+            outcome: "DELIVERED" | "FAILED";
+            note: string;
         };
         SellerPayoutDto: {
             id: string;
@@ -6277,6 +7199,11 @@ export interface components {
         AdminShopSuspendDto: {
             suspended: boolean;
         };
+        DuesGraceDto: {
+            /** @example 3 */
+            days: number;
+            reason: string;
+        };
         AdminShopReactivateDto: {
             reactivated: boolean;
         };
@@ -6541,6 +7468,31 @@ export interface operations {
                         /** @example true */
                         success: boolean;
                         data: components["schemas"]["DistrictDto"][];
+                    };
+                };
+            };
+        };
+    };
+    LocationsController_listThanas: {
+        parameters: {
+            query: {
+                districtId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["ThanaDto"][];
                     };
                 };
             };
@@ -7357,6 +8309,46 @@ export interface operations {
             };
         };
     };
+    SellerShopController_listConditions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerShopController_upsertCondition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condition: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertDeliveryConditionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SellerShopController_listZones: {
         parameters: {
             query?: never;
@@ -7453,6 +8445,347 @@ export interface operations {
                         data: components["schemas"]["DeliveryZoneDto"];
                     };
                 };
+            };
+        };
+    };
+    AdminDeliveryRatesController_listCache: {
+        parameters: {
+            query?: {
+                from?: number;
+                to?: number;
+                source?: "LIVE" | "IMPORTED" | "ADMIN";
+                stale?: boolean;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_exportCache: {
+        parameters: {
+            query?: {
+                from?: number;
+                to?: number;
+                source?: "LIVE" | "IMPORTED" | "ADMIN";
+                stale?: boolean;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_pinCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinCacheDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_refreshCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_refreshCacheJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_mapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_updateMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                districtId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMappingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_thanas: {
+        parameters: {
+            query: {
+                districtId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_updateThana: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateThanaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_overrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_upsertOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_deleteOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_exportOverrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_importOverrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportOverridesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeliveryRatesController_warmUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarmUpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicDeliveryQuoteController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewQuoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8892,6 +10225,8 @@ export interface operations {
             query?: {
                 /** @description District id to estimate delivery charges */
                 districtId?: number;
+                /** @description Steadfast thana id. Required when the district is Dhaka. */
+                thanaId?: string;
             };
             header?: never;
             path?: never;
@@ -9137,6 +10472,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
+                overallStatus?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY" | "PARTIAL";
+                view?: "summary";
             };
             header?: never;
             path?: never;
@@ -9156,6 +10493,46 @@ export interface operations {
                         meta: components["schemas"]["PaginationMetaDto"];
                     };
                 };
+            };
+        };
+    };
+    OrdersController_statusCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_tracking: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                shopOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -9267,6 +10644,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
+                overallStatus?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY" | "PARTIAL";
+                view?: "summary";
             };
             header?: never;
             path?: never;
@@ -9343,12 +10722,43 @@ export interface operations {
             };
         };
     };
+    SellerOrdersController_updateManualCourier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualCourierFieldsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerShopOrderDto"];
+                    };
+                };
+            };
+        };
+    };
     SellerOrdersController_listCancellations: {
         parameters: {
             query?: {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
+                overallStatus?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY" | "PARTIAL";
+                view?: "summary";
             };
             header?: never;
             path?: never;
@@ -9406,6 +10816,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
+                overallStatus?: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY" | "PARTIAL";
+                view?: "summary";
             };
             header?: never;
             path?: never;
@@ -9815,6 +11227,415 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCourierConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_pickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePickupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SellerCourierController_rotate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_connections: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_enable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_issues: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCourierIssueDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_resolvePartial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePartialDeliveryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_payouts: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                connectionId?: string;
+                match?: "matched" | "unmatched";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_syncPayouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_variance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                shopId?: string;
+                lane?: string;
+                origin?: string;
+                destination?: string;
+                quoteSource?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_bookingFailures: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_webhooks: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_replay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_retryPickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CourierWebhookController_receive: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+                "x-signature": string;
+                "idempotency-key": string;
+            };
+            path: {
+                publicId: string;
             };
             cookie?: never;
         };
@@ -10241,6 +12062,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED";
+                due?: "soonest" | "overdue";
             };
             header?: never;
             path?: never;
@@ -10283,6 +12105,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 status?: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED";
+                due?: "soonest" | "overdue";
             };
             header?: never;
             path?: never;
@@ -12103,6 +13926,48 @@ export interface operations {
                         data: components["schemas"]["AdminShopSuspendDto"];
                     };
                 };
+            };
+        };
+    };
+    AdminShopsController_setDuesGrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuesGraceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminShopsController_clearDuesGrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
