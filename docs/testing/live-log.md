@@ -291,3 +291,15 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   this pass; the existing locale/message guard and encoding tests pass.
 - `.next-test` production build succeeded. Bundle check ran with the pre-existing missing-manifest
   warnings for `/admin/courier` and `/seller/courier`; the checked public/customer budgets passed.
+
+## 2026-11-28 Prompt 4 C/D/E browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- `e2e/prompt4-earnings-stats.spec.ts` **1/1 desktop (1280)** and **1/1 mobile (360)**, English
+  labels: delivered-order earnings page with summary/table, CSV download containing the order number,
+  Steadfast stats card showing the fake success/cancel rates, and the disconnect dialog showing the
+  in-flight count. Axe and horizontal overflow clean.
+- Fallback eligibility/completion is covered by backend courier e2e, not browser-driven in this run;
+  its seller-page notice/action visibility was not independently Playwright-verified.
+- Bengali labels for the new earnings/stats/fallback components were not independently
+  browser-driven; message coverage and encoding tests pass.

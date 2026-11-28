@@ -4,6 +4,7 @@ import { serverGet } from "@/server/backend";
 import { readAuthCookies } from "@/server/cookies";
 import { resolveDashboardRange } from "@/server/dashboard-range";
 import type { DateRange } from "@/components/dashboard/range";
+import type { SellerEarningsReport } from "./earnings-report-types";
 import type {
   SellerPanels,
   SellerProductListItem,
@@ -57,6 +58,24 @@ export async function getSellerWalletServer(): Promise<SellerWallet | undefined>
   if (!accessToken) return undefined;
   try {
     const result = await serverGet<SellerWallet>("/seller/wallet", { token: accessToken });
+    return result.data;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function getSellerEarningsReportServer(
+  from: string,
+  to: string,
+): Promise<SellerEarningsReport | undefined> {
+  const accessToken = await token();
+  if (!accessToken) return undefined;
+  const query = new URLSearchParams({ from, to });
+  try {
+    const result = await serverGet<SellerEarningsReport>(
+      `/seller/earnings-report?${query.toString()}`,
+      { token: accessToken },
+    );
     return result.data;
   } catch {
     return undefined;

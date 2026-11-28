@@ -1,8 +1,10 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/common";
+import type { SellerEarningsReport } from "./earnings-report-types";
 import type {
   AddDocumentInput,
   CourierPickupInput,
+  CourierStatsResult,
   SellerCourierStatus,
   AdjustedStockView,
   AdjustStockInput,
@@ -50,6 +52,8 @@ export const sellerApi = {
     apiPut<SellerCourierStatus>("/seller/courier/connection", input).then(
       (result) => result.data,
     ),
+  courierStats: () =>
+    apiGet<CourierStatsResult>("/seller/courier/stats").then((result) => result.data),
   testCourier: () =>
     apiPost<SellerCourierStatus>("/seller/courier/test").then((result) => result.data),
   saveCourierPickup: (input: CourierPickupInput) =>
@@ -64,6 +68,11 @@ export const sellerApi = {
     apiDelete<SellerCourierStatus>("/seller/courier/connection").then(
       (result) => result.data,
     ),
+
+  earningsReport: (from: string, to: string) =>
+    apiGet<SellerEarningsReport>("/seller/earnings-report", {
+      params: { from, to },
+    }).then((result) => result.data),
 
   // Dashboard (requires an approved seller with an active shop)
   dashboard: () =>

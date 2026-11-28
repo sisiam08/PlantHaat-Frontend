@@ -104,6 +104,24 @@ export interface SellerCourierStatus {
     pickupThanaId: string | null;
   };
   issues: { id: string; type: string; status: string; createdAt: string }[];
+  inFlightCount?: number;
+  fallbackHours?: number;
+}
+
+export interface CourierStatsResult {
+  available: boolean;
+  stale: boolean;
+  fetchedAt: string | null;
+  stats: {
+    totalCount: number;
+    totalCod: number;
+    successRate: number;
+    cancelRate: number;
+    deliveredCount: number;
+    partialCount: number;
+    cancelledCount: number;
+    pendingCount: number;
+  } | null;
 }
 
 export interface CourierPickupInput {
@@ -159,6 +177,8 @@ export type SellerOrderStatusHistoryView = Schemas["SellerOrderStatusHistoryDto"
 export type SellerShopOrderView = Schemas["SellerShopOrderDto"] & {
   courierBookingStatus?: "NOT_BOOKED" | "BOOKING" | "BOOKED" | "FAILED";
   trackingUrl?: string | null;
+  courierFallbackEligible?: boolean;
+  courierFallbackHours?: number;
   deliveryProofs?: { id: string; url: string; createdAt: string }[];
 };
 export type TransitionOrderInput = Schemas["TransitionOrderDto"] & {

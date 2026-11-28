@@ -45,6 +45,7 @@ export function WalletClient({
   initialWallet?: SellerWallet;
 }) {
   const t = useTranslations("part4.wallet");
+  const tRoot = useTranslations();
   const tPayouts = useTranslations("seller.payouts");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -164,7 +165,12 @@ export function WalletClient({
           </span>{" "}
         </div>
       ) : null}{" "}
-      <p className="text-sm text-muted-foreground">{t("rule", { window: windowLabel })}</p>{" "}
+      <p className="text-sm text-muted-foreground">{t("rule", { window: windowLabel })}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link href="/seller/earnings-report">{tRoot("earningsReportLink")}</Link>
+        </Button>
+      </div>{" "}
       <AnimatedTabs
         label={t("title")}
         defaultValue="overview"

@@ -41,6 +41,7 @@ import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
 import { formatCount } from "@/lib/format/number";
 import { sellerApi } from "../api";
+import { CourierStatsCard } from "./courier-stats-card";
 import { orderStatusVariant as sellerOrderStatusVariant } from "../status";
 import type { SellerPanels, SellerShopOrderView, SellerStatus } from "../types";
 
@@ -234,6 +235,10 @@ export function DashboardClient({
             </Button>
           </CardContent>
         </Card>
+      ) : null}
+
+      {approved && courier.data?.status === "ACTIVE" ? (
+        <CourierStatsCard compact />
       ) : null}
 
       {approved ? (

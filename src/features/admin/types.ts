@@ -1032,6 +1032,21 @@ export interface AdminCourierConnection {
   webhookPublicId: string;
   openIssueCount: number;
   openIssues: { id: string; type: string; createdAt: string }[];
+  stats?: {
+    available: boolean;
+    stale: boolean;
+    fetchedAt: string | null;
+    stats: {
+      totalCount: number;
+      totalCod: number;
+      successRate: number;
+      cancelRate: number;
+      deliveredCount: number;
+      partialCount: number;
+      cancelledCount: number;
+      pendingCount: number;
+    } | null;
+  } | null;
 }
 
 export interface AdminCourierIssue {

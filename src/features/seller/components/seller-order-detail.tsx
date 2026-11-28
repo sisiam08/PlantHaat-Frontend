@@ -50,6 +50,7 @@ const SELLER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 export function SellerOrderDetail({ id }: { id: string }) {
   const t = useTranslations("seller.orders");
+  const tRoot = useTranslations();
   const tp4 = useTranslations("part4.sellerOrder");
   const tStatus = useTranslations("seller.orderStatus");
   const tErrors = useTranslations("errors");
@@ -107,7 +108,15 @@ export function SellerOrderDetail({ id }: { id: string }) {
   }
 
   const data: SellerShopOrderView = order.data;
-  const allowed = SELLER_TRANSITIONS[data.status] ?? [];
+  const booked = data.courierBookingStatus === "BOOKED";
+  const allowed = (SELLER_TRANSITIONS[data.status] ?? []).filter(
+    (status) =>
+      !(
+        booked &&
+        (status === "DELIVERED" || status === "FAILED_DELIVERY") &&
+        !data.courierFallbackEligible
+      ),
+  );
   const settlement = data as SellerShopOrderView & {
     releaseAt?: string | null;
     fundsReleasedAt?: string | null;
@@ -368,6 +377,20 @@ export function SellerOrderDetail({ id }: { id: string }) {
             )}
           </CardContent>
         </Card>
+      ) : null}
+
+      {booked && data.status === "SHIPPED" ? (
+        <p
+          className={
+            data.courierFallbackEligible
+              ? "rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning-foreground"
+              : "rounded-2xl border border-border/60 bg-secondary/30 px-4 py-3 text-sm text-muted-foreground"
+          }
+        >
+          {data.courierFallbackEligible
+            ? tRoot("fallbackAvailable")
+            : tRoot("fallbackUnavailable", { hours: data.courierFallbackHours ?? 24 })}
+        </p>
       ) : null}
 
       {allowed.length > 0 ? (

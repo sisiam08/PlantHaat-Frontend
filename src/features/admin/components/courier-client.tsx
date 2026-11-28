@@ -23,6 +23,7 @@ import type { AdminCourierIssue } from "../types";
 
 export function AdminCourierClient() {
   const t = useTranslations("admin.courier");
+  const tRoot = useTranslations();
   const tErrors = useTranslations("errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -231,6 +232,7 @@ export function AdminCourierClient() {
                   <th className="px-3 py-2">{t("shop")}</th>
                   <th className="px-3 py-2">{t("status")}</th>
                   <th className="px-3 py-2">{t("balance")}</th>
+                  <th className="px-3 py-2">{tRoot("statsTitle")}</th>
                   <th className="px-3 py-2">{t("lastVerified")}</th>
                   <th className="px-3 py-2">{t("lastWebhook")}</th>
                   <th className="px-3 py-2">{t("issues")}</th>
@@ -331,6 +333,8 @@ export function AdminCourierClient() {
                 "BOOKING_REPEATEDLY_FAILED",
                 "CONNECTION_INVALID",
                 "WEBHOOK_SIGNATURE_FAILURES",
+                "COURIER_FALLBACK_USED",
+                "COURIER_CONFLICT",
               ].map((value) => (
                 <option key={value} value={value}>
                   {value.replace(/_/g, " ").toLowerCase()}
@@ -837,18 +841,3 @@ export function AdminCourierClient() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

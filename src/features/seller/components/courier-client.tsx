@@ -18,9 +18,17 @@ import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import { sellerApi } from "../api";
+import { CourierStatsCard } from "./courier-stats-card";
+
+const PICKUP_PHONE = /^01[3-9]\d{8}$/;
+
+function normalizePickupPhone(value: string): string {
+  return value.trim().replace(/[\s-]/g, "").replace(/^\+?88/, "");
+}
 
 export function CourierClient() {
   const t = useTranslations("seller.courier");
+  const tRoot = useTranslations();
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const [apiKey, setApiKey] = useState("");
@@ -81,19 +89,30 @@ export function CourierClient() {
   });
 
   const savePickup = useMutation({
-    mutationFn: () =>
-      sellerApi.saveCourierPickup({
+    mutationFn: () => {
+      const contact = normalizePickupPhone(pickup.pickupContactNumber);
+      if (!PICKUP_PHONE.test(contact)) {
+        throw new Error("INVALID_PICKUP_PHONE");
+      }
+      return sellerApi.saveCourierPickup({
         pickupAddressId: pickup.pickupAddressId,
-        pickupContactNumber: pickup.pickupContactNumber,
+        pickupContactNumber: contact,
         pickupAddressText: pickup.pickupAddressText,
         defaultNote: pickup.defaultNote || null,
         pickupThanaId: pickup.pickupThanaId || null,
-      }),
+      });
+    },
     onSuccess: async () => {
       await invalidate();
       toast.success(t("pickupSaved"));
     },
-    onError: (error) => toastApiError(error, tErrors),
+    onError: (error) => {
+      if (error instanceof Error && error.message === "INVALID_PICKUP_PHONE") {
+        toast.error(t("invalidPickupPhone"));
+        return;
+      }
+      toastApiError(error, tErrors);
+    },
   });
 
   const rotate = useMutation({
@@ -186,7 +205,16 @@ export function CourierClient() {
                   size="sm"
                   disabled={disconnect.isPending}
                   onClick={() => {
-                    if (window.confirm(t("disconnectConfirm"))) {
+                    if (
+                      window.confirm(
+                        data.inFlightCount
+                          ? tRoot("disconnectInFlight", {
+                              count: data.inFlightCount,
+                              hours: data.fallbackHours ?? 24,
+                            })
+                          : t("disconnectConfirm"),
+                      )
+                    ) {
                       disconnect.mutate();
                     }
                   }}
@@ -233,6 +261,8 @@ export function CourierClient() {
           )}
         </CardContent>
       </Card>
+
+      {connected ? <CourierStatsCard /> : null}
 
       {connected ? (
         <>
@@ -434,4 +464,3 @@ export function CourierClient() {
     </div>
   );
 }
-
