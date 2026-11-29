@@ -353,6 +353,12 @@ export function SellerDetail({ id }: { id: string }) {
                     {entry.description ? (
                       <span className="text-xs text-muted-foreground">{entry.description}</span>
                     ) : null}
+                    {entry.reasonCode || entry.reasonText ? (
+                      <span className="text-xs text-muted-foreground">
+                        {entry.reasonCode ? `${entry.reasonCode} - ` : ""}
+                        {entry.reasonText}
+                      </span>
+                    ) : null}
                     <span className="text-xs text-muted-foreground">
                       {formatLatinDateTime(entry.createdAt)}
                     </span>

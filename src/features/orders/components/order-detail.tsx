@@ -36,6 +36,8 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { paymentsApi } from "@/features/payments/api";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { orderSettlementApi, ordersApi } from "../api";
+import { refundsApi, type CustomerRefundCase } from "../refund-case-api";
+import { RefundCasePanel } from "./refund-case-panel";
 import type { ShopOrderView } from "../types";
 
 export function OrderDetail({
@@ -57,11 +59,16 @@ export function OrderDetail({
     queryKey: queryKeys.order(orderId),
     queryFn: () => ordersApi.get(orderId),
   });
+  const refundCases = useQuery({
+    queryKey: queryKeys.refundCases(orderId),
+    queryFn: () => refundsApi.listForOrder(orderId),
+  });
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId) });
     await queryClient.invalidateQueries({ queryKey: queryKeys.orders() });
     await queryClient.invalidateQueries({ queryKey: queryKeys.orderCounts });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.refundCases(orderId) });
   };
 
   const cancel = useMutation({
@@ -127,6 +134,9 @@ export function OrderDetail({
           }}
           onRequest={() => setReasonFor(shopOrder.id)}
           earlyRelease={earlyRelease}
+          paymentMethod={detail.paymentMethod}
+          refundCase={refundCases.data?.find((item) => item.shopOrder.id === shopOrder.id)}
+          onRefundRequested={refresh}
         />
       ))}
 
@@ -301,6 +311,9 @@ function ShopOrderCard({
   onCancel,
   onRequest,
   earlyRelease,
+  paymentMethod,
+  refundCase,
+  onRefundRequested,
 }: {
   orderId: string;
   shopOrder: ShopOrderView;
@@ -310,6 +323,9 @@ function ShopOrderCard({
   onCancel: () => void;
   onRequest: () => void;
   earlyRelease: boolean;
+  paymentMethod: string;
+  refundCase?: CustomerRefundCase;
+  onRefundRequested: () => Promise<void>;
 }) {
   const terminal = shopOrder.status === "CANCELLED" || shopOrder.status === "FAILED_DELIVERY";
 
@@ -350,7 +366,17 @@ function ShopOrderCard({
           </div>
         ) : null}
 
-        <OrderTracking orderId={orderId} shopOrderId={shopOrder.id} />
+        <OrderTracking
+          orderId={orderId}
+          shopOrderId={shopOrder.id}
+          paymentMethod={paymentMethod}
+        />
+        <RefundCasePanel
+          shopOrder={shopOrder}
+          paymentMethod={paymentMethod}
+          refundCase={refundCase}
+          onRequested={onRefundRequested}
+        />
         {shopOrder.deliveryProofs?.length ? (
           <div className="grid gap-2" data-delivery-proofs>
             <span className="text-sm font-medium">

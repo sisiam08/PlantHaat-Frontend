@@ -298,3 +298,21 @@ export interface PayoutProfileInput {
   accountNumber: string;
   accountName: string;
 }
+
+export interface SellerCourierClaim {
+  id: string;
+  type: "LOST" | "DAMAGED" | "OTHER";
+  status: "OPEN" | "SUBMITTED" | "SETTLED" | "REJECTED";
+  claimedAmount: string;
+  recoveredAmount: string | null;
+  sellerNote: string | null;
+  submittedAt: string | null;
+  settledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  shopOrder: {
+    id: string;
+    shopOrderNumber: string;
+    order: { orderNumber: string; paymentMethod: string };
+  };
+}

@@ -16,9 +16,11 @@ import { OrderTimeline } from "./order-timeline";
 export function OrderTracking({
   orderId,
   shopOrderId,
+  paymentMethod,
 }: {
   orderId: string;
   shopOrderId: string;
+  paymentMethod: string;
 }) {
   const t = useTranslations("orders");
   const locale = useLocale();
@@ -92,6 +94,16 @@ export function OrderTracking({
       aria-label={t("tracking.progressTitle")}
       data-order-tracking
     >
+      {!terminal ? (
+        <p
+          className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-foreground"
+          data-payment-notice={paymentMethod}
+        >
+          {paymentMethod === "ADVANCE"
+            ? t("tracking.otpNotice")
+            : t("tracking.codNotice")}
+        </p>
+      ) : null}
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{t("tracking.progressTitle")}</h2>
@@ -136,7 +148,12 @@ export function OrderTracking({
         </div>
 
         <div className="grid gap-2 rounded-xl border border-border/60 bg-secondary/20 p-3 text-sm sm:grid-cols-2">
-          <div className="grid gap-0.5">\n            <span className="text-xs text-muted-foreground">{t("tracking.courier")}</span>\n            <span className="font-medium">{data.courier.name ?? "-"}</span>\n          </div>\n          <div className="grid gap-0.5">\n            <span className="text-xs text-muted-foreground">{t("tracking.expectedDelivery")}</span>
+          <div className="grid gap-0.5">
+            <span className="text-xs text-muted-foreground">{t("tracking.courier")}</span>
+            <span className="font-medium">{data.courier.name ?? "-"}</span>
+          </div>
+          <div className="grid gap-0.5">
+            <span className="text-xs text-muted-foreground">{t("tracking.expectedDelivery")}</span>
             <span className={expected ? "font-medium" : "text-muted-foreground"}>
               {expected ? formatLatinDateTime(expected, locale) : t("tracking.noEstimate")}
             </span>

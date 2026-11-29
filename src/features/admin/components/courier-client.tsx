@@ -20,6 +20,7 @@ import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
 import { adminApi } from "../api";
 import type { AdminCourierIssue } from "../types";
+import { CourierClaimsPanel } from "./courier-claims-panel";
 
 export function AdminCourierClient() {
   const t = useTranslations("admin.courier");
@@ -583,6 +584,7 @@ export function AdminCourierClient() {
         <TabsList>
           <TabsTrigger value="payouts">{t("payoutsTitle")}</TabsTrigger>
           <TabsTrigger value="variance">{t("varianceTitle")}</TabsTrigger>
+          <TabsTrigger value="claims">{t("claimsTitle")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="payouts" className="mt-3 grid gap-3">
@@ -840,6 +842,10 @@ export function AdminCourierClient() {
               ) : null}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="claims" className="mt-3">
+          <CourierClaimsPanel />
         </TabsContent>
       </Tabs>
 

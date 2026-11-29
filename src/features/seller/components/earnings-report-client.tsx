@@ -15,6 +15,7 @@ import { QueryError } from "@/components/feedback/query-error";
 import { Price } from "@/components/product/price";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatLatinDateTime } from "@/lib/format/date";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sellerApi } from "../api";
 import type { SellerEarningsReport, SellerEarningsReportRow } from "../earnings-report-types";
@@ -226,6 +227,58 @@ export function EarningsReportClient({
               featured
             />
           </div>
+
+          {report.data.returnLosses.length ? (
+            <Card className="rounded-2xl">
+              <CardContent className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold">{t("returnLossTitle")}</h2>
+                  <span className="flex items-center gap-1 text-sm font-medium">
+                    {t("returnLossTotal")}
+                    <Price value={summary?.returnLossTotal ?? "0"} locale={locale} size="sm" />
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("returnLossBody")}</p>
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-secondary/40 text-xs text-muted-foreground">
+                      <tr>
+                        <th className="px-2 py-2">{t("order")}</th>
+                        <th className="px-2 py-2">{t("returnLossStatus")}</th>
+                        <th className="px-2 py-2">{t("returnLossPickedUp")}</th>
+                        <th className="px-2 py-2 text-right">{t("returnLossCharge")}</th>
+                        <th className="px-2 py-2">{t("match")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.data.returnLosses.map((row) => (
+                        <tr key={row.shopOrderId} className="border-b border-border/60">
+                          <td className="px-2 py-2">
+                            <span className="font-medium">{row.shopOrderNumber}</span>
+                            <span className="block text-xs text-muted-foreground">
+                              {row.orderNumber}
+                            </span>
+                          </td>
+                          <td className="px-2 py-2">{row.status}</td>
+                          <td className="px-2 py-2">
+                            {row.pickedUpAt
+                              ? formatLatinDateTime(row.pickedUpAt, locale)
+                              : "-"}
+                          </td>
+                          <td className="px-2 py-2 text-right">
+                            <Price value={row.courierCharge} locale={locale} size="sm" />
+                          </td>
+                          <td className="px-2 py-2 text-xs text-muted-foreground">
+                            {row.matched ? t("matched") : t("estimate")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
 
           {report.data.rows.length === 0 ? (
             <EmptyState icon={ReceiptText} title={t("emptyTitle")} description={t("emptyBody")} />

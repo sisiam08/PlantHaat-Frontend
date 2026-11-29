@@ -1,0 +1,47 @@
+import { apiGet, apiPost } from "@/lib/api/client";
+
+export type CustomerRefundStatus =
+  | "REQUESTED"
+  | "CALL_PENDING"
+  | "CONFIRMED"
+  | "PAYABLE"
+  | "PAID"
+  | "REJECTED"
+  | "CANCELLED";
+
+export interface CustomerRefundCase {
+  id: string;
+  status: CustomerRefundStatus;
+  requestedAt: string;
+  callDueBy: string | null;
+  confirmedAt: string | null;
+  payDueBy: string | null;
+  paidAt: string | null;
+  reasonCode: string | null;
+  reasonText: string | null;
+  rejectionReason: string | null;
+  amountConfirmed: boolean;
+  customerRefund: string | null;
+  productRefund: string | null;
+  deliveryRefunded: string | null;
+  deliveryKeptForSeller: string | null;
+  shopOrder: {
+    id: string;
+    shopOrderNumber: string;
+    status: string;
+    total: string;
+    deliveryCharge: string;
+    paymentMethod: string;
+    orderId: string;
+    orderNumber: string;
+  };
+}
+
+export const refundsApi = {
+  listForOrder: (orderId: string) =>
+    apiGet<CustomerRefundCase[]>("/refunds/cases", { params: { orderId, limit: 50 } }).then(
+      (result) => result.data,
+    ),
+  request: (input: { shopOrderId: string; reasonCode: string; reasonText: string }) =>
+    apiPost<CustomerRefundCase>("/refunds/cases", input).then((result) => result.data),
+};

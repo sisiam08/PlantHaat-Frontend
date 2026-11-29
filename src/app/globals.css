@@ -530,3 +530,20 @@ a[data-card-focus]:focus-visible,
     animation: none;
   }
 }
+
+/* Courier claim packet: print only the packet content, not the admin shell. */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  [data-print-packet],
+  [data-print-packet] * {
+    visibility: visible !important;
+  }
+  [data-print-packet] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0 !important;
+  }
+}

@@ -133,6 +133,8 @@ export interface LedgerEntryView {
   type: LedgerEntryType;
   amount: string;
   description: string | null;
+  reasonCode?: string | null;
+  reasonText?: string | null;
   createdAt: string;
 }
 
@@ -1279,4 +1281,89 @@ export interface AdminCourierVariance {
     averageByLane: { lane: string; count: number; averageDifference: string }[];
     worstRoutes: { route: string; count: number; averageDifference: string }[];
   };
+}
+
+export type AdminCourierClaimType = "LOST" | "DAMAGED" | "OTHER";
+export type AdminCourierClaimStatus = "OPEN" | "SUBMITTED" | "SETTLED" | "REJECTED";
+
+export interface AdminCourierClaim {
+  id: string;
+  type: AdminCourierClaimType;
+  status: AdminCourierClaimStatus;
+  claimedAmount: string;
+  recoveredAmount: string | null;
+  adminNote: string | null;
+  sellerNote: string | null;
+  submittedAt: string | null;
+  settledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  shopOrder: {
+    id: string;
+    shopOrderNumber: string;
+    status: string;
+    total: string;
+    subtotal: string;
+    deliveryCharge: string;
+    courierInvoice: string | null;
+    courierConsignmentId: string | null;
+    courierTrackingCode: string | null;
+    courierTrackingLink: string | null;
+    courierBookedAt: string | null;
+    pickedUpAt: string | null;
+    order: {
+      id: string;
+      orderNumber: string;
+      paymentMethod: string;
+      contactName: string;
+      contactPhone: string;
+      shippingDistrictName: string;
+      shippingArea: string;
+    };
+    shop: { id: string; name: string };
+  };
+}
+
+export interface AdminCourierClaimPacket {
+  claim: {
+    id: string;
+    type: AdminCourierClaimType;
+    status: AdminCourierClaimStatus;
+    claimedAmount: string;
+    recoveredAmount: string | null;
+    adminNote: string | null;
+    sellerNote: string | null;
+    submittedAt: string | null;
+    settledAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  order: {
+    orderNumber: string;
+    shopOrderNumber: string;
+    status: string;
+    paymentMethod: string;
+    contactName: string;
+    contactPhone: string;
+    district: string;
+    area: string;
+    shopName: string;
+    subtotal: string;
+    deliveryCharge: string;
+    total: string;
+  };
+  courier: {
+    invoice: string | null;
+    consignmentId: string | null;
+    trackingCode: string | null;
+    trackingLink: string | null;
+    bookedAt: string | null;
+    pickedUpAt: string | null;
+    bookedCodAmount: string | null;
+    deliveryCharge: string | null;
+  };
+  items: string[];
+  tracking: { text: string; at: string; source: string }[];
+  photos: { url: string; label: string }[];
+  emailText: string;
 }

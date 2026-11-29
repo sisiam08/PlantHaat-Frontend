@@ -386,3 +386,25 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   passes and is part of the **33/33 file, 122/122 test** Vitest run.
 - Not browser-driven in this pass: old refund screens, which are link/guard checked by backend e2e;
   real bKash refund.
+
+## 2026-11-30 Refund Part 2 browser check
+
+- Isolated stack (:5001 API, :3002 production `.next-test`, :5003 fake Steadfast), real Chrome,
+  reset/seeded `planthaat_test` before the run.
+- New `e2e/refund-part2.spec.ts` **4/4**: English and Bengali at 1280px and 360px. It creates a
+  delivered COD order, submits a customer refund request from the order page, verifies the
+  "call pending" timeline and "amount to be confirmed", confirms the case as COURIER through the
+  admin API, verifies the confirmed amount and PAYABLE state, opens Admin > Courier > Courier
+  claims, opens the packet, checks the Steadfast email text, and then verifies the prepaid OTP
+  notice on an advance order still in progress. Axe and horizontal-overflow checks ran on the
+  customer and admin pages.
+- `e2e/refund-workbench.spec.ts` **4/4** still passes after Part 2 (workbench, calendar, pay
+  re-auth and axe/overflow).
+- Two browser-only accessibility failures were fixed: the claim packet heading skipped from h1 to
+  h3, and the scrollable email `<pre>` needed `tabIndex={0}` for keyboard access.
+- Not browser-driven: seller earnings-report return-loss section (backend e2e asserts the data and
+  no ledger entry), seller claim card, and the cancellation-approval notification/issue path.
+  Backend e2e covers the seller claim endpoint, claim packet, cancellation notification and delayed
+  issue.
+- Frontend typecheck/lint green (0 errors, 12 pre-existing warnings); Vitest **33 files / 122
+  tests**; build and bundle check green.

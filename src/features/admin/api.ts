@@ -633,6 +633,50 @@ export const adminApi = {
     apiPost<{ queued: boolean }>(
       `/admin/courier/webhooks/${encodeURIComponent(id)}/replay`,
     ).then((result) => result.data),
+  courierClaims: (params?: {
+    status?: string;
+    type?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }) =>
+    apiGet<import("./types").AdminCourierClaim[]>(
+      "/admin/courier/claims",
+      qs(params),
+    ).then((result) => paginated(result)),
+  courierClaim: (id: string) =>
+    apiGet<import("./types").AdminCourierClaim>(
+      `/admin/courier/claims/${encodeURIComponent(id)}`,
+    ).then((result) => result.data),
+  courierClaimPacket: (id: string) =>
+    apiGet<import("./types").AdminCourierClaimPacket>(
+      `/admin/courier/claims/${encodeURIComponent(id)}/packet`,
+    ).then((result) => result.data),
+  createCourierClaim: (input: {
+    shopOrderId: string;
+    type: string;
+    claimedAmount: string;
+    adminNote?: string;
+    sellerNote?: string;
+  }) =>
+    apiPost<import("./types").AdminCourierClaim>("/admin/courier/claims", input).then(
+      (result) => result.data,
+    ),
+  updateCourierClaim: (
+    id: string,
+    input: {
+      type?: string;
+      status?: string;
+      claimedAmount?: string;
+      recoveredAmount?: string;
+      adminNote?: string;
+      sellerNote?: string;
+    },
+  ) =>
+    apiPatch<import("./types").AdminCourierClaim>(
+      `/admin/courier/claims/${encodeURIComponent(id)}`,
+      input,
+    ).then((result) => result.data),
   courierPayouts: (params?: {
     connectionId?: string;
     match?: "matched" | "unmatched";

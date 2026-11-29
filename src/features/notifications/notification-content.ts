@@ -18,7 +18,10 @@ export function notificationHref(item: NotificationItem): string | null {
   }
   if (item.type === "REPLY_RECEIVED" && slug) return `/products/${slug}?tab=qa`;
   if (
-    (item.type === "ORDER_DELAYED" || item.type === "REPLACEMENT_CREATED") &&
+    (item.type === "ORDER_DELAYED" ||
+      item.type === "REPLACEMENT_CREATED" ||
+      (item.type === "ORDER_STATUS_CHANGED" &&
+        (typeof data.refundCaseId === "string" || typeof data.sellerDueAmount === "string"))) &&
     typeof data.orderId === "string"
   ) {
     return `/orders/${data.orderId}`;

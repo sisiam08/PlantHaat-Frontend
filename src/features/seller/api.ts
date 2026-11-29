@@ -5,6 +5,7 @@ import type {
   AddDocumentInput,
   CourierPickupInput,
   CourierStatsResult,
+  SellerCourierClaim,
   SellerCourierStatus,
   AdjustedStockView,
   AdjustStockInput,
@@ -54,6 +55,8 @@ export const sellerApi = {
     ),
   courierStats: () =>
     apiGet<CourierStatsResult>("/seller/courier/stats").then((result) => result.data),
+  courierClaims: () =>
+    apiGet<SellerCourierClaim[]>("/seller/courier/claims").then((result) => result.data),
   testCourier: () =>
     apiPost<SellerCourierStatus>("/seller/courier/test").then((result) => result.data),
   saveCourierPickup: (input: CourierPickupInput) =>

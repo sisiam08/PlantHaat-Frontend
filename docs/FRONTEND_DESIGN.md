@@ -607,3 +607,20 @@ Add `cta` (marigold) and `offer` variants to the installed `Button`/`Badge` via 
 
 - `/admin/refund-cases` is the Part 1 workbench for call-due, overdue, awaiting-payment, paid and rejected queues. It uses the dashboard shell, masked phone search, a dialog with order/payment/courier facts, call log, mandatory cause, a live policy proposal for each cause, down-only amount override with the admin password re-auth, confirm, pay and reject actions.
 - `/admin/calendar` manages the government holiday list and CSV preview/import; weekly off days remain in Settings. Both pages are linked from the admin navigation and keep 44px targets, keyboard focus and mobile stacking. They are server-authoritative; the client never computes a refund amount or deadline.
+
+## Refund Part 2: customer request, claims and return loss (2026-11-30)
+
+- Order detail now loads the customer's refund cases for the order. `RefundCasePanel` shows the
+  request form (reason select + details), the "call by" timeline, "amount to be confirmed" before
+  classification, the confirmed product/delivery breakdown, rejection reason and paid state. It
+  never shows seller dues, fees or the internal cause. A refund request is offered for cancelled/
+  failed advance orders and delivered orders; the API enforces ownership and the return window.
+- `OrderTracking` receives the payment method and shows the prepaid OTP notice or COD full-payment
+  note while the parcel is in progress. A pre-existing literal `\n` rendering bug in the courier
+  grid was removed.
+- Admin > Courier has a Courier claims tab: queue filters, manual claim creation, status/type/
+  amount/notes editing, printable packet, CSV download and copyable Steadfast email text. The
+  packet area is print-only via `data-print-packet`; the seller sees a read-only claim card on
+  Seller > Courier with the seller-facing note only.
+- Seller earnings report adds a separate information-only return-loss section for picked-up failed/
+  cancelled parcels, using matched/reported/estimate source labels.

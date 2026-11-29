@@ -112,7 +112,9 @@
   "COMPLAINT_NOT_ALLOWED": "This action is not allowed for this order or dispute.",
   "WITHDRAWAL_DESTINATION_UNAVAILABLE": "No payout account is available for this withdrawal.",
   "DISPUTE_INVALID_STATE": "This dispute was already decided in another tab. Refresh to see the latest state.",
-  "REFUND_CASE_MANAGED": "This refund is managed in the refund workbench."
+  "REFUND_CASE_MANAGED": "This refund is managed in the refund workbench.",
+  "REFUND_REQUEST_NOT_ALLOWED": "This order cannot take a refund request.",
+  "REFUND_WINDOW_CLOSED": "The refund request window has closed."
  },
  "dev": {
   "label": "DEVELOPMENT",
@@ -630,7 +632,45 @@
    "listLatest": "Courier: {time}",
    "listNoUpdate": "No courier update yet",
    "loadError": "Could not load tracking.",
-   "shopOrderStatus": "{number}: {status}"
+   "shopOrderStatus": "{number}: {status}",
+   "otpNotice": "At delivery you will receive an OTP on your phone; give it to the delivery person.",
+   "codNotice": "Pay the full amount in cash when the parcel arrives."
+  },
+  "refund": {
+   "open": "Request refund",
+   "statusTitle": "Refund request",
+   "reason": "Reason",
+   "details": "Tell us what happened",
+   "submit": "Send refund request",
+   "cancel": "Cancel",
+   "requested": "Refund request sent",
+   "status": {
+    "REQUESTED": "Request received",
+    "CALL_PENDING": "Call pending",
+    "CONFIRMED": "Confirmed",
+    "PAYABLE": "Payment due",
+    "PAID": "Paid",
+    "REJECTED": "Not approved",
+    "CANCELLED": "Cancelled"
+   },
+   "reasons": {
+    "DAMAGED": "Plant arrived damaged",
+    "WRONG_ITEM": "Wrong item",
+    "NOT_AS_DESCRIBED": "Not as described",
+    "NOT_RECEIVED": "Not received",
+    "CHANGED_MIND": "Changed my mind",
+    "OTHER": "Other"
+   },
+   "callBy": "We received your request. We will call you by {date}. We will confirm the refund amount on that call.",
+   "confirmedOn": "We confirmed your refund on {date}. We will pay by {payBy}.",
+   "paidOn": "Your refund was marked paid on {date}.",
+   "rejected": "Your refund request was not approved: {reason}",
+   "noReason": "No reason was recorded.",
+   "amountPending": "Refund amount: to be confirmed after we call you.",
+   "refundAmount": "Refund amount",
+   "productRefund": "Product refund",
+   "deliveryRefunded": "Delivery refund",
+   "deliveryKept": "Delivery charge is not refunded because the parcel had already been handed to the courier and the return was your choice."
   }
  },
  "account": {
@@ -1800,7 +1840,19 @@
    "issuesTitle": "Open courier issues",
    "pickupIncomplete": "Add the pickup address id, contact number, address and thana before packing orders.",
    "readyHint": "Packing an order books it with Steadfast; Steadfast will arrange the pickup automatically.",
-   "manualHint": "Manual seller: keep updating orders and adding delivery proof as before."
+   "manualHint": "Manual seller: keep updating orders and adding delivery proof as before.",
+   "claimsTitle": "Courier claims",
+   "claimType": {
+    "LOST": "Lost parcel",
+    "DAMAGED": "Damaged parcel",
+    "OTHER": "Other claim"
+   },
+   "claimStatus": {
+    "OPEN": "Open",
+    "SUBMITTED": "Submitted to Steadfast",
+    "SETTLED": "Settled",
+    "REJECTED": "Rejected"
+   }
   }
  },
  "admin": {
@@ -3103,6 +3155,46 @@
    "actions": "Actions",
    "payoutsTitle": "Steadfast payouts",
    "varianceTitle": "Delivery variance",
+   "claimsTitle": "Courier claims",
+   "claimDetails": "Claim details",
+   "claimStatusLabel": "Claim status",
+   "claimTypeLabel": "Claim type",
+   "claimType": {
+    "LOST": "Lost parcel",
+    "DAMAGED": "Damaged parcel",
+    "OTHER": "Other claim"
+   },
+   "claimStatus": {
+    "OPEN": "Open",
+    "SUBMITTED": "Submitted",
+    "SETTLED": "Settled",
+    "REJECTED": "Rejected"
+   },
+   "claimedAmount": "Claimed amount",
+   "recoveredAmount": "Recovered amount",
+   "adminNote": "Internal note",
+   "sellerNote": "Note for seller",
+   "saveClaim": "Save claim",
+   "manualClaim": "Open claim manually",
+   "shopOrderId": "Shop order ID",
+   "openClaim": "Open claim",
+   "claimCreated": "Courier claim opened",
+   "claimUpdated": "Courier claim updated",
+   "noClaims": "No courier claims yet.",
+   "loading": "Loading...",
+   "packetTitle": "Claim packet",
+   "printPacket": "Print packet",
+   "downloadCsv": "Download CSV",
+   "copyEmail": "Copy Steadfast email",
+   "emailCopied": "Email copied",
+   "packetAmounts": "Order total {total} - delivery charge {charge}",
+   "trackingHistory": "Verified tracking history",
+   "photos": "Photos",
+   "invoice": "Invoice",
+   "consignment": "Consignment",
+   "trackingCode": "Tracking code",
+   "bookedAt": "Booked",
+   "pickedUpAt": "Picked up",
    "payoutMatch": "Match filter",
    "matched": "Matched",
    "unmatched": "Unmatched",
@@ -3279,7 +3371,7 @@
     },
     {
      "q": "Can I cancel or return?",
-     "a": "Orders can be cancelled directly before confirmation; see the refund policy for details."
+     "a": "Orders can be cancelled directly before confirmation. For a refund, open the order and send a request; we call within 4 working days and pay within 2 working days after confirmation. See the refund policy for details."
     }
    ],
    "ctaTitle": "Start buying plants",
@@ -3408,8 +3500,12 @@
       "body": "File a complaint with photos within the return window. After verification we offer a refund or replacement."
      },
      {
+      "title": "How we confirm a refund",
+      "body": "File a refund request with a reason. PlantHaat staff call you within 4 working days to confirm the reason and who caused the issue. No refund is paid until that call is confirmed. After confirmation, we pay within 2 working days. Working days exclude weekly days off and government holidays."
+     },
+     {
       "title": "Refunds",
-      "body": "Approved refunds are returned through the original or an agreed payment method, usually within 3–7 working days."
+      "body": "Approved refunds are returned through the original or an agreed payment method within 2 working days after confirmation."
      },
      {
       "title": "What is not covered",
@@ -3712,6 +3808,12 @@
   "matched": "Matched",
   "estimate": "Estimate",
   "chartTitle": "Net after courier by day",
+  "returnLossTitle": "Return loss",
+  "returnLossTotal": "Estimated courier cost:",
+  "returnLossBody": "Picked-up parcels that failed or were cancelled. This is information only; Steadfast charges your courier balance directly and PlantHaat posts no ledger entry.",
+  "returnLossStatus": "Order status",
+  "returnLossPickedUp": "Picked up",
+  "returnLossCharge": "Courier charge",
   "chartSubtitle": "Delivered orders only, Asia/Dhaka days.",
   "chartSummary": "{count} delivered orders, estimated net {net}.",
   "viewData": "View data",

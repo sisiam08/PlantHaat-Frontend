@@ -3,10 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Copy, RefreshCw, Truck } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Price } from "@/components/product/price";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import { CourierStatsCard } from "./courier-stats-card";
 
 export function CourierClient() {
   const t = useTranslations("seller.courier");
+  const locale = useLocale();
   const tRoot = useTranslations();
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -37,6 +39,11 @@ export function CourierClient() {
   const status = useQuery({
     queryKey: queryKeys.seller.courier,
     queryFn: sellerApi.courierStatus,
+    retry: false,
+  });
+  const claims = useQuery({
+    queryKey: ["seller", "courier", "claims"],
+    queryFn: sellerApi.courierClaims,
     retry: false,
   });
   const shop = useQuery({
@@ -372,6 +379,37 @@ export function CourierClient() {
               <p key={issue.id} className="rounded-lg bg-secondary/40 px-3 py-2">
                 {issue.type.replace(/_/g, " ").toLowerCase()}
               </p>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {claims.data?.length ? (
+        <Card className="rounded-2xl">
+          <CardHeader>
+            <CardTitle>{t("claimsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 text-sm">
+            {claims.data.map((claim) => (
+              <div
+                key={claim.id}
+                className="grid gap-1 rounded-xl border border-border/60 p-3"
+                data-seller-courier-claim={claim.status}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{claim.shopOrder.order.orderNumber}</span>
+                  <Badge variant={claim.status === "REJECTED" ? "destructive" : "secondary"}>
+                    {t(`claimStatus.${claim.status}`)}
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground">
+                  {t(`claimType.${claim.type}`)} ·{" "}
+                  <Price value={claim.claimedAmount} locale={locale} size="sm" />
+                </p>
+                {claim.sellerNote ? (
+                  <p className="text-xs text-muted-foreground">{claim.sellerNote}</p>
+                ) : null}
+              </div>
             ))}
           </CardContent>
         </Card>
