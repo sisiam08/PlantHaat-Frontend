@@ -86,8 +86,9 @@ export async function placeOrder(
     headers: { "Idempotency-Key": crypto.randomUUID() },
     data: { addressId: addresses.data[0].id, paymentMethod: method },
   });
-  expect(order.ok()).toBeTruthy();
-  return (await order.json()).data as {
+  const body = await order.json();
+  expect(order.ok(), JSON.stringify(body)).toBeTruthy();
+  return body.data as {
     id: string;
     orderNumber: string;
     grandTotal: string;

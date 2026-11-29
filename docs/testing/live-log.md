@@ -359,9 +359,15 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
     TrxID and shows “Refund recorded.”; axe/overflow clean.
 - `e2e/prompt4-tracking-manual.spec.ts` **4/4** still passes with body-hash replay protection, stale
   rejection and outbound safety enabled.
-- `e2e/prompt4-bn-verification.spec.ts` **2/2** still passes after the webhook changes. Its fallback
-  conflict browser assertion was removed because the scheduler-driven fake poll was flaky in the
-  seeded stack; `COURIER_CONFLICT` remains covered by backend courier e2e.
-- Not browser-driven: admin reveal buttons and M5 quote throttling/queue cap.
-- `.next-test` build and bundle check green; Vitest **33 files / 122 tests**; frontend typecheck/lint
-  green (0 errors, 12 pre-existing warnings).
+- `e2e/prompt4-bn-verification.spec.ts` **2/2** still passes after the webhook changes. The
+  `COURIER_CONFLICT` browser assertion is restored in `courier-security-fixes.spec.ts`: the test
+  seeds the fake parcel status, resets `courierLastPolledAt` and enqueues an immediate test-only
+  `POLL_ORDER` job (`scripts/force-courier-poll-test.ts`), then asserts the issue row for the exact
+  order in Admin > Courier. It passed again after a freshly reset/full backend e2e and reseed.
+- Browser coverage for the hardening pass: `courier-security-fixes.spec.ts` **3/3** desktop
+  (disable/enable, stable conflict, courier-failed refund). The new conflict test is also suitable
+  for the mobile project; mobile was not rerun separately in this pass.
+- Not browser-driven: admin reveal buttons and the M5 service/HTTP queue stress (covered by backend
+  e2e).
+- `.next-test` build and bundle check green; Vitest **33 files / 122 tests** (`--maxWorkers=1`).
+  Frontend typecheck/lint green (0 errors, 12 pre-existing warnings).

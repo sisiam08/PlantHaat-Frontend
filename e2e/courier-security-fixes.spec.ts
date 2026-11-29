@@ -1,4 +1,5 @@
 ﻿import { createHmac } from "node:crypto";
+import { execFileSync } from "node:child_process";
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
@@ -119,6 +120,100 @@ test("admin disable is effective and enable re-verifies", async ({ page, playwri
   await seller.dispose();
   await buyer.dispose();
   await admin.dispose();
+});
+
+test("admin sees COURIER_CONFLICT after a verified poll contradicts a seller fallback", async ({
+  page,
+  playwright,
+}) => {
+  const seller = await loginApi(playwright, SELLER);
+  const buyer = await loginApi(playwright, BUYER);
+  const admin = await loginApi(playwright, ADMIN);
+  await ensureEnabled(admin);
+  await connect(seller);
+  const fake = await playwright.request.newContext({ baseURL: FAKE });
+  const order = await placeOrder(buyer, "COD", SHOP);
+  for (const status of ["CONFIRMED", "PACKED", "SHIPPED"]) {
+    await seller
+      .post(`/api/v1/seller/orders/${order.shopOrders[0].id}/status`, { data: { status } })
+      .then((response) => expect(response.ok()).toBeTruthy());
+  }
+  const packed = (await (await seller.get(`/api/v1/seller/orders/${order.shopOrders[0].id}`)).json())
+    .data as { courierInvoice: string };
+
+  const settings = await admin.patch("/api/v1/admin/settings", {
+    data: {
+      values: {
+        "courier.lostFallbackHours": 1,
+        "order.deliveryProofRequired": false,
+      },
+    },
+  });
+  expect(settings.ok(), await settings.text()).toBeTruthy();
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx", "scripts/age-courier-connection-test.ts", SELLER.email, "25"],
+    { cwd: "../backend", stdio: "ignore" },
+  );
+  const delivered = await seller.post(
+    `/api/v1/seller/orders/${order.shopOrders[0].id}/status`,
+    { data: { status: "DELIVERED", deliveryProofUrls: [] } },
+  );
+  expect(delivered.ok(), await delivered.text()).toBeTruthy();
+
+  const connections = (await (await admin.get("/api/v1/admin/courier/connections?limit=50")).json())
+    .data as { id: string; shopName: string; status: string }[];
+  const row = connections.find((item) => item.shopName === SHOP);
+  expect(row).toBeTruthy();
+  const enabled = await admin.post(`/api/v1/admin/courier/connections/${row!.id}/enable`);
+  expect(enabled.ok(), await enabled.text()).toBeTruthy();
+
+  await fake
+    .post("/__test/parcel/status", {
+      data: { invoice: packed.courierInvoice, status: "cancelled" },
+    })
+    .then((response) => expect(response.ok()).toBeTruthy());
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx", "scripts/force-courier-poll-test.ts", packed.courierInvoice],
+    { cwd: "../backend", stdio: "ignore" },
+  );
+  await expect
+    .poll(
+      async () => {
+        const response = await admin.get(
+          "/api/v1/admin/courier/issues?status=OPEN&type=COURIER_CONFLICT&limit=50",
+        );
+        const rows = (await response.json()).data as {
+          shopOrder?: { id: string } | null;
+        }[];
+        return rows.some((item) => item.shopOrder?.id === order.shopOrders[0].id);
+      },
+      { timeout: 90_000, intervals: [1000] },
+    )
+    .toBe(true);
+
+  await page.goto(`${BASE}/admin/courier`, { waitUntil: "domcontentloaded" });
+  await loginBrowser(page.context(), ADMIN, "en");
+  await page.goto(`${BASE}/admin/courier`, { waitUntil: "domcontentloaded" });
+  const conflictRow = page
+    .getByRole("row")
+    .filter({ hasText: order.orderNumber })
+    .filter({ hasText: /COURIER CONFLICT/i });
+  await expect(conflictRow).toHaveCount(1, { timeout: 30_000 });
+  await expect(conflictRow).toBeVisible();
+  await page.waitForTimeout(5000);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
+  expect(overflow).toBe(false);
+
+  await seller.dispose();
+  await buyer.dispose();
+  await admin.dispose();
+  await fake.dispose();
 });
 
 test("courier-failed advance refund appears and is processed in the admin queue", async ({
