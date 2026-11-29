@@ -82,6 +82,10 @@ export const queryKeys = {
     complaints: (filters?: Record<string, unknown>) =>
       ["admin", "complaints", filters ?? {}] as const,
     refunds: (filters?: Record<string, unknown>) => ["admin", "refunds", filters ?? {}] as const,
+    refundCases: (filters?: Record<string, unknown>) =>
+      ["admin", "refund-cases", filters ?? {}] as const,
+    refundCase: (id: string) => ["admin", "refund-case", id] as const,
+    calendar: ["admin", "calendar"] as const,
     reviewReports: (filters?: Record<string, unknown>) =>
       ["admin", "review-reports", filters ?? {}] as const,
     commissionRules: (filters?: Record<string, unknown>) =>

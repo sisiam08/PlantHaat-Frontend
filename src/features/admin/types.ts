@@ -417,6 +417,122 @@ export interface AdminRefundView {
   shopOrder: { id: string; shopOrderNumber: string; commissionAmount: string };
 }
 
+export type RefundCaseStatus =
+  | "REQUESTED"
+  | "CALL_PENDING"
+  | "CONFIRMED"
+  | "PAYABLE"
+  | "PAID"
+  | "REJECTED"
+  | "CANCELLED";
+
+export type RefundCause = "UNCLASSIFIED" | "CUSTOMER" | "SELLER" | "COURIER";
+export type RefundStage =
+  | "PRE_BOOKING"
+  | "BOOKED_NOT_PICKED"
+  | "PICKED_NOT_DELIVERED"
+  | "DELIVERED";
+export type RefundCallOutcome =
+  | "CONFIRMED"
+  | "NO_ANSWER"
+  | "WRONG_NUMBER"
+  | "REJECTED"
+  | "NOT_REACHED";
+
+export interface AdminRefundCaseShopOrder {
+  id: string;
+  shopOrderNumber: string;
+  status: OrderStatus;
+  total: string;
+  order: {
+    orderNumber: string;
+    contactName: string;
+    contactPhone: string | null;
+    paymentMethod: string;
+    customerId: string;
+    paymentStatus?: string;
+  };
+  shop: { id: string; name: string };
+  courierTrackingEvents?: {
+    id: string;
+    status: string;
+    message: string | null;
+    courierCreatedAt: string | null;
+    createdAt: string;
+  }[];
+}
+
+export interface AdminRefundCallAttempt {
+  id: string;
+  outcome: RefundCallOutcome;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface AdminRefundPolicyProposal {
+  customerRefund: string;
+  productRefund: string;
+  deliveryRefunded: string;
+  deliveryKeptForSeller: string;
+  sellerDueAmount: string;
+  sellerCreditAdjustment: string;
+  feeReversal: string;
+  sellerReturnLossInfo: { amount: string; estimate: boolean } | null;
+  riskMark: boolean;
+  claimEligible: boolean;
+  policyRow: string;
+  explanation: string[];
+}
+
+export interface AdminRefundCase {
+  id: string;
+  shopOrderId: string;
+  refundObligationId: string | null;
+  refundId: string | null;
+  source: string;
+  status: RefundCaseStatus;
+  cause: RefundCause;
+  reasonCode: string | null;
+  reasonText: string | null;
+  stage: RefundStage;
+  requestedAt: string;
+  callDueBy: string | null;
+  callAttempts: number;
+  confirmedAt: string | null;
+  payDueBy: string | null;
+  paidAt: string | null;
+  customerRefund: string;
+  productRefund: string;
+  deliveryRefunded: string;
+  deliveryKeptForSeller: string;
+  sellerDueAmount: string;
+  feeReversal: string;
+  returnLossInfo: { amount: string; estimate: boolean } | null;
+  riskMark: boolean;
+  claimEligible: boolean;
+  confirmationNote: string | null;
+  shopOrder: AdminRefundCaseShopOrder;
+  calls?: AdminRefundCallAttempt[];
+  policyProposals?: Record<"CUSTOMER" | "SELLER" | "COURIER", AdminRefundPolicyProposal>;
+}
+
+export interface AdminHoliday {
+  id: string;
+  date: string;
+  name: string;
+  note: string | null;
+}
+
+export interface AdminCalendarSettings {
+  weeklyOffDays: number[];
+  holidays: AdminHoliday[];
+}
+
+export interface HolidayImportPreview {
+  rows: { date: string; name: string; note: string }[];
+  errors: { line: number; message: string }[];
+}
+
 /* ───────────────────────── Payouts & commission ───────────────────────── */
 
 export interface AdminPayoutView {

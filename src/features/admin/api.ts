@@ -25,8 +25,14 @@ import type {
   AdminStuckOrder,
   AdminUserDetail,
   AdminUserListItem,
+  AdminCalendarSettings,
   AdminComplaintView,
+  AdminHoliday,
+  AdminRefundCase,
   AdminReviewReportView,
+  HolidayImportPreview,
+  RefundCallOutcome,
+  RefundCause,
   AnnouncementInput,
   BannerInput,
   BulkCancelResult,
@@ -238,6 +244,60 @@ export const adminApi = {
     ),
   processRefund: (id: string, input: { method?: string; reference?: string; note?: string }) =>
     apiPost<{ processed: boolean }>(`/admin/refunds/${encodeURIComponent(id)}/process`, input).then(
+      (result) => result.data,
+    ),
+  listRefundCases: (params?: {
+    tab?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }) => apiGet<AdminRefundCase[]>("/admin/refund-cases", qs(params)).then((result) => paginated(result)),
+  getRefundCase: (id: string) =>
+    apiGet<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}`).then(
+      (result) => result.data,
+    ),
+  addRefundCall: (id: string, input: { outcome: RefundCallOutcome; note?: string }) =>
+    apiPost<unknown>(`/admin/refund-cases/${encodeURIComponent(id)}/calls`, input).then(
+      (result) => result.data,
+    ),
+  confirmRefundCase: (
+    id: string,
+    input: {
+      cause: RefundCause;
+      note?: string;
+      amountOverride?: string;
+      reauthToken?: string;
+    },
+  ) =>
+    apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/confirm`, input).then(
+      (result) => result.data,
+    ),
+  payRefundCase: (id: string, input: { trxId: string; note?: string }) =>
+    apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/pay`, input).then(
+      (result) => result.data,
+    ),
+  rejectRefundCase: (id: string, reason: string) =>
+    apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/reject`, {
+      reason,
+    }).then((result) => result.data),
+  getCalendarSettings: () =>
+    apiGet<AdminCalendarSettings>("/admin/calendar/settings").then((result) => result.data),
+  createHoliday: (input: { date: string; name: string; note?: string }) =>
+    apiPost<AdminHoliday>("/admin/calendar/holidays", input).then((result) => result.data),
+  updateHoliday: (id: string, input: { date: string; name: string; note?: string }) =>
+    apiPatch<AdminHoliday>(`/admin/calendar/holidays/${encodeURIComponent(id)}`, input).then(
+      (result) => result.data,
+    ),
+  deleteHoliday: (id: string) =>
+    apiDelete<{ deleted: boolean }>(`/admin/calendar/holidays/${encodeURIComponent(id)}`).then(
+      (result) => result.data,
+    ),
+  previewHolidayImport: (csv: string) =>
+    apiPost<HolidayImportPreview>("/admin/calendar/holidays/import/preview", { csv }).then(
+      (result) => result.data,
+    ),
+  importHolidays: (csv: string) =>
+    apiPost<HolidayImportPreview>("/admin/calendar/holidays/import", { csv }).then(
       (result) => result.data,
     ),
 

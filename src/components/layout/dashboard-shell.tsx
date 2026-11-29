@@ -3,7 +3,9 @@
 import {
   AlarmClock,
   BarChart3,
+  CalendarDays,
   ClipboardCheck,
+  ClipboardList,
   CreditCard,
   FileText,
   Flag,
@@ -149,6 +151,8 @@ const ADMIN_GROUPS: { key: string; items: NavItem[] }[] = [
     key: "groupFinance",
     items: [
       { href: "/admin/refunds", key: "refunds", icon: RotateCcw },
+      { href: "/admin/refund-cases", key: "refundCases", icon: ClipboardList },
+      { href: "/admin/calendar", key: "calendar", icon: CalendarDays },
       { href: "/admin/payouts", key: "payouts", icon: Wallet },
       { href: "/admin/withdrawals", key: "withdrawals", icon: ArrowDownToLine },
       { href: "/admin/commission-rules", key: "commissionRules", icon: Percent },
