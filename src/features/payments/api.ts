@@ -89,6 +89,8 @@ export interface RefundObligationRow {
   amount: string;
   status: "REFUND_REQUIRED" | "REFUND_PAYABLE" | "COMPLETED";
   reason: string;
+  courierFailed?: boolean;
+  idempotencyKey?: string | null;
   refundTrxId: string | null;
   completedAt: string | null;
   createdAt: string;

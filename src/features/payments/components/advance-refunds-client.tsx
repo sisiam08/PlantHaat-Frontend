@@ -85,11 +85,16 @@ export function AdvanceRefundsClient() {
                 >
                   {item.intent.order.orderNumber}
                 </Link>
-                <Badge variant={item.status === "REFUND_REQUIRED" ? "destructive" : "secondary"}>
-                  {item.status === "REFUND_REQUIRED"
-                    ? t("refundRequired")
-                    : t("refundPayable")}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.courierFailed ? (
+                    <Badge variant="outline">{t("courierRefundBadge")}</Badge>
+                  ) : null}
+                  <Badge variant={item.status === "REFUND_REQUIRED" ? "destructive" : "secondary"}>
+                    {item.status === "REFUND_REQUIRED"
+                      ? t("refundRequired")
+                      : t("refundPayable")}
+                  </Badge>
+                </div>
               </div>
               <p className="text-muted-foreground">
                 {item.intent.order.customer.name} · {formatDateTime(item.createdAt, locale)}

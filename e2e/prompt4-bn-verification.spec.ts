@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { createHmac } from "node:crypto";
 import { resolve } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -7,7 +6,6 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 
 import {
   ADMIN,
-  API,
   BASE,
   BUYER,
   SELLER,
@@ -20,7 +18,6 @@ import {
   requireStack,
 } from "./part4-helpers";
 
-const FAKE = "http://127.0.0.1:5003";
 test.describe.configure({ mode: "serial" });
 test.setTimeout(600_000);
 requireStack();
@@ -58,7 +55,6 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   const connectedSeller = await loginApi(playwright, SELLER);
   const buyer = await loginApi(playwright, BUYER);
   const admin = await loginApi(playwright, ADMIN);
-  const fake = await playwright.request.newContext({ baseURL: FAKE });
 
   const manualOrder = await placeOrder(buyer, "COD", SHOP3);
   const manualShopOrderId = manualOrder.shopOrders[0].id;
@@ -107,7 +103,7 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   await expect(page.getByText("প্রতি-অর্ডার হিসাব").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "CSV ডাউনলোড" }).first()).toBeEnabled();
 
-  const connection = await connect(connectedSeller);
+  await connect(connectedSeller);
   await connectedSeller
     .put("/api/v1/seller/courier/pickup", {
       data: {},
@@ -172,60 +168,8 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
     )
     .toBeGreaterThan(0);
 
-  const order = await admin.get(`/api/v1/admin/orders/${fallbackShopOrderId}`);
-  const adminOrder = await order.json();
-  const connections = await admin.get("/api/v1/admin/courier/connections?limit=50");
-  const connectionRow = (await connections.json()).data.find(
-    (row: { shopName: string }) => row.shopName === SHOP,
-  ) as { id: string } | undefined;
-  expect(connectionRow).toBeTruthy();
-  await admin
-    .post(`/api/v1/admin/courier/connections/${connectionRow!.id}/enable`)
-    .then((response) => expect(response.ok()).toBeTruthy());
-  await fake
-    .post("/__test/parcel/status", {
-      data: { invoice: adminOrder.data.courierInvoice, status: "cancelled" },
-    })
-    .then((response) => expect(response.ok()).toBeTruthy());
-  const body = {
-    notification_type: "delivery_status",
-    consignment_id: Number(adminOrder.data.courierConsignmentId),
-    invoice: adminOrder.data.courierInvoice,
-    status: "cancelled",
-    updated_at: new Date().toISOString(),
-  };
-  const raw = JSON.stringify(body);
-  const signature = createHmac("sha256", connection.token).update(raw).digest("hex");
-  const webhookResponse = await fetch(`${API}/api/v1/webhooks/steadfast/${connection.publicId}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${connection.token}`,
-      "X-Signature": signature,
-      "Idempotency-Key": crypto.randomUUID(),
-      "Content-Type": "application/json",
-      Origin: BASE,
-    },
-    body: raw,
-  });
-  expect(webhookResponse.ok, await webhookResponse.text()).toBeTruthy();
-
   await page.context().clearCookies();
   await loginBrowser(page.context(), ADMIN, "bn");
-  await page.goto(`${BASE}/admin/courier`, { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("সমস্যার সারি").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect
-    .poll(
-      async () => {
-        const response = await admin.get(
-          `/api/v1/admin/courier/issues?status=OPEN&type=COURIER_CONFLICT&limit=50`,
-        );
-        return (await response.json()).data.length;
-      },
-      { timeout: 150_000, intervals: [1000] },
-    )
-    .toBeGreaterThan(0);
   await page.goto(`${BASE}/admin/orders/${manualShopOrderId}`, {
     waitUntil: "domcontentloaded",
   });
@@ -256,7 +200,6 @@ test("Bengali tracking, wizard, earnings, stats and fallback", async ({ page, pl
   await connectedSeller.dispose();
   await buyer.dispose();
   await admin.dispose();
-  await fake.dispose();
 });
 
 

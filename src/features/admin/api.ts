@@ -545,15 +545,27 @@ export const adminApi = {
       { outcome: input.outcome, note: input.note },
       { headers: { "x-settings-reauth": input.reauthToken } },
     ).then((result) => result.data),
+  courierHealth: () =>
+    apiGet<import("./types").AdminCourierHealth>("/admin/courier/health").then(
+      (result) => result.data,
+    ),
   courierBookingFailures: (params?: { page?: number; limit?: number }) =>
     apiGet<import("./types").AdminCourierBookingFailure[]>(
       "/admin/courier/booking-failures",
       qs(params),
     ).then((result) => paginated(result)),
+  revealCourierBookingAttempt: (id: string) =>
+    apiPost<{ responseRedacted: Record<string, unknown> | null; revealed: boolean }>(
+      `/admin/courier/booking-failures/${encodeURIComponent(id)}/reveal`,
+    ).then((result) => result.data),
   courierWebhooks: (params?: { page?: number; limit?: number }) =>
     apiGet<import("./types").AdminCourierWebhook[]>("/admin/courier/webhooks", qs(params)).then(
       (result) => paginated(result),
     ),
+  revealCourierWebhook: (id: string) =>
+    apiPost<{ rawBody: Record<string, unknown>; revealed: boolean }>(
+      `/admin/courier/webhooks/${encodeURIComponent(id)}/reveal`,
+    ).then((result) => result.data),
   replayCourierWebhook: (id: string) =>
     apiPost<{ queued: boolean }>(
       `/admin/courier/webhooks/${encodeURIComponent(id)}/replay`,

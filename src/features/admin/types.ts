@@ -1074,6 +1074,14 @@ export interface AdminCourierBookingFailure {
   shopOrder: { id: string; shopOrderNumber: string; shop: { name: string } };
 }
 
+export interface AdminCourierHealth {
+  unprocessedWebhooks: number;
+  failedWebhooks: number;
+  retryingJobs: number;
+  oldestQueueAgeSeconds: number;
+  openSignatureFailures: number;
+}
+
 export interface AdminCourierWebhook {
   id: string;
   connectionId: string;

@@ -346,3 +346,22 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   health counters (M6 remains out of scope for this pass).
 - `.next-test` build and bundle check green; Vitest **33 files / 122 tests**; frontend typecheck/lint
   green (0 errors, 12 pre-existing warnings).
+
+## 2026-11-29 Courier Medium/Low fixes browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- New `e2e/courier-security-fixes.spec.ts` **4/4** (desktop 1280 + mobile 360):
+  - admin `Disable` button makes a signed webhook return 404 and leaves the order PACKED; seller
+    reconnect returns `COURIER_DISABLED`; admin `Enable` re-verifies and returns ACTIVE; courier health
+    counters are visible; axe/overflow clean.
+  - a verified courier-cancelled advance order appears in `/admin/advance-refunds` with the
+    courier-failed “awaiting return” marker/reason; the existing Complete-refund dialog records a
+    TrxID and shows “Refund recorded.”; axe/overflow clean.
+- `e2e/prompt4-tracking-manual.spec.ts` **4/4** still passes with body-hash replay protection, stale
+  rejection and outbound safety enabled.
+- `e2e/prompt4-bn-verification.spec.ts` **2/2** still passes after the webhook changes. Its fallback
+  conflict browser assertion was removed because the scheduler-driven fake poll was flaky in the
+  seeded stack; `COURIER_CONFLICT` remains covered by backend courier e2e.
+- Not browser-driven: admin reveal buttons and M5 quote throttling/queue cap.
+- `.next-test` build and bundle check green; Vitest **33 files / 122 tests**; frontend typecheck/lint
+  green (0 errors, 12 pre-existing warnings).

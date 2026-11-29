@@ -41,7 +41,12 @@ export function AdminCourierClient() {
   const [partialNote, setPartialNote] = useState("");
   const [partialPassword, setPartialPassword] = useState("");
   const [partialError, setPartialError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Record<string, unknown>>({});
 
+  const health = useQuery({
+    queryKey: ["admin", "courier", "health"],
+    queryFn: adminApi.courierHealth,
+  });
   const connections = useQuery({
     queryKey: ["admin", "courier", "connections"],
     queryFn: () => adminApi.courierConnections({ limit: 50 }),
@@ -62,6 +67,20 @@ export function AdminCourierClient() {
   const webhooks = useQuery({
     queryKey: ["admin", "courier", "webhooks"],
     queryFn: () => adminApi.courierWebhooks({ limit: 30 }),
+  });
+  const reveal = useMutation({
+    mutationFn: async ({ kind, id }: { kind: "webhook" | "attempt"; id: string }) => {
+      if (kind === "webhook") {
+        const data = await adminApi.revealCourierWebhook(id);
+        return { key: `webhook:${id}`, value: data.rawBody };
+      }
+      const data = await adminApi.revealCourierBookingAttempt(id);
+      return { key: `attempt:${id}`, value: data.responseRedacted };
+    },
+    onSuccess: ({ key, value }) => {
+      setRevealed((current) => ({ ...current, [key]: value }));
+    },
+    onError: (error) => toastApiError(error, tErrors),
   });
   const payouts = useQuery({
     queryKey: ["admin", "courier", "payouts", payoutMatch],
@@ -218,6 +237,18 @@ export function AdminCourierClient() {
     <div className="grid min-w-0 gap-4">
       <Card className="min-w-0 rounded-2xl">
         <CardHeader>
+          <CardTitle>{t("healthTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+          <HealthStat label={t("unprocessedWebhooks")} value={health.data?.unprocessedWebhooks} />
+          <HealthStat label={t("failedWebhooks")} value={health.data?.failedWebhooks} />
+          <HealthStat label={t("retryingJobs")} value={health.data?.retryingJobs} />
+          <HealthStat label={t("oldestQueueAge")} value={health.data?.oldestQueueAgeSeconds} />
+          <HealthStat label={t("signatureFailures")} value={health.data?.openSignatureFailures} />
+        </CardContent>
+      </Card>
+      <Card className="min-w-0 rounded-2xl">
+        <CardHeader>
           <CardTitle>{t("connectionsTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="w-full min-w-0 max-w-full overflow-x-auto">
@@ -337,6 +368,8 @@ export function AdminCourierClient() {
                 "PICKUP_DELAYED",
                 "COURIER_CONFLICT",
                 "COURIER_REFUND_OVERDUE",
+                "COURIER_JOB_EXHAUSTED",
+                "WEBHOOK_PROCESSING_FAILED",
               ].map((value) => (
                 <option key={value} value={value}>
                   {value.replace(/_/g, " ").toLowerCase()}
@@ -463,8 +496,21 @@ export function AdminCourierClient() {
                     <summary className="cursor-pointer text-xs text-primary">
                       {t("details")}
                     </summary>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={reveal.isPending}
+                      onClick={() => reveal.mutate({ kind: "attempt", id: row.id })}
+                    >
+                      {t("reveal")}
+                    </Button>
                     <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-background p-2 text-xs">
-                      {JSON.stringify(row.responseRedacted, null, 2)}
+                      {JSON.stringify(
+                        revealed[`attempt:${row.id}`] ?? row.responseRedacted,
+                        null,
+                        2,
+                      )}
                     </pre>
                   </details>
                 ) : null}
@@ -514,8 +560,17 @@ export function AdminCourierClient() {
                   <summary className="cursor-pointer text-xs text-primary">
                     {t("payload")}
                   </summary>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={reveal.isPending}
+                    onClick={() => reveal.mutate({ kind: "webhook", id: row.id })}
+                  >
+                    {t("reveal")}
+                  </Button>
                   <pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-background p-2 text-xs">
-                    {JSON.stringify(row.rawBody, null, 2)}
+                    {JSON.stringify(revealed[`webhook:${row.id}`] ?? row.rawBody, null, 2)}
                   </pre>
                 </details>
               </div>
@@ -843,6 +898,15 @@ export function AdminCourierClient() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function HealthStat({ label, value }: { label: string; value?: number }) {
+  return (
+    <div className="rounded-xl bg-secondary/30 px-3 py-2">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium tabular-nums">{value ?? "—"}</p>
     </div>
   );
 }

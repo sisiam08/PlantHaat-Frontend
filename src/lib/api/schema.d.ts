@@ -2399,6 +2399,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/courier/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Courier queue, webhook and signature counters */
+        get: operations["AdminCourierController_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/courier/booking-failures": {
         parameters: {
             query?: never;
@@ -2416,6 +2433,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/courier/booking-failures/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal a booking-attempt response (audit logged) */
+        post: operations["AdminCourierController_revealBookingAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/courier/webhooks": {
         parameters: {
             query?: never;
@@ -2423,10 +2457,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Raw webhook event viewer */
+        /** Masked webhook event viewer */
         get: operations["AdminCourierController_webhooks"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/webhooks/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal a raw webhook payload (audit logged) */
+        post: operations["AdminCourierController_revealWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11591,6 +11642,23 @@ export interface operations {
             };
         };
     };
+    AdminCourierController_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminCourierController_bookingFailures: {
         parameters: {
             query?: {
@@ -11613,6 +11681,25 @@ export interface operations {
             };
         };
     };
+    AdminCourierController_revealBookingAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminCourierController_webhooks: {
         parameters: {
             query?: {
@@ -11623,6 +11710,25 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierController_revealWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -11660,7 +11766,6 @@ export interface operations {
             header: {
                 authorization: string;
                 "x-signature": string;
-                "idempotency-key": string;
             };
             path: {
                 publicId: string;
