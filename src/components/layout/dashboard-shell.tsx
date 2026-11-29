@@ -296,7 +296,7 @@ function DashboardNav({ role, onNavigate }: { role: Role; onNavigate?: () => voi
                     <span className="sr-only">{badge}</span>
                     <Badge
                       variant="destructive"
-                      className="relative z-10 ms-auto hidden rounded-full px-1.5 py-0 text-[10px] lg:inline-flex"
+                      className="relative z-10 ms-auto hidden rounded-full border-transparent bg-destructive px-1.5 py-0 text-[10px] text-destructive-foreground lg:inline-flex"
                     >
                       {badge}
                     </Badge>

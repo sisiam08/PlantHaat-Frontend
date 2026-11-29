@@ -139,7 +139,7 @@ export function CalendarClient() {
                 </thead>
                 <tbody>
                   {holidays.map((holiday) => (
-                    <tr key={holiday.id} className="border-b border-border/60">
+                    <tr key={holiday.id} data-testid="calendar-row" className="border-b border-border/60">
                       <td className="whitespace-nowrap px-2 py-2">{formatLatinDateTime(holiday.date, locale).split(",")[0]}</td>
                       <td className="px-2 py-2">{holiday.name}</td>
                       <td className="px-2 py-2 text-muted-foreground">{holiday.note || "—"}</td>
@@ -150,6 +150,7 @@ export function CalendarClient() {
                             variant="ghost"
                             size="icon"
                             aria-label={`${t("edit")}: ${holiday.name}`}
+                            data-testid="calendar-edit"
                             onClick={() => {
                               setEditing(holiday);
                               setDate(dateKey(holiday.date));
@@ -164,6 +165,7 @@ export function CalendarClient() {
                             variant="ghost"
                             size="icon"
                             aria-label={`${t("delete")}: ${holiday.name}`}
+                            data-testid="calendar-delete"
                             disabled={remove.isPending}
                             onClick={() => remove.mutate(holiday.id)}
                           >
@@ -222,6 +224,7 @@ export function CalendarClient() {
               <Button
                 type="button"
                 disabled={save.isPending || !date || !name.trim()}
+                data-testid="calendar-save"
                 onClick={() => save.mutate()}
               >
                 {editing ? t("save") : t("add")}
@@ -254,6 +257,7 @@ export function CalendarClient() {
                 type="button"
                 variant="outline"
                 disabled={previewCsv.isPending || !csv.trim()}
+                data-testid="calendar-preview"
                 onClick={() => previewCsv.mutate()}
               >
                 {t("preview")}
@@ -261,6 +265,7 @@ export function CalendarClient() {
               <Button
                 type="button"
                 disabled={importCsv.isPending || !csv.trim()}
+                data-testid="calendar-import"
                 onClick={() => importCsv.mutate()}
               >
                 {t("import")}

@@ -226,6 +226,7 @@ export type WalletLedgerAccount =
   | "SELLER_PAID_OUT"
   | "REFUND_PAYABLE"
   | "REFUNDS_PAID"
+  | "COD_REFUNDS_PAID"
   | "PLATFORM_COMMISSION"
   | "COD_DUES";
 
@@ -263,6 +264,8 @@ export interface SellerWalletTransaction {
   account: WalletLedgerAccount | null;
   amount: string;
   description: string | null;
+  reasonCode: string | null;
+  reasonText: string | null;
   createdAt: string;
   shopOrderId: string | null;
   payoutId: string | null;

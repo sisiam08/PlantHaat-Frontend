@@ -104,15 +104,23 @@ export function AdvanceRefundsClient() {
                 <Price value={item.amount} locale={locale} size="sm" />
               </div>
               <p className="text-xs text-muted-foreground">{item.reason}</p>
-              <Button
-                type="button"
-                variant="cta"
-                size="sm"
-                className="w-fit"
-                onClick={() => setRow(item)}
-              >
-                {t("completeRefund")}
-              </Button>
+              {item.refundCase ? (
+                <Button asChild variant="outline" size="sm" className="w-fit">
+                  <Link href={`/admin/refund-cases?case=${item.refundCase.id}`}>
+                    {t("openRefundCase")}
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="cta"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() => setRow(item)}
+                >
+                  {t("completeRefund")}
+                </Button>
+              )}
             </div>
           ))}
         </div>

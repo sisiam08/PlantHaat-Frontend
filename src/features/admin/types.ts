@@ -415,6 +415,7 @@ export interface AdminRefundView {
   createdAt: string;
   processedAt: string | null;
   shopOrder: { id: string; shopOrderNumber: string; commissionAmount: string };
+  refundCase?: { id: string } | null;
 }
 
 export type RefundCaseStatus =
@@ -444,6 +445,8 @@ export interface AdminRefundCaseShopOrder {
   shopOrderNumber: string;
   status: OrderStatus;
   total: string;
+  pickedUpAt?: string | null;
+  pickedUpSource?: "COURIER_VERIFIED" | "SELLER_DECLARED" | null;
   order: {
     orderNumber: string;
     contactName: string;

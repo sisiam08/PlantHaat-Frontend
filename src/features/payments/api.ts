@@ -94,6 +94,7 @@ export interface RefundObligationRow {
   refundTrxId: string | null;
   completedAt: string | null;
   createdAt: string;
+  refundCase?: { id: string } | null;
   intent: {
     orderId: string;
     amountDue: string;

@@ -272,7 +272,10 @@ export const adminApi = {
     apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/confirm`, input).then(
       (result) => result.data,
     ),
-  payRefundCase: (id: string, input: { trxId: string; note?: string }) =>
+  payRefundCase: (
+    id: string,
+    input: { trxId: string; note?: string; reauthToken?: string },
+  ) =>
     apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/pay`, input).then(
       (result) => result.data,
     ),

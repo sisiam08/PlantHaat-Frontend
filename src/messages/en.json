@@ -111,7 +111,8 @@
   "WITHDRAWAL_INVALID_STATUS": "This withdrawal can no longer be changed.",
   "COMPLAINT_NOT_ALLOWED": "This action is not allowed for this order or dispute.",
   "WITHDRAWAL_DESTINATION_UNAVAILABLE": "No payout account is available for this withdrawal.",
-  "DISPUTE_INVALID_STATE": "This dispute was already decided in another tab. Refresh to see the latest state."
+  "DISPUTE_INVALID_STATE": "This dispute was already decided in another tab. Refresh to see the latest state.",
+  "REFUND_CASE_MANAGED": "This refund is managed in the refund workbench."
  },
  "dev": {
   "label": "DEVELOPMENT",
@@ -2305,6 +2306,7 @@
    "approve": "Approve",
    "reject": "Reject",
    "process": "Process",
+   "openRefundCase": "Open refund case",
    "confirmReject": "Confirm rejection",
    "confirmProcess": "Confirm processing",
    "method": "Method",
@@ -2375,6 +2377,13 @@
    "callFirst": "Log at least one call attempt before confirming.",
    "payTitle": "Record payment",
    "trxId": "bKash transaction ID",
+   "payReauthHint": "Mark paid is a sensitive money action and needs the admin password.",
+   "sellerDueReasonRequired": "A seller due needs a stated reason before confirming.",
+   "pickupSource": "Pickup source",
+   "pickedUpSource": {
+    "COURIER_VERIFIED": "Verified by courier",
+    "SELLER_DECLARED": "Declared by seller"
+   },
    "markPaid": "Mark paid",
    "confirmed": "Refund confirmed",
    "paid": "Refund marked paid",
@@ -3645,6 +3654,7 @@
   "refundPayable": "Refund payable",
   "courierRefundBadge": "Courier failed · awaiting return",
   "completeRefund": "Complete refund",
+  "openRefundCase": "Open refund case",
   "refundTrxId": "Refund TrxID",
   "refundDialogBody": "Send {amount} back to the buyer and record the transaction ID.",
   "refundConfirm": "Record refund",

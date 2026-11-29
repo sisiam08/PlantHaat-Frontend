@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -154,7 +155,14 @@ export function RefundsList({
                   <span className="text-xs text-muted-foreground">{refund.reason}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {refund.status === "REQUESTED" ? (
+                  {refund.refundCase ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/admin/refund-cases?case=${refund.refundCase.id}`}>
+                        {t("openRefundCase")}
+                      </Link>
+                    </Button>
+                  ) : null}
+                  {!refund.refundCase && refund.status === "REQUESTED" ? (
                     <>
                       <Button
                         type="button"
@@ -178,7 +186,7 @@ export function RefundsList({
                       </Button>
                     </>
                   ) : null}
-                  {refund.status === "APPROVED" ? (
+                  {!refund.refundCase && refund.status === "APPROVED" ? (
                     <Button
                       type="button"
                       variant="cta"

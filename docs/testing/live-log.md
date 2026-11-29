@@ -371,3 +371,18 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   e2e).
 - `.next-test` build and bundle check green; Vitest **33 files / 122 tests** (`--maxWorkers=1`).
   Frontend typecheck/lint green (0 errors, 12 pre-existing warnings).
+
+## 2026-11-29 Refund Part 1B browser check
+
+- Isolated stack (:5001 API, :3002 production frontend, :5003 fake Steadfast), real Chrome.
+- New `e2e/refund-workbench.spec.ts` **4/4**: English/Bengali at 1280px and 360px. The workbench
+  filters the queue, opens a dispute case, logs a call, classifies the cause, previews the policy,
+  confirms, pays with re-auth, and verifies the seller-due note. It also creates/edits/deletes a
+  holiday and previews/imports CSV. Axe and horizontal-overflow checks run on both pages.
+- The first pass failed on Sonner rich-color contrast, then on the sidebar destructive count badge
+  (2.48:1 on the dark rail). The toast theme variables now use readable foregrounds, and the sidebar
+  badge uses solid destructive with its foreground token. The complete 4/4 reran green.
+- Playwright also exposed a Bengali separator corruption in the test source; the encoding test now
+  passes and is part of the **33/33 file, 122/122 test** Vitest run.
+- Not browser-driven in this pass: old refund screens, which are link/guard checked by backend e2e;
+  real bKash refund.

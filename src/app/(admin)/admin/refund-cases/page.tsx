@@ -18,11 +18,12 @@ export default async function AdminRefundCasesPage({
   const t = await getTranslations("admin.refundCases");
   const sp = await searchParams;
   const tab = typeof sp.tab === "string" ? sp.tab : "call";
+  const caseId = typeof sp.case === "string" ? sp.case : null;
   return (
     <main className="flex-1">
       <PageContainer width="wide">
         <PageHeader title={t("title")} description={t("subtitle")} />
-        <RefundCasesClient initialTab={tab} />
+        <RefundCasesClient initialTab={tab} initialCase={caseId} />
       </PageContainer>
     </main>
   );

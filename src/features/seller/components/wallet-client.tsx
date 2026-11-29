@@ -535,6 +535,11 @@ function TransactionsList() {
                       <td className="py-2 pe-3">
                         {" "}
                         <span className="block">{labelFor(entry, tLedger)}</span>{" "}
+                        {entry.reasonText ? (
+                          <span className="block text-[11px] text-muted-foreground">
+                            {entry.reasonText}
+                          </span>
+                        ) : null}
                         {entry.account === null ? (
                           <span
                             className="block text-[11px] text-muted-foreground"
@@ -583,6 +588,11 @@ function TransactionsList() {
                   <div className="grid gap-0.5">
                     {" "}
                     <span className="font-medium">{labelFor(entry, tLedger)}</span>{" "}
+                    {entry.reasonText ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        {entry.reasonText}
+                      </span>
+                    ) : null}
                     {entry.account === null ? (
                       <span className="text-[11px] text-muted-foreground">{tl("walletLabel")}</span>
                     ) : null}{" "}

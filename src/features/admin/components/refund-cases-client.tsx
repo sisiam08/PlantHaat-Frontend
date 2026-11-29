@@ -49,7 +49,13 @@ function statusVariant(status: AdminRefundCase["status"]) {
   return "destructive" as const;
 }
 
-export function RefundCasesClient({ initialTab }: { initialTab: string }) {
+export function RefundCasesClient({
+  initialTab,
+  initialCase,
+}: {
+  initialTab: string;
+  initialCase?: string | null;
+}) {
   const t = useTranslations("admin.refundCases");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -61,7 +67,7 @@ export function RefundCasesClient({ initialTab }: { initialTab: string }) {
   const [search, setSearch] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialCase ?? null);
 
   const list = useQuery({
     queryKey: queryKeys.admin.refundCases({ tab, q: submittedSearch, page }),
@@ -153,6 +159,7 @@ export function RefundCasesClient({ initialTab }: { initialTab: string }) {
                 key={row.id}
                 type="button"
                 className="grid gap-3 rounded-2xl border border-border bg-card p-4 text-start text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-testid="refund-case-row"
                 onClick={() => setSelected(row.id)}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -250,6 +257,7 @@ function RefundCaseDialog({
   const [override, setOverride] = useState("");
   const [password, setPassword] = useState("");
   const [trxId, setTrxId] = useState("");
+  const [payPassword, setPayPassword] = useState("");
   const [rejectReason, setRejectReason] = useState("");
 
   const finish = async () => {
@@ -297,13 +305,24 @@ function RefundCaseDialog({
   });
 
   const pay = useMutation({
-    mutationFn: () =>
-      adminApi.payRefundCase(id as string, {
+    mutationFn: async () => {
+      let reauthToken: string | undefined;
+      if (Number(row?.customerRefund ?? 0) > 0) {
+        const reauth = await adminApi.reauthenticateSettings(
+          [`refund.pay:${id}`],
+          payPassword,
+        );
+        reauthToken = reauth.token;
+      }
+      return adminApi.payRefundCase(id as string, {
         trxId: trxId.trim(),
         note: confirmNote.trim() || undefined,
-      }),
+        reauthToken,
+      });
+    },
     onSuccess: async () => {
       setTrxId("");
+      setPayPassword("");
       await finish();
       toast.success(t("paid"));
     },
@@ -322,6 +341,7 @@ function RefundCaseDialog({
   const active = row?.status === "REQUESTED" || row?.status === "CALL_PENDING";
   const payable = row?.status === "PAYABLE" || row?.status === "CONFIRMED";
   const proposal = row?.policyProposals?.[cause];
+  const requiresReason = Number(proposal?.sellerDueAmount ?? 0) > 0;
 
   return (
     <Dialog open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
@@ -359,6 +379,12 @@ function RefundCaseDialog({
               <p>{t("callDue")}: {row.callDueBy ? formatLatinDateTime(row.callDueBy, locale) : "—"}</p>
               <p>{t("payDue")}: {row.payDueBy ? formatLatinDateTime(row.payDueBy, locale) : "—"}</p>
               <p>{t("calls")}: {row.callAttempts}</p>
+              <p>
+                {t("pickupSource")}:{" "}
+                {row.shopOrder.pickedUpSource
+                  ? t(`pickedUpSource.${row.shopOrder.pickedUpSource}`)
+                  : "—"}
+              </p>
             </div>
 
             <div className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
@@ -409,11 +435,17 @@ function RefundCaseDialog({
                     ))}
                   </select>
                   <Input
+                    id="refund-call-note"
                     value={callNote}
                     onChange={(event) => setCallNote(event.target.value)}
                     placeholder={t("callNote")}
                   />
-                  <Button type="button" disabled={call.isPending} onClick={() => call.mutate()}>
+                  <Button
+                    type="button"
+                    disabled={call.isPending}
+                    data-testid="refund-call-save"
+                    onClick={() => call.mutate()}
+                  >
                     {t("saveCall")}
                   </Button>
                 </div>
@@ -499,7 +531,12 @@ function RefundCaseDialog({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    disabled={confirm.isPending || row.callAttempts === 0}
+                    disabled={
+                      confirm.isPending ||
+                      row.callAttempts === 0 ||
+                      (requiresReason && !confirmNote.trim())
+                    }
+                    data-testid="refund-confirm"
                     onClick={() => confirm.mutate()}
                   >
                     {t("confirm")}
@@ -522,13 +559,18 @@ function RefundCaseDialog({
                 {row.callAttempts === 0 ? (
                   <p className="text-xs text-destructive">{t("callFirst")}</p>
                 ) : null}
+                {requiresReason && !confirmNote.trim() ? (
+                  <p className="text-xs text-destructive">
+                    {t("sellerDueReasonRequired")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
             {payable ? (
               <div className="grid gap-3 rounded-xl border border-border p-3">
                 <h3 className="font-semibold">{t("payTitle")}</h3>
-                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <div className="grid gap-1">
                     <Label htmlFor="refund-trx">{t("trxId")}</Label>
                     <Input
@@ -537,15 +579,34 @@ function RefundCaseDialog({
                       onChange={(event) => setTrxId(event.target.value)}
                     />
                   </div>
-                  <Button
-                    type="button"
-                    className="self-end"
-                    disabled={pay.isPending || (Number(row.customerRefund) > 0 && !trxId.trim())}
-                    onClick={() => pay.mutate()}
-                  >
-                    {t("markPaid")}
-                  </Button>
+                  {Number(row.customerRefund) > 0 ? (
+                    <div className="grid gap-1">
+                      <Label htmlFor="refund-pay-password">{t("reauthPassword")}</Label>
+                      <PasswordInput
+                        id="refund-pay-password"
+                        value={payPassword}
+                        onChange={(event) => setPayPassword(event.target.value)}
+                        autoComplete="current-password"
+                      />
+                    </div>
+                  ) : null}
                 </div>
+                {Number(row.customerRefund) > 0 ? (
+                  <p className="text-xs text-muted-foreground">{t("payReauthHint")}</p>
+                ) : null}
+                <Button
+                  type="button"
+                  className="w-fit"
+                  disabled={
+                    pay.isPending ||
+                    (Number(row.customerRefund) > 0 &&
+                      (!trxId.trim() || !payPassword.trim()))
+                  }
+                  data-testid="refund-pay"
+                  onClick={() => pay.mutate()}
+                >
+                  {t("markPaid")}
+                </Button>
               </div>
             ) : null}
 
