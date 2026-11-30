@@ -110,12 +110,40 @@ for (const [locale, width] of [
     const claim = claimRows.find((row) => row.shopOrder.id === order.shopOrders[0].id);
     expect(claim).toBeTruthy();
 
+    await loginBrowser(page.context(), SELLER, locale);
+    await page.goto(`${BASE}/seller/courier`);
+    await expect(
+      page.locator("[data-seller-courier-claim]").filter({ hasText: order.orderNumber }),
+    ).toBeVisible({ timeout: 30_000 });
+    await assertPage(page, errors);
+
     await loginBrowser(page.context(), ADMIN, "en");
     await page.goto(`${BASE}/admin/courier`);
     await page.getByRole("tab", { name: "Courier claims" }).click();
     await page.getByText(order.orderNumber).first().click();
     await expect(page.getByText("Claim packet")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Subject: Courier claim/)).toBeVisible();
+    await assertPage(page, errors);
+
+    const lossOrder = await placeOrder(buyer, "COD", SHOP);
+    for (const status of ["CONFIRMED", "PACKED", "SHIPPED"]) {
+      const response = await seller.post(
+        `/api/v1/seller/orders/${lossOrder.shopOrders[0].id}/status`,
+        { data: { status } },
+      );
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+    const cancelled = await admin.post(
+      `/api/v1/admin/orders/${lossOrder.shopOrders[0].id}/status`,
+      { data: { status: "CANCELLED", note: "Browser return-loss fixture" } },
+    );
+    expect(cancelled.ok(), await cancelled.text()).toBeTruthy();
+    await loginBrowser(page.context(), SELLER, locale);
+    await page.goto(`${BASE}/seller/earnings-report`);
+    await expect(
+      page.getByText(locale === "bn" ? "ফেরত ক্ষতি" : "Return loss"),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(lossOrder.orderNumber).first()).toBeVisible();
     await assertPage(page, errors);
 
     const advanceOrder = await placeOrder(buyer, "ADVANCE", SHOP);

@@ -239,7 +239,7 @@ export function EarningsReportClient({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">{t("returnLossBody")}</p>
-                <div className="w-full overflow-x-auto">
+                <div className="w-full overflow-x-auto" tabIndex={0}>
                   <table className="w-full text-left text-sm">
                     <thead className="bg-secondary/40 text-xs text-muted-foreground">
                       <tr>

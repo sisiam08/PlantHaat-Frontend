@@ -373,7 +373,6 @@ function ShopOrderCard({
         />
         <RefundCasePanel
           shopOrder={shopOrder}
-          paymentMethod={paymentMethod}
           refundCase={refundCase}
           onRequested={onRefundRequested}
         />

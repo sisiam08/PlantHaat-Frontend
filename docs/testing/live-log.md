@@ -408,3 +408,14 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   issue.
 - Frontend typecheck/lint green (0 errors, 12 pre-existing warnings); Vitest **33 files / 122
   tests**; build and bundle check green.
+
+## 2026-11-30 Refund follow-up browser check
+
+- `e2e/refund-part2.spec.ts` now also checks the seller's read-only courier claim card on
+  `/seller/courier` and the return-loss section on `/seller/earnings-report`.
+- Final full run **4/4** at 1280/360 in English/Bengali with axe, overflow and console checks.
+- The first attempt exposed a keyboard-focusable scrollable return-loss table; `tabIndex={0}` was
+  added. Test-DB stock was exhausted by repeated browser runs, so the final run was repeated after a
+  guarded test-DB reset and reseed.
+- The order page now renders the server-computed refund eligibility; a delivered order outside the
+  window shows the closed-window explanation instead of the request form.

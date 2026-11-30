@@ -667,6 +667,7 @@
    "rejected": "Your refund request was not approved: {reason}",
    "noReason": "No reason was recorded.",
    "amountPending": "Refund amount: to be confirmed after we call you.",
+   "windowClosed": "The refund request window closed on {date}. You can still report a problem if the order policy allows it.",
    "refundAmount": "Refund amount",
    "productRefund": "Product refund",
    "deliveryRefunded": "Delivery refund",

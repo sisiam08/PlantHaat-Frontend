@@ -624,3 +624,10 @@ Add `cta` (marigold) and `offer` variants to the installed `Button`/`Badge` via 
   Seller > Courier with the seller-facing note only.
 - Seller earnings report adds a separate information-only return-loss section for picked-up failed/
   cancelled parcels, using matched/reported/estimate source labels.
+
+### Refund eligibility and seller claim browser checks (2026-11-30)
+
+- The order detail consumes server `refundEligibility` (`canRequestRefund`, `reasonCode`,
+  `deadline`). A closed delivery window shows the computed date instead of the request form.
+- The seller courier page claim card and earnings-report return-loss table are browser-covered at
+  1280/360 in bn/en, including the keyboard-focusable return-loss scroll region.

@@ -74,6 +74,15 @@ export interface ShopOrderView {
   releaseAt?: string | null;
   fundsReleasedAt?: string | null;
   deliveryNote: string | null;
+  refundEligibility?: {
+    canRequestRefund: boolean;
+    reasonCode:
+      | "ELIGIBLE"
+      | "ORDER_NOT_ELIGIBLE"
+      | "WINDOW_CLOSED"
+      | "REFUND_ALREADY_REQUESTED";
+    deadline: string | null;
+  };
   deliveryProofs?: { id: string; url: string; createdAt: string }[];
   deliveryProofUrl?: string | null;
   delayNotifiedAt: string | null;

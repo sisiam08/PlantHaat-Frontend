@@ -25,12 +25,10 @@ const REASONS = [
 
 export function RefundCasePanel({
   shopOrder,
-  paymentMethod,
   refundCase,
   onRequested,
 }: {
   shopOrder: ShopOrderView;
-  paymentMethod: string;
   refundCase?: CustomerRefundCase;
   onRequested: () => Promise<void>;
 }) {
@@ -123,12 +121,21 @@ export function RefundCasePanel({
     );
   }
 
-  const deliveredRecently = shopOrder.status === "DELIVERED";
-  const eligible =
-    deliveredRecently ||
-    (paymentMethod === "ADVANCE" &&
-      (shopOrder.status === "CANCELLED" || shopOrder.status === "FAILED_DELIVERY"));
-  if (!eligible) return null;
+  const eligibility = shopOrder.refundEligibility;
+  if (!eligibility?.canRequestRefund) {
+    if (eligibility?.reasonCode === "WINDOW_CLOSED") {
+      return (
+        <p className="text-xs text-muted-foreground" data-refund-closed>
+          {t("windowClosed", {
+            date: eligibility.deadline
+              ? formatLatinDateTime(eligibility.deadline, locale)
+              : "-",
+          })}
+        </p>
+      );
+    }
+    return null;
+  }
 
   return (
     <section className="grid gap-2" data-refund-request>
