@@ -419,3 +419,13 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   guarded test-DB reset and reseed.
 - The order page now renders the server-computed refund eligibility; a delivered order outside the
   window shows the closed-window explanation instead of the request form.
+
+## 2026-11-30 Refund security remediation Part 1 browser check
+
+- Test stack: :5001 API, :3002 production `.next-test`, :5003 fake Steadfast; test DB reset and
+  seeded before the run.
+- `e2e/refund-part2.spec.ts` **4/4** and `e2e/refund-workbench.spec.ts` **4/4** at 1280/360 in
+  English/Bengali with axe, overflow and console checks.
+- The customer request now sends `Idempotency-Key`; the customer response type uses
+  `customerReason` and `explanationKey` and no internal reason fields.
+- Frontend Vitest **33 files / 122 tests**, encoding **1/1**, build and bundle check green.

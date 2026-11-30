@@ -631,3 +631,11 @@ Add `cta` (marigold) and `offer` variants to the installed `Button`/`Badge` via 
   `deadline`). A closed delivery window shows the computed date instead of the request form.
 - The seller courier page claim card and earnings-report return-loss table are browser-covered at
   1280/360 in bn/en, including the keyboard-focusable return-loss scroll region.
+
+### Refund security remediation Part 1 (2026-11-30)
+
+- Customer refund POST now sends an `Idempotency-Key`; double submit returns the same case.
+- The customer refund response type no longer exposes internal `reasonCode`/`reasonText`; it uses
+  the safe `customerReason` object and `explanationKey` fields. The UI consumes the existing
+  customer breakdown and does not render internal data.
+- Holiday display uses canonical date-only values from the calendar API; no client-side date shift.

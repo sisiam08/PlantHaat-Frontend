@@ -17,10 +17,15 @@ export interface CustomerRefundCase {
   confirmedAt: string | null;
   payDueBy: string | null;
   paidAt: string | null;
-  reasonCode: string | null;
-  reasonText: string | null;
+  customerReason: { code: string | null; text: string | null } | null;
   rejectionReason: string | null;
   amountConfirmed: boolean;
+  explanationKey:
+    | "NO_CHARGE"
+    | "DELIVERY_KEPT"
+    | "DELIVERY_REFUNDED"
+    | "PRODUCT_REFUNDED"
+    | null;
   customerRefund: string | null;
   productRefund: string | null;
   deliveryRefunded: string | null;
@@ -43,5 +48,7 @@ export const refundsApi = {
       (result) => result.data,
     ),
   request: (input: { shopOrderId: string; reasonCode: string; reasonText: string }) =>
-    apiPost<CustomerRefundCase>("/refunds/cases", input).then((result) => result.data),
+    apiPost<CustomerRefundCase>("/refunds/cases", input, {
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    }).then((result) => result.data),
 };
