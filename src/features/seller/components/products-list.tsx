@@ -33,7 +33,7 @@ import { toastApiError } from "@/features/auth/components/error-toast";
 import { ProductEditor, ProductForm } from "./product-form";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatPriceRange } from "@/lib/format/money";
-import { PLANT_PLACEHOLDER } from "@/lib/images/cloudinary-loader";
+import { resolveImageSrc } from "@/lib/images/cloudinary-loader";
 import { sellerApi } from "../api";
 import { productStatusVariant } from "../status";
 import type { ProductStatus, SellerProductListItem } from "../types";
@@ -188,7 +188,7 @@ export function ProductsList({
               <CardContent className="flex flex-wrap items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={thumb ?? PLANT_PLACEHOLDER}
+                  src={resolveImageSrc(thumb)}
                   alt=""
                   className="h-14 w-14 shrink-0 rounded-xl object-cover"
                 />

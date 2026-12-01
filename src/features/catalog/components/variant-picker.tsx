@@ -19,6 +19,7 @@ import { apiGet } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { ProductDetail } from "@/lib/api/types";
 import { Price } from "@/components/product/price";
+import { discountPercent } from "@/lib/format/discount";
 import { formatBdt } from "@/lib/format/money";
 import { cn } from "cn";
 
@@ -101,8 +102,8 @@ export function VariantPicker({
   const inStock = selected.stockQty > 0;
   const outOfStock = !inStock;
   const clampedQty = Math.min(quantity, Math.max(selected.stockQty, 1), MAX_QTY);
-  const compareAt = Number(selected.compareAtPrice ?? 0);
-  const showCompareAt = Number.isFinite(compareAt) && compareAt > Number(selected.price);
+  const showCompareAt = discountPercent(selected.price, selected.compareAtPrice) !== null;
+  const discount = discountPercent(selected.price, selected.compareAtPrice);
 
   const addToCart = async () => {
     setAdding(true);
@@ -222,9 +223,19 @@ export function VariantPicker({
       <div className="flex items-baseline gap-2">
         <Price value={selected.price} locale={locale} size="lg" className="text-primary" />
         {showCompareAt ? (
-          <span className="text-sm text-muted-foreground line-through">
-            <Price value={selected.compareAtPrice} locale={locale} size="sm" />
-          </span>
+          <>
+            <span className="text-sm text-muted-foreground line-through">
+              <Price value={selected.compareAtPrice} locale={locale} size="sm" />
+            </span>
+            {discount !== null ? (
+              <span
+                aria-hidden
+                className="rounded-full bg-offer px-2 py-0.5 text-xs font-semibold text-offer-foreground"
+              >
+                −{discount}%
+              </span>
+            ) : null}
+          </>
         ) : null}
         <p className={cn("ml-auto text-sm", inStock ? "text-success" : "text-destructive")}>
           {inStock

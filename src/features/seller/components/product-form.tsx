@@ -916,7 +916,7 @@ function VariantRow({
           {variant.compareAtPrice != null ? (
             <>
               <span aria-hidden>·</span>
-              <span>{t("compareAt")}</span>
+              <span>{t("originalPrice")}</span>
               <Price value={variant.compareAtPrice} locale={locale} size="sm" />
             </>
           ) : null}
@@ -1024,7 +1024,7 @@ function VariantForm({
       const base = {
         name: composeName(),
         price: Number(price),
-        compareAtPrice: compareAt.trim() === "" ? undefined : Number(compareAt),
+        compareAtPrice: compareAt.trim() === "" ? null : Number(compareAt),
         lowStockThreshold: Number(threshold),
         isActive,
         attributes,
@@ -1075,12 +1075,15 @@ function VariantForm({
           value={price}
           onChange={(e) => setPrice(e.target.value)}
         />
-        <FormField
-          label={t("compareAt")}
-          inputMode="decimal"
-          value={compareAt}
-          onChange={(e) => setCompareAt(e.target.value)}
-        />
+        <div className="grid gap-1">
+          <FormField
+            label={t("originalPrice")}
+            inputMode="decimal"
+            value={compareAt}
+            onChange={(e) => setCompareAt(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">{t("originalPriceHint")}</p>
+        </div>
         {!variant ? (
           <FormField
             label={t("initialStock")}

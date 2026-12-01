@@ -8,6 +8,7 @@ import cloudinaryLoader, {
   cloudinaryBlur,
   isCloudinaryUrl,
   PLANT_PLACEHOLDER,
+  resolveImageSrc,
 } from "@/lib/images/cloudinary-loader";
 
 /** Soft paper tint used while non-Cloudinary images load (never a vivid green). */
@@ -30,7 +31,7 @@ export interface PlantImageProps
  */
 export function PlantImage({ src, alt, className, ...props }: PlantImageProps) {
   const [failed, setFailed] = useState(false);
-  const resolved = !src || failed ? PLANT_PLACEHOLDER : src;
+  const resolved = failed ? PLANT_PLACEHOLDER : resolveImageSrc(src);
   const usingPlaceholder = resolved === PLANT_PLACEHOLDER;
   const blur =
     !usingPlaceholder && isCloudinaryUrl(resolved) ? cloudinaryBlur(resolved) : FALLBACK_BLUR;

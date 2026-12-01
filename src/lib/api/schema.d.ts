@@ -5482,6 +5482,8 @@ export interface components {
             minPrice: string | null;
             /** @description Decimal as string */
             maxPrice: string | null;
+            /** @description Compare-at price of the cheapest active variant, only when strictly greater than its price */
+            compareAtPrice: string | null;
             inStock: boolean;
             /** @description Decimal as string */
             ratingAvg: string;
@@ -5548,6 +5550,8 @@ export interface components {
             minPrice: string | null;
             /** @description Decimal as string */
             maxPrice: string | null;
+            /** @description Compare-at price of the cheapest active variant, only when strictly greater than its price */
+            compareAtPrice: string | null;
             inStock: boolean;
             /** @description Decimal as string */
             ratingAvg: string;

@@ -1,5 +1,28 @@
 export const PLANT_PLACEHOLDER = "/placeholders/plant-placeholder.webp";
 
+/**
+ * Demo/seed placeholder images uploaded under these folders (or the old picsum
+ * demo photos) are not real product photos. Treat them as "no image" so the
+ * storefront serves the bundled static placeholder and never fetches Cloudinary.
+ */
+const DEMO_PLACEHOLDER_PATTERNS = [
+  "/images/product/",
+  "/images/category/",
+  "/images/shop-logo/",
+  "picsum.photos",
+] as const;
+
+export function isPlaceholderImageUrl(src: string | null | undefined): boolean {
+  if (!src) return false;
+  return DEMO_PLACEHOLDER_PATTERNS.some((pattern) => src.includes(pattern));
+}
+
+/** The one place that decides which URL an image component should render. */
+export function resolveImageSrc(src: string | null | undefined): string {
+  if (!src || isPlaceholderImageUrl(src)) return PLANT_PLACEHOLDER;
+  return src;
+}
+
 const CLOUDINARY_HOST = "res.cloudinary.com";
 
 export function isCloudinaryUrl(src: string | null | undefined): boolean {

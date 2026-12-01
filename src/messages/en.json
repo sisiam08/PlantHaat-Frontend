@@ -1566,7 +1566,9 @@
    "variantDetails": "Variant details",
    "variantNameHint": "Leave blank to build the name from the fields below",
    "standardVariant": "Standard",
-   "categoryKindHint": "The category decides which fields this product shows."
+   "categoryKindHint": "The category decides which fields this product shows.",
+   "originalPrice": "Original price (optional)",
+   "originalPriceHint": "Leave empty to show no struck-through price or discount badge."
   },
   "orders": {
    "title": "Orders",

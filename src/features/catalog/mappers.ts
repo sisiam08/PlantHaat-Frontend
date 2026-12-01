@@ -9,6 +9,7 @@ export function toProductCardData(product: ProductListItem): ProductCardData {
     slug: product.slug,
     minPrice: product.minPrice,
     maxPrice: product.maxPrice,
+    compareAtPrice: product.compareAtPrice ?? null,
     inStock: product.inStock,
     ratingAvg: product.ratingAvg,
     ratingCount: product.ratingCount,

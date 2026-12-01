@@ -269,3 +269,24 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **Tests.** Frontend typecheck, lint (0 errors), encoding and message-coverage pass. The registry
   and server validation are covered by backend unit and e2e tests; Playwright per-kind browser
   coverage is listed as a known gap (the isolated stack was not rebuilt in this session).
+
+### 2026-12-01 Compare price and static placeholder (Part 3)
+
+- **Optional compare price.** The seller variant form labels the field "Original price (optional)"
+  with help text. An empty or zero value means no discount; the server rejects equal or lower values.
+  Cards and the PDP show the struck-through price plus a `−N%` badge only when the server-validated
+  compare-at is greater than the selling price; the badge is calculated by
+  `lib/format/discount.ts` and hidden otherwise. Cart and checkout show only the selling price.
+- **Static placeholder.** `public/placeholders/plant-placeholder.webp` is the one fallback. Demo/seed
+  placeholder URLs (`/images/product/`, `/images/category/`, `/images/shop-logo/`, `picsum.photos`)
+  are treated as "no image" by `resolveImageSrc` in `lib/images/cloudinary-loader.ts`, so
+  `PlantImage` serves the static file and makes no Cloudinary request. Seller list thumbnails use the
+  same resolver. Real uploads still go through Cloudinary.
+- **Cloudinary public variable.** `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` is public by design: it appears
+  in every public image URL and the browser loader/Next remote patterns need it. The API key and
+  secret are server-only; the `.next-test` client bundle contains neither. `.env.example` explains
+  this in two sentences.
+- **Tests.** `discountPercent` and `resolveImageSrc` unit tests, encoding and message-coverage pass.
+  The backend covers compare-price validation and placeholder normalisation by unit and e2e tests.
+  Playwright browser checks for the badge and the no-Cloudinary-request placeholder remain a known
+  gap because the isolated `:3002` stack was not restarted in this session.

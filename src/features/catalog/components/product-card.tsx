@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LinkPending } from "@/components/layout/link-pending";
 import { PlantImage } from "@/components/plant-image";
 import { cn } from "@/lib/utils";
+import { discountPercent } from "@/lib/format/discount";
 import { Price } from "@/components/product/price";
 import { RailScroller } from "@/features/catalog/components/rail-scroller";
 import { PRODUCT_GRID_CLASS } from "@/features/catalog/components/product-grid";
@@ -124,6 +125,7 @@ export function ProductCard({
 }) {
   const featured = variant === "featured";
   const reviews = product.ratingCount ?? 0;
+  const discount = discountPercent(product.minPrice, product.compareAtPrice);
 
   return (
     <div
@@ -148,6 +150,14 @@ export function ProductCard({
             priority={priority}
             className="transition-transform duration-300 group-hover/card:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
           />
+          {discount !== null ? (
+            <span
+              aria-hidden
+              className="absolute top-2 left-2 z-10 rounded-full bg-offer px-2 py-0.5 text-xs font-semibold text-offer-foreground shadow-sm"
+            >
+              −{discount}%
+            </span>
+          ) : null}
           {!product.inStock ? (
             <div className="absolute inset-0 z-10 grid place-items-center bg-background/60">
               <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-sm">

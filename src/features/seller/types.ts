@@ -172,11 +172,19 @@ export type UpdateProductInput = Omit<Schemas["UpdateProductDto"], "attributes">
   extraChargePerUnit?: number;
 };
 
-export type CreateVariantInput = Omit<Schemas["CreateVariantDto"], "attributes"> & {
+export type CreateVariantInput = Omit<
+  Schemas["CreateVariantDto"],
+  "attributes" | "compareAtPrice"
+> & {
   attributes?: Record<string, unknown>;
+  /** `null` explicitly clears an existing original price. */
+  compareAtPrice?: number | null;
 };
-export type UpdateVariantInput = Partial<Omit<Schemas["UpdateVariantDto"], "attributes">> & {
+export type UpdateVariantInput = Partial<
+  Omit<Schemas["UpdateVariantDto"], "attributes" | "compareAtPrice">
+> & {
   attributes?: Record<string, unknown>;
+  compareAtPrice?: number | null;
 };
 
 export type AdjustStockInput = Schemas["AdjustStockDto"];
