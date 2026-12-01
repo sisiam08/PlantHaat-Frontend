@@ -137,7 +137,7 @@ export function WithdrawalsClient({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/withdrawals?${qs}` : "/admin/withdrawals");
+    router.replace(qs ? `/admin/withdrawals?${qs}` : "/admin/withdrawals");
   };
 
   const items = query.data?.data ?? [];

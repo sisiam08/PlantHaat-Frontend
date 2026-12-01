@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { useState } from "react";
@@ -23,6 +24,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +50,10 @@ export function PayoutAccountsClient() {
   const tErrors = useTranslations("errors");
   const tCommon = useTranslations("common");
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const open = searchParams.get("payout") === "new";
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -75,6 +87,18 @@ export function PayoutAccountsClient() {
     defaultValues: { method: "BKASH", accountName: "", accountNumber: "", isDefault: false },
   });
 
+  const openDialog = () => {
+    form.reset({ method: "BKASH", accountName: "", accountNumber: "", isDefault: false });
+    setFormError(null);
+    router.push(`${pathname}?payout=new`, { scroll: false });
+  };
+
+  const closeDialog = () => {
+    form.reset({ method: "BKASH", accountName: "", accountNumber: "", isDefault: false });
+    setFormError(null);
+    router.replace(pathname, { scroll: false });
+  };
+
   const create = useMutation({
     mutationFn: (values: Values) => sellerApi.createPayoutAccount(values),
     onSuccess: async () => {
@@ -82,6 +106,7 @@ export function PayoutAccountsClient() {
       setFormError(null);
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.payoutAccounts });
       toast.success(t("created"));
+      router.replace(pathname, { scroll: false });
     },
     onError: (error) => {
       const apiError = toApiError(error);
@@ -120,6 +145,11 @@ export function PayoutAccountsClient() {
 
   return (
     <div className="grid gap-6">
+      <div className="flex justify-end">
+        <Button type="button" variant="cta" onClick={openDialog}>
+          {t("add")}
+        </Button>
+      </div>
       <div className="grid gap-3">
         {accounts.isLoading ? <Skeleton className="h-20 w-full" /> : null}
         {accounts.isError ? (
@@ -179,9 +209,12 @@ export function PayoutAccountsClient() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Card>
-        <CardContent>
-          <h2 className="mb-4 text-lg font-semibold">{t("add")}</h2>
+      <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogHeader>
+            <DialogTitle>{t("add")}</DialogTitle>
+            <DialogDescription>{t("dialogHint")}</DialogDescription>
+          </DialogHeader>
           <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2" noValidate>
             <div className="grid gap-1.5">
               <Label htmlFor="payoutMethod">{t("method")}</Label>
@@ -222,14 +255,17 @@ export function PayoutAccountsClient() {
                 {formError}
               </p>
             ) : null}
-            <div className="sm:col-span-2">
+            <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" disabled={create.isPending}>
                 {t("save")}
               </Button>
+              <Button type="button" variant="ghost" onClick={closeDialog}>
+                {tCommon("cancel")}
+              </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -22,8 +21,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { ProductEditor, ProductForm } from "./product-form";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatPriceRange } from "@/lib/format/money";
 import { PLANT_PLACEHOLDER } from "@/lib/images/cloudinary-loader";
@@ -58,7 +65,12 @@ export function ProductsList({
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const locale = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const productParam = searchParams.get("product");
+  const editingProductId = productParam && productParam !== "new" ? productParam : null;
+  const productOpen = Boolean(productParam);
 
   const activeStatus = FILTERS.includes(initialStatus as "ALL" | ProductStatus)
     ? (initialStatus as "ALL" | ProductStatus)
@@ -77,7 +89,24 @@ export function ProductsList({
     if (status && status !== "ALL") params.set("status", status);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/seller/products?${qs}` : "/seller/products");
+    router.replace(qs ? `/seller/products?${qs}` : "/seller/products");
+  };
+
+  const cleanListUrl = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("product");
+    const qs = params.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+
+  const openProduct = (value: "new" | string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("product", value);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const closeProduct = () => {
+    router.replace(cleanListUrl(), { scroll: false });
   };
 
   const setStatus = useMutation({
@@ -122,8 +151,8 @@ export function ProductsList({
             </Button>
           ))}
         </div>
-        <Button asChild variant="cta" size="sm">
-          <Link href="/seller/products/new">{t("add")}</Link>
+        <Button type="button" variant="cta" size="sm" onClick={() => openProduct("new")}>
+          {t("add")}
         </Button>
       </div>
 
@@ -142,8 +171,8 @@ export function ProductsList({
         <EmptyState
           title={t("empty")}
           action={
-            <Button asChild variant="cta">
-              <Link href="/seller/products/new">{t("add")}</Link>
+            <Button type="button" variant="cta" onClick={() => openProduct("new")}>
+              {t("add")}
             </Button>
           }
         />
@@ -165,12 +194,13 @@ export function ProductsList({
                 />
                 <div className="grid min-w-0 flex-1 gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/seller/products/${product.id}`}
-                      className="truncate font-medium hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => openProduct(product.id)}
+                      className="truncate font-medium text-start hover:underline"
                     >
                       {locale === "bn" && product.nameBn ? product.nameBn : product.name}
-                    </Link>
+                    </button>
                     <Badge variant={productStatusVariant(product.status)}>
                       {tStatus(product.status)}
                     </Badge>
@@ -182,8 +212,13 @@ export function ProductsList({
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/seller/products/${product.id}`}>{t("edit")}</Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openProduct(product.id)}
+                  >
+                    {t("edit")}
                   </Button>
                   <Button
                     type="button"
@@ -237,6 +272,31 @@ export function ProductsList({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={productOpen} onOpenChange={(next) => !next && closeProduct()}>
+        <DialogContent
+          className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          data-testid="product-dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>{editingProductId ? t("editTitle") : t("newTitle")}</DialogTitle>
+            <DialogDescription>{t("dialogHint")}</DialogDescription>
+          </DialogHeader>
+          {productOpen ? (
+            <div key={productParam ?? "closed"}>
+              {editingProductId ? (
+                <ProductEditor
+                  id={editingProductId}
+                  onSaved={closeProduct}
+                  onCancel={closeProduct}
+                />
+              ) : (
+                <ProductForm onSaved={closeProduct} onCancel={closeProduct} />
+              )}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       {totalPages > 1 ? (
         <div className="flex items-center justify-between">

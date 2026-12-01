@@ -72,7 +72,7 @@ export function ProductsModeration({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/products?${qs}` : "/admin/products");
+    router.replace(qs ? `/admin/products?${qs}` : "/admin/products");
   };
 
   const invalidate = () =>

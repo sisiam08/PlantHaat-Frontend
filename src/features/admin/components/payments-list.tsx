@@ -75,7 +75,7 @@ export function PaymentsList({
     if (o) params.set("order", o);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
-    router.push(qs ? `/admin/payments?${qs}` : "/admin/payments");
+    router.replace(qs ? `/admin/payments?${qs}` : "/admin/payments");
   };
 
   const items = query.data?.data ?? [];

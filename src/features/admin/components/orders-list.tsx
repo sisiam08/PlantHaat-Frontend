@@ -109,7 +109,7 @@ export function OrdersList({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/orders?${qs}` : "/admin/orders");
+    router.replace(qs ? `/admin/orders?${qs}` : "/admin/orders");
   };
 
   const items = query.data?.data ?? [];

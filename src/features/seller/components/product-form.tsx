@@ -53,7 +53,13 @@ function flattenCategories(nodes: CategoryNode[]): { id: string; label: string }
 
 /* ───────────────────────── create ───────────────────────── */
 
-export function ProductForm() {
+export function ProductForm({
+  onSaved,
+  onCancel,
+}: {
+  onSaved?: (product: SellerProductView) => void;
+  onCancel?: () => void;
+} = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations("seller.products");
@@ -64,19 +70,32 @@ export function ProductForm() {
     onSuccess: async (product) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.products() });
       toast.success(t("created"));
-      router.replace(`/seller/products/${product.id}`);
+      if (onSaved) onSaved(product);
+      else router.replace(`/seller/products/${product.id}`);
     },
     onError: (error) => toastApiError(error, tErrors),
   });
 
   return (
-    <ProductBasicsForm onSubmit={(input) => create.mutate(input)} pending={create.isPending} />
+    <ProductBasicsForm
+      onSubmit={(input) => create.mutate(input)}
+      pending={create.isPending}
+      onCancel={onCancel}
+    />
   );
 }
 
 /* ───────────────────────── edit ───────────────────────── */
 
-export function ProductEditor({ id }: { id: string }) {
+export function ProductEditor({
+  id,
+  onSaved,
+  onCancel,
+}: {
+  id: string;
+  onSaved?: () => void;
+  onCancel?: () => void;
+}) {
   const t = useTranslations("seller.products");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -91,7 +110,9 @@ export function ProductEditor({ id }: { id: string }) {
     mutationFn: (input: CreateProductInput) => sellerApi.updateProduct(id, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.product(id) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.seller.products() });
       toast.success(t("saved"));
+      onSaved?.();
     },
     onError: (error) => toastApiError(error, tErrors),
   });
@@ -100,7 +121,14 @@ export function ProductEditor({ id }: { id: string }) {
     return <Skeleton className="h-64 w-full rounded-2xl" />;
   }
   if (product.isError || !product.data) {
-    return <p className="text-sm text-muted-foreground">{t("loadError")}</p>;
+    return (
+      <p
+        data-testid="product-not-found"
+        className="rounded-lg border border-border bg-muted/40 px-3 py-6 text-center text-sm text-muted-foreground"
+      >
+        {t("notFound")}
+      </p>
+    );
   }
 
   const data = product.data;
@@ -111,6 +139,7 @@ export function ProductEditor({ id }: { id: string }) {
         product={data}
         onSubmit={(input) => update.mutate(input)}
         pending={update.isPending}
+        onCancel={onCancel}
       />
       <StatusCard product={data} />
       <VariantsCard product={data} />
@@ -125,10 +154,12 @@ function ProductBasicsForm({
   product,
   onSubmit,
   pending,
+  onCancel,
 }: {
   product?: SellerProductView;
   onSubmit: (input: CreateProductInput) => void;
   pending: boolean;
+  onCancel?: () => void;
 }) {
   const t = useTranslations("seller.products");
   const categories = useQuery({
@@ -407,10 +438,15 @@ function ProductBasicsForm({
               })}
             </p>
           </div>
-          <div>
+          <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <Button type="submit" variant="cta" disabled={pending}>
               {product ? t("save") : t("create")}
             </Button>
+            {onCancel ? (
+              <Button type="button" variant="ghost" onClick={onCancel}>
+                {t("cancel")}
+              </Button>
+            ) : null}
           </div>
         </form>
       </CardContent>

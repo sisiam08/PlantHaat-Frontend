@@ -88,7 +88,7 @@ export function ComplaintsList({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/complaints?${qs}` : "/admin/complaints");
+    router.replace(qs ? `/admin/complaints?${qs}` : "/admin/complaints");
   };
 
   const items = query.data?.data ?? [];

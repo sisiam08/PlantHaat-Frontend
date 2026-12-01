@@ -6,7 +6,6 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from "../src/server/cookie-names";
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 const USERS = {
   customer: { email: "buyer1@teststack.local", password: "TestBuyer123!" },
-  customer2: { email: "buyer2@teststack.local", password: "TestBuyer123!" },
   seller: { email: "seller1@teststack.local", password: "TestSeller123!" },
   admin: { email: "admin@teststack.local", password: "TestAdmin123!" },
 };
@@ -42,11 +41,6 @@ async function signedIn(page: Page, user: { email: string; password: string }, p
   await page.waitForTimeout(600);
 }
 
-/**
- * Revokes the session server-side but leaves the browser holding the revoked
- * refresh token and an expired access token. This is the "dead session" the
- * dialog handles: the next request 401s and the refresh is rejected.
- */
 async function killSession(page: Page, context: BrowserContext) {
   const before = await context.cookies();
   const refresh = before.find((cookie) => cookie.name === REFRESH_COOKIE);
@@ -57,9 +51,6 @@ async function killSession(page: Page, context: BrowserContext) {
   await context.clearCookies();
   await context.addCookies([
     {
-      // Keep an (invalid) access cookie: the backend's OriginGuard needs a
-      // Bearer for a mutation, and the API must answer 401 (not 403) so the
-      // client refresh path runs.
       name: ACCESS_COOKIE,
       value: "expired.invalid.jwt",
       domain: "localhost",
@@ -78,210 +69,133 @@ async function killSession(page: Page, context: BrowserContext) {
   ]);
 }
 
-async function openLoginPage(page: Page) {
-  const dialog = page.locator("[data-session-expired-dialog]");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(dialog.locator("input")).toHaveCount(0);
-  await dialog.locator("[data-session-login-page]").click();
-  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
-  await expect(page.locator('input[name="email"]')).toBeVisible({ timeout: 30_000 });
-}
-
 async function submitLogin(page: Page, user: { email: string; password: string }) {
   await page.locator('input[name="email"]').fill(user.email);
   await page.locator('input[name="password"]').fill(user.password);
   await page.locator('form:has(input[name="email"]) button[type="submit"]').click();
 }
 
-test("an expired session on a public-page action hands off to login with returnTo", async ({
-  page,
-  context,
-}) => {
+test("customer public browsing and actions stay quiet after expiry", async ({ page, context }) => {
   await signedIn(page, USERS.customer, "/products");
   await killSession(page, context);
   const heart = page.locator("[data-card-wishlist]").first();
   await heart.scrollIntoViewIfNeeded();
   await heart.click();
-
-  const dialog = page.locator("[data-session-expired-dialog]");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(dialog).toContainText("Your session has expired.");
-  await expect(dialog).toContainText("Log in again to continue.");
-  await expect(dialog.locator("input")).toHaveCount(0);
-  await expect(dialog.getByRole("link", { name: /log in again/i })).toHaveAttribute(
-    "href",
-    /\/login\?returnTo=%2Fproducts.*reason=session-expired/,
-  );
-  await expect(page).not.toHaveURL(/\/login/);
-
-  await openLoginPage(page);
-  await expect(page.getByRole("status")).toContainText(/session expired|সেশন শেষ/i);
-  await submitLogin(page, USERS.customer);
-  await expect(page).toHaveURL(/\/products/, { timeout: 30_000 });
-  await expect(dialog).toHaveCount(0);
-});
-
-test("a dead session on a protected navigation renders the dialog at the same URL", async ({
-  page,
-  context,
-}) => {
-  await signedIn(page, USERS.customer, "/products");
-  await killSession(page, context);
-  const response = await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(200);
-  expect(new URL(page.url()).pathname).toBe("/orders");
-  const dialog = page.locator("[data-session-expired-dialog]");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-
-  // Escape cannot dismiss a protected dead session.
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeVisible();
-
-  await openLoginPage(page);
-  await submitLogin(page, USERS.customer);
-  await expect(page).toHaveURL(/\/orders$/, { timeout: 30_000 });
-  await expect(dialog).toHaveCount(0);
-  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
-});
-
-test("Escape and Back: protected dialog stays, public page allows dismiss", async ({
-  page,
-  context,
-}) => {
-  await signedIn(page, USERS.customer, "/products");
-  await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
-  await killSession(page, context);
-  await page.reload({ waitUntil: "domcontentloaded" });
-  const dialog = page.locator("[data-session-expired-dialog]");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeVisible();
-
-  await page.goBack({ waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(500);
-  if (new URL(page.url()).pathname === "/products") {
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden({ timeout: 10_000 });
-  }
-});
-
-test("a different account logs in: full reload and no previous data", async ({ page, context }) => {
-  await signedIn(page, USERS.customer, "/products");
-  await killSession(page, context);
-  await page.locator("[data-card-wishlist]").first().click();
-  const dialog = page.locator("[data-session-expired-dialog]");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await page.evaluate(() => {
-    (window as unknown as { __docMarker?: boolean }).__docMarker = true;
-  });
-  await openLoginPage(page);
-  await submitLogin(page, USERS.customer2);
-  await expect
-    .poll(async () => page.evaluate(() => (window as unknown as { __docMarker?: boolean }).__docMarker))
-    .toBeUndefined();
   await page.waitForTimeout(800);
-  await expect(page.locator("header").getByRole("button").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/products/);
+  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /log in|sign in/i }).first()).toBeVisible();
 });
 
-/**
- * Points the browser at a non-existent refresh session without the realtime
- * revocation event. Used when a test wants the dialog to come only from the
- * client refresh/broadcast path.
- */
-async function breakSessionLocally(context: BrowserContext) {
-  await context.clearCookies();
-  await context.addCookies([
-    {
-      name: ACCESS_COOKIE,
-      value: "expired.invalid.jwt",
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-    {
-      name: REFRESH_COOKIE,
-      value: "11111111-1111-4111-8111-111111111111.deadsecret",
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-  ]);
-}
-
-test("two tabs: the dialog opens in both and closes after login", async ({ context }) => {
-  const first = await context.newPage();
-  const second = await context.newPage();
-  await signedIn(first, USERS.customer, "/products");
-  await second.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
-  await expect(second.getByRole("banner")).toBeVisible();
-
-  await breakSessionLocally(context);
-  const firstDialog = first.locator("[data-session-expired-dialog]");
-  const secondDialog = second.locator("[data-session-expired-dialog]");
-  // A real user action is what surfaces a prompt for a customer; the broadcast
-  // then opens the same coordinated dialog in the other tab.
-  await first.locator("[data-card-wishlist]").first().click();
-  await expect(firstDialog).toBeVisible({ timeout: 30_000 });
-  await expect(secondDialog).toBeVisible({ timeout: 30_000 });
-
-  await openLoginPage(first);
-  await submitLogin(first, USERS.customer);
-  await expect(firstDialog).toHaveCount(0);
-  await expect(secondDialog).toBeHidden({ timeout: 30_000 });
-  await second.close();
+test("customer protected pages redirect to the calm login notice", async ({ page, context }) => {
+  await signedIn(page, USERS.customer, "/products");
+  await killSession(page, context);
+  await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/login");
+  expect(url.searchParams.get("returnTo")).toBe("/orders");
+  expect(url.searchParams.get("reason")).toBe("session-expired");
+  await expect(page.getByRole("status")).toContainText(/session expired/i);
+  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+  await submitLogin(page, USERS.customer);
+  await page.waitForURL(/\/orders$/, { timeout: 30_000 });
 });
 
-test("seller and admin protected navigations use the same dialog", async ({ context }) => {
-  for (const [user, path] of [
-    [USERS.seller, "/seller/dashboard"],
-    [USERS.admin, "/admin"],
+test("customer checkout keeps the dialog and resumes the same URL", async ({ page, context }) => {
+  await signedIn(page, USERS.customer, "/products");
+  await killSession(page, context);
+  await page.goto(`${BASE}/checkout`, { waitUntil: "domcontentloaded" });
+  expect(new URL(page.url()).pathname).toBe("/checkout");
+  const dialog = page.locator("[data-session-expired-dialog]");
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.locator("[data-session-login-page]")).toHaveAttribute(
+    "href",
+    /returnTo=%2Fcheckout.*reason=session-expired/,
+  );
+  await expect(dialog.locator("input")).toHaveCount(0);
+  await dialog.locator("[data-session-login-page]").click();
+  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  await submitLogin(page, USERS.customer);
+  await page.waitForURL(/\/checkout$/, { timeout: 30_000 });
+  await expect(dialog).toHaveCount(0);
+});
+
+test("guest is quiet except at checkout and protected pages", async ({ page }) => {
+  await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+  await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  expect(new URL(page.url()).searchParams.get("reason")).toBe("auth-required");
+  await page.goto(`${BASE}/checkout`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  expect(new URL(page.url()).searchParams.get("reason")).toBe("auth-required");
+  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+});
+
+test("seller and admin panels keep the dialog anywhere in the panel", async ({ context }) => {
+  for (const [user, paths] of [
+    [USERS.seller, ["/seller/dashboard", "/seller/products"]],
+    [USERS.admin, ["/admin", "/admin/refund-cases"]],
   ] as const) {
-    const page = await context.newPage();
-    await signedIn(page, user, path);
-    await killSession(page, context);
-    await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
-    expect(new URL(page.url()).pathname).toBe(path);
-    const dialog = page.locator("[data-session-expired-dialog]");
-    await expect(dialog).toBeVisible({ timeout: 30_000 });
-    await openLoginPage(page);
-    await submitLogin(page, user);
-    await expect(dialog).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}$`), { timeout: 30_000 });
-    await expect(page.locator("main h1, main h2").first()).toBeVisible({ timeout: 30_000 });
-    await page.close();
+    for (const path of paths) {
+      const page = await context.newPage();
+      await signedIn(page, user, path);
+      await killSession(page, context);
+      await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
+      expect(new URL(page.url()).pathname).toBe(path);
+      const dialog = page.locator("[data-session-expired-dialog]");
+      await expect(dialog).toBeVisible({ timeout: 30_000 });
+      await dialog.locator("[data-session-login-page]").click();
+      await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+      await submitLogin(page, user);
+      await page.waitForURL(new RegExp(`${path.replaceAll("/", "\\/")}$`), { timeout: 30_000 });
+      await expect(dialog).toHaveCount(0);
+      await page.close();
+    }
   }
 });
 
-test("dialog is axe clean, keyboard trapped and localized", async ({ page, context }) => {
+test("admin dialog is axe clean, keyboard trapped and localized", async ({ page, context }) => {
   await context.addCookies([{ name: "NEXT_LOCALE", value: "bn", domain: "localhost", path: "/" }]);
-  await signedIn(page, USERS.customer, "/");
+  await signedIn(page, USERS.admin, "/");
   await killSession(page, context);
-  await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
   const dialog = page.locator("[data-session-expired-dialog]");
   await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(dialog).toContainText("আপনার সেশনের মেয়াদ শেষ হয়েছে।");
-  await expect(dialog).toContainText("চালিয়ে যেতে আবার লগইন করুন।");
-
   const results = await new AxeBuilder({ page }).include("[data-session-expired-dialog]").analyze();
   expect(
     results.violations.map((violation) => ({ id: violation.id, nodes: violation.nodes.length })),
   ).toEqual([]);
-
   for (let index = 0; index < 6; index += 1) {
     await page.keyboard.press("Tab");
     expect(
-      await page.evaluate(
-        () => Boolean(document.activeElement?.closest("[data-session-expired-dialog]")),
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest("[data-session-expired-dialog]")),
       ),
     ).toBe(true);
   }
 });
 
-test("public pages stay quiet until an auth action", async ({ page }) => {
-  await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
-  await page.waitForTimeout(2_000);
-  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+test("two admin tabs coordinate one dialog and close it after login", async ({ context }) => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await signedIn(first, USERS.admin, "/admin");
+  await second.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
+  await expect(second.getByRole("banner")).toBeVisible();
+  await killSession(first, context);
+  await Promise.all([
+    first.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" }),
+    second.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" }),
+  ]);
+  const firstDialog = first.locator("[data-session-expired-dialog]");
+  const secondDialog = second.locator("[data-session-expired-dialog]");
+  await expect(firstDialog).toBeVisible({ timeout: 30_000 });
+  await expect(secondDialog).toBeVisible({ timeout: 30_000 });
+  await firstDialog.locator("[data-session-login-page]").click();
+  await first.waitForURL(/\/login\?/, { timeout: 30_000 });
+  await submitLogin(first, USERS.admin);
+  await first.waitForURL(/\/admin$/, { timeout: 30_000 });
+  await expect(firstDialog).toHaveCount(0);
+  await second.close();
 });

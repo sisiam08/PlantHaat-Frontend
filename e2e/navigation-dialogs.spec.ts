@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+
+import { ADMIN, BASE, BUYER, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
+
+test.describe.configure({ mode: "serial" });
+test.setTimeout(300_000);
+requireStack();
+
+test("admin category dialog adds one URL entry and Back closes it", async ({ page, playwright }) => {
+  await loginApi(playwright, ADMIN);
+  await loginBrowser(page.context(), ADMIN);
+  await page.goto(`${BASE}/admin/categories`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("category-add").click();
+  await expect(page).toHaveURL(/category=new/);
+  const dialog = page.getByTestId("category-dialog");
+  await expect(dialog).toBeVisible();
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/categories$/);
+  await page.goForward({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /cancel/i }).click();
+  await expect(page).toHaveURL(/\/admin\/categories$/);
+  await expect(dialog).toBeHidden();
+});
+
+test("seller product dialog survives reload and old links redirect into it", async ({
+  page,
+  playwright,
+}) => {
+  await loginApi(playwright, SELLER);
+  await loginBrowser(page.context(), SELLER);
+  await page.goto(`${BASE}/seller/products`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /add product/i }).click();
+  await expect(page).toHaveURL(/product=new/);
+  const dialog = page.getByTestId("product-dialog");
+  await expect(dialog).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeVisible();
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeHidden();
+  await page.goto(`${BASE}/seller/products/new`, { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/product=new/);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /cancel/i }).first().click();
+  await expect(page).toHaveURL(/\/seller\/products$/);
+});
+
+test("list filter changes use replace so Back leaves the list", async ({ page, playwright }) => {
+  await loginApi(playwright, ADMIN);
+  await loginBrowser(page.context(), ADMIN);
+  await page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/admin/orders`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /shipped/i }).first().click();
+  await expect(page).toHaveURL(/status=SHIPPED/);
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/admin(\?|$)/);
+});
+
+test("customer order tabs use replace so Back leaves the list", async ({ page }) => {
+  await loginBrowser(page.context(), { email: "buyer1@teststack.local", password: "TestBuyer123!" });
+  await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/orders`, { waitUntil: "domcontentloaded" });
+  const tab = page.getByRole("tab", { name: /all orders/i }).first();
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await page.waitForTimeout(300);
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/products/);
+});
+
+test("seller wallet tabs use replace so Back leaves the wallet", async ({ page, playwright }) => {
+  await loginApi(playwright, SELLER);
+  await loginBrowser(page.context(), SELLER);
+  await page.goto(`${BASE}/seller/products`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/seller/earnings`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("tab", { name: /transactions/i }).first().click();
+  await expect(page).toHaveURL(/wallet=transactions/);
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/seller\/products(\?|$)/);
+});
+
+test("login returnTo lands on the page and Back does not trap the form", async ({ page }) => {
+  await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/wishlist`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  await page.locator('input[name="email"]').fill(BUYER.email);
+  await page.locator('input[name="password"]').fill(BUYER.password);
+  await page.locator('form button[type="submit"]').click();
+  await page.waitForURL(/\/wishlist/, { timeout: 30_000 });
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.locator('input[name="password"]')).toHaveCount(0);
+});

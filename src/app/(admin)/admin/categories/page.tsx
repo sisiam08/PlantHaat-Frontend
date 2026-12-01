@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,7 +17,9 @@ export default async function AdminCategoriesPage() {
     <main className="flex-1">
       <PageContainer width="wide">
       <PageHeader title={t("title")} />
-      <CategoriesClient />
+      <Suspense fallback={null}>
+        <CategoriesClient />
+      </Suspense>
       </PageContainer>
     </main>
   );

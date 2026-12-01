@@ -60,7 +60,7 @@ export function UsersList({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/users?${qs}` : "/admin/users");
+    router.replace(qs ? `/admin/users?${qs}` : "/admin/users");
   };
 
   const toggle = useMutation({

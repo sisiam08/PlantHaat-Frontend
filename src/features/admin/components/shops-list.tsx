@@ -68,7 +68,7 @@ export function ShopsList({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/shops?${qs}` : "/admin/shops");
+    router.replace(qs ? `/admin/shops?${qs}` : "/admin/shops");
   };
 
   const toggle = useMutation({

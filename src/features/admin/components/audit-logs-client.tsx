@@ -53,7 +53,7 @@ export function AuditLogsClient({
     if (actorId) params.set("actorId", actorId);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/audit-logs?${qs}` : "/admin/audit-logs");
+    router.replace(qs ? `/admin/audit-logs?${qs}` : "/admin/audit-logs");
   };
 
   const items = query.data?.data ?? [];

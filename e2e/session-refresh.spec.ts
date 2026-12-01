@@ -151,32 +151,62 @@ test("two tabs both survive the access token expiring", async ({ context }) => {
   await expect(second.locator("main h1").first()).toBeVisible();
 });
 
-test("revoked session shows the dialog at the same URL and resumes after login", async ({
+test("revoked admin session shows the dialog at the same URL and resumes after login", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await loginViaApi(page, USERS.customer);
+  await loginViaApi(page, USERS.admin);
 
   await page.evaluate(async () => {
     await fetch("/api/v1/auth/logout-all", { method: "POST" });
   });
   await page.waitForTimeout(ACCESS_EXPIRED_WAIT);
 
-  await page.goto("/orders", { waitUntil: "domcontentloaded" });
-  // The dead session must not bounce to /login; the dialog renders at /orders.
-  expect(new URL(page.url()).pathname).toBe("/orders");
+  await page.goto("/admin", { waitUntil: "domcontentloaded" });
+  // The dead admin session must not bounce to /login; the dialog renders at /admin.
+  expect(new URL(page.url()).pathname).toBe("/admin");
   const dialog = page.locator("[data-session-expired-dialog]");
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   const fallback = dialog.locator("[data-session-login-page]");
-  await expect(fallback).toHaveAttribute("href", /returnTo=%2Forders/);
+  await expect(fallback).toHaveAttribute("href", /returnTo=%2Fadmin/);
 
   await fallback.click();
   await page.waitForURL(/\/login\?/, { timeout: 30_000 });
-  await page.locator('input[name="email"]').fill(USERS.customer.email);
-  await page.locator('input[name="password"]').fill(USERS.customer.password);
+  await page.locator('input[name="email"]').fill(USERS.admin.email);
+  await page.locator('input[name="password"]').fill(USERS.admin.password);
   await page.locator('form button[type="submit"]').click();
-  await page.waitForURL(/\/orders$/, { timeout: 30_000 });
+  await page.waitForURL(/\/admin$/, { timeout: 30_000 });
   await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("a transient refresh failure keeps the session alive", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await loginViaApi(page, USERS.customer);
+  await page.waitForTimeout(ACCESS_EXPIRED_WAIT);
+
+  let refreshHits = 0;
+  await page.route("**/api/v1/auth/refresh", async (route) => {
+    refreshHits += 1;
+    if (refreshHits === 1) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ success: false, error: { code: "TEMPORARY" } }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  const status = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/wishlist?page=1");
+    return response.status;
+  });
+  expect(status).toBe(200);
+  expect(refreshHits).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("[data-session-expired-dialog]")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.unroute("**/api/v1/auth/refresh");
 });
 
 test("no tokens are stored in localStorage or sessionStorage", async ({ page }) => {

@@ -1424,7 +1424,8 @@
     "accountName": "Enter the account holder name",
     "accountNumber": "Enter the account number",
     "accountNumberBd": "Enter a valid Bangladeshi mobile number (01XXXXXXXXX)."
-   }
+   },
+   "dialogHint": "Add a payout destination without leaving this list."
   },
   "validation": {
    "businessName": "Enter at least 2 characters",
@@ -1556,7 +1557,9 @@
    "weightKgHint": "Packed weight including pot and packaging, in kg.",
    "extraChargeAfterQty": "Extra applies after quantity",
    "extraChargePerUnit": "Extra per additional unit (tk)",
-   "extraExample": "Example: {qty} in cart → {extraQty} × {unit} = {total} tk extra"
+   "extraExample": "Example: {qty} in cart → {extraQty} × {unit} = {total} tk extra",
+   "dialogHint": "Open the full editor without leaving the product list.",
+   "notFound": "This product was not found. It may have been removed."
   },
   "orders": {
    "title": "Orders",
@@ -2250,7 +2253,11 @@
    "replaceImage": "Replace image",
    "removeImage": "Remove image",
    "uploading": "Uploading…",
-   "imageRequired": "An image is required"
+   "imageRequired": "An image is required",
+   "count": "{count} categories",
+   "dialogHint": "Add or edit a category without moving the list.",
+   "unsavedConfirm": "Discard unsaved category changes?",
+   "notFound": "This category was not found. It may have been deleted."
   },
   "orderStatus": {
    "PENDING": "Pending",
@@ -3788,8 +3795,7 @@
   "previewStep4": "Submit the form",
   "step1Prefix": "Send",
   "step1Suffix": "to the number above."
- }
-,
+ },
  "statsTitle": "Steadfast parcel stats",
  "statsHint": "Last 30 days as reported by Steadfast. Cached for 10 minutes.",
  "statsUnavailable": "Stats not available yet.",

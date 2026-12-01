@@ -24,6 +24,7 @@ const MINUTES = Number(arg("minutes", process.env.SOAK_MINUTES ?? 5));
 const TABS = Number(arg("tabs", "2"));
 const INTERVAL_SECONDS = Number(arg("interval", "20"));
 const NAVIGATE_EVERY = Number(arg("navigateEvery", "3"));
+const PATH = arg("path", "/account/sessions");
 const HEADLESS = process.env.SOAK_HEADLESS === "1";
 
 if (!EMAIL || !PASSWORD) {
@@ -159,11 +160,11 @@ try {
       if (index === 0 && cycle % NAVIGATE_EVERY === 0) {
         summary.navigations += 1;
         try {
-          const response = await page.goto(`${BASE}/account/sessions`, {
+          const response = await page.goto(`${BASE}${PATH}`, {
             waitUntil: "domcontentloaded",
             timeout: 60_000,
           });
-          log("navigate", { tab: index, status: response?.status(), path: "/account/sessions" });
+          log("navigate", { tab: index, status: response?.status(), path: PATH });
         } catch (error) {
           summary.errors.push(`navigate: ${error.message}`);
           log("navigate-error", { tab: index, text: error.message.slice(0, 200) });

@@ -219,3 +219,31 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **PDP:** removed `DeliveryEstimator` and the district/charge request entirely; Delivery & Returns keeps dispatch/returns copy only. The outer section nav is URL-driven for Reviews/Q&A (`?tab=qa`), syncs with the inner engagement tabs, has a real Q&A target, and only one outer/active state is shown. Q&A no longer prints a false `(0)`.
 - **Delivery conditions:** seller page `/seller/delivery-zones` now presents exactly **Inside Dhaka** and **Outside Dhaka** cards (charge, free threshold, ETA, COD/Advance/both, active). The API creates/updates condition rows; legacy district zones stay server-side for historical data only. Checkout derives the condition from the address district (`District.insideDhaka`) and disables methods not allowed by every shop; backend enforces the same.
 - **Wallets:** admin payments settings now expose Rocket and Upay alongside bKash/Nagad; checkout/advance labels are provider-aware. This is manual sender-number/TrxID verification (no gateway SDK), so Rocket/Upay only appear when an admin enables them with a receiving number.
+
+### 2026-12-01 Session prompt rules and expiry root cause (Part 1)
+
+- **Audience rules now supersede the earlier role-aware prompt text.** Admin and seller get the
+  session-expired dialog anywhere inside `/admin` or `/seller`. A customer never gets that dialog
+  while browsing or using account pages: public pages quietly become logged out, and protected
+  customer pages redirect to `/login?returnTo=<path>&reason=session-expired` with the inline notice.
+  The only customer dialog is at `/checkout` and `/checkout/payment/*`, where login returns to the
+  same checkout/payment page. A guest is quiet except at checkout or a protected route.
+- **Root cause of the roughly-30-minute popup:** the realtime server intentionally closes a socket
+  after `REALTIME_MAX_AGE_SECONDS` (default 900) with `session:revoked { reason: "reauth" }`; the
+  per-user connection cap uses the same event with `connection_limit`. The client treated every
+  `session:revoked` as a dead refresh session and broadcast `session:expired`. A 45-minute real
+  Chrome soak with two tabs and default lifetimes plus an accelerated short-TTL soak now complete
+  with zero dialogs, zero login redirects and zero auth-refresh failures. A real revocation still
+  opens the prompt.
+- **Refresh is fail-soft.** Only `INVALID_REFRESH_TOKEN`, `SESSION_EXPIRED`,
+  `REFRESH_TOKEN_REUSED` and `ACCOUNT_SUSPENDED` end a session. Network errors, timeouts, 429, 5xx
+  and a 401/403 without one of those codes keep cookies and state, retry with backoff, and never
+  open the dialog. The shared classifier is `lib/auth/refresh-outcome.ts`.
+- **Dialog containers and history:** admin categories, seller products and seller payout accounts
+  open from URL state (`?category=`, `?product=`, `?payout=new`). Opening pushes one entry; Back
+  closes; Forward/reload reopens; Cancel/save uses `replace` for the clean list. Old
+  `/seller/products/new` and `/seller/products/:id` links redirect into the same dialog. Product
+  and category dialogs are full-screen on phones with a sticky Save/Cancel footer.
+- **Back navigation:** list filter/tab updates use `replace` (admin/seller lists, catalog filters,
+  `AnimatedTabs`); detail navigation remains `push`. The navigation Playwright suite covers
+  category/product dialogs, list filters and customer order tabs.

@@ -74,7 +74,7 @@ export function CommissionRulesClient({
     if (nextScope !== "ALL") params.set("scope", nextScope);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/commission-rules?${qs}` : "/admin/commission-rules");
+    router.replace(qs ? `/admin/commission-rules?${qs}` : "/admin/commission-rules");
   };
 
   const invalidate = () =>

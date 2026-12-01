@@ -68,7 +68,7 @@ export function RefundsList({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/refunds?${qs}` : "/admin/refunds");
+    router.replace(qs ? `/admin/refunds?${qs}` : "/admin/refunds");
   };
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.refunds() });

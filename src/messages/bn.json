@@ -1424,7 +1424,8 @@
     "accountName": "অ্যাকাউন্টধারীর নাম লিখুন",
     "accountNumber": "অ্যাকাউন্ট নম্বর লিখুন",
     "accountNumberBd": "সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন (01XXXXXXXXX)।"
-   }
+   },
+   "dialogHint": "এই তালিকা না ছেড়ে পেইআউট গন্তব্য যোগ করুন।"
   },
   "validation": {
    "businessName": "কমপক্ষে 2 অক্ষর লিখুন",
@@ -1556,7 +1557,9 @@
    "weightKgHint": "টব ও প্যাকেজিংসহ প্যাক করা ওজন, কেজিতে।",
    "extraChargeAfterQty": "কত পরিমাণের পরে অতিরিক্ত",
    "extraChargePerUnit": "প্রতি অতিরিক্ত ইউনিটে অতিরিক্ত (টাকা)",
-   "extraExample": "উদাহরণ: কার্টে {qty} হলে → {extraQty} × {unit} = {total} টাকা অতিরিক্ত"
+   "extraExample": "উদাহরণ: কার্টে {qty} হলে → {extraQty} × {unit} = {total} টাকা অতিরিক্ত",
+   "dialogHint": "পণ্যের তালিকা না ছেড়ে সম্পূর্ণ এডিটর খুলুন।",
+   "notFound": "এই পণ্য পাওয়া যায়নি। এটি মুছে ফেলা হতে পারে।"
   },
   "orders": {
    "title": "অর্ডার",
@@ -2250,7 +2253,11 @@
    "replaceImage": "ছবি বদলান",
    "removeImage": "ছবি সরান",
    "uploading": "আপলোড হচ্ছে…",
-   "imageRequired": "একটি ছবি যোগ করুন"
+   "imageRequired": "একটি ছবি যোগ করুন",
+   "count": "ক্যাটাগরি: {count}",
+   "dialogHint": "তালিকা না সরিয়ে ক্যাটাগরি যোগ বা সম্পাদনা করুন।",
+   "unsavedConfirm": "সংরক্ষণ না করা পরিবর্তন বাতিল করবেন?",
+   "notFound": "এই ক্যাটাগরি পাওয়া যায়নি। এটি মুছে ফেলা হতে পারে।"
   },
   "orderStatus": {
    "PENDING": "অপেক্ষমাণ",

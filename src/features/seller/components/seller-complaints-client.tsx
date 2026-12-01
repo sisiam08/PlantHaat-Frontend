@@ -58,7 +58,7 @@ export function SellerComplaintsClient({
     if (status !== "ALL") params.set("status", status);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/seller/complaints?${qs}` : "/seller/complaints");
+    router.replace(qs ? `/seller/complaints?${qs}` : "/seller/complaints");
   };
 
   const items = complaints.data?.data ?? [];

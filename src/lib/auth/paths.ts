@@ -20,3 +20,22 @@ export function isProtectedPath(path: string): boolean {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
+
+export function isPanelPath(path: string): boolean {
+  const pathname = path.split(/[?#]/, 1)[0] || "/";
+  return pathname === "/admin" || pathname.startsWith("/admin/") ||
+    pathname === "/seller" || pathname.startsWith("/seller/");
+}
+
+export function isCheckoutPath(path: string): boolean {
+  const pathname = path.split(/[?#]/, 1)[0] || "/";
+  return pathname === "/checkout" || pathname.startsWith("/checkout/");
+}
+
+export function shouldPromptSessionEnd(path: string, role?: string | null): boolean {
+  if (role === "ADMIN" || role === "SELLER") {
+    return isPanelPath(path);
+  }
+  return isCheckoutPath(path);
+}
+

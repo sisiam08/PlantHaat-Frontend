@@ -59,7 +59,7 @@ export function SellersList({
     if (nextStatus && nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/sellers?${qs}` : "/admin/sellers");
+    router.replace(qs ? `/admin/sellers?${qs}` : "/admin/sellers");
   };
 
   const items = query.data?.data ?? [];

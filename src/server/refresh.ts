@@ -1,6 +1,7 @@
 import "server-only";
 
 import { serverEnv } from "@/env/server";
+import { isDefinitiveRefreshFailure } from "@/lib/auth/refresh-outcome";
 
 export type RefreshFailureKind = "auth" | "transient";
 
@@ -79,15 +80,21 @@ function readMaxAge(setCookieHeaders: string[], name: string): number | undefine
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function doRefreshWithRetry(refreshToken: string): Promise<RefreshedTokens> {
-  try {
-    return await doRefresh(refreshToken);
-  } catch (error) {
-    if (error instanceof RefreshError && error.kind === "transient") {
-      await delay(250);
-      return doRefresh(refreshToken);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await doRefresh(refreshToken);
+    } catch (error) {
+      if (
+        !(error instanceof RefreshError) ||
+        error.kind !== "transient" ||
+        attempt === 2
+      ) {
+        throw error;
+      }
+      await delay(300 * 2 ** attempt);
     }
-    throw error;
   }
+  throw new RefreshError("transient", "Refresh failed");
 }
 
 async function doRefresh(refreshToken: string): Promise<RefreshedTokens> {
@@ -112,8 +119,16 @@ async function doRefresh(refreshToken: string): Promise<RefreshedTokens> {
   }
 
   if (!response.ok) {
-    const kind: RefreshFailureKind =
-      response.status === 401 || response.status === 403 ? "auth" : "transient";
+    let code: string | undefined;
+    try {
+      const body = (await response.json()) as { error?: { code?: string } };
+      code = body.error?.code;
+    } catch {
+      code = undefined;
+    }
+    const kind: RefreshFailureKind = isDefinitiveRefreshFailure(response.status, code)
+      ? "auth"
+      : "transient";
     throw new RefreshError(kind, `Refresh failed with status ${response.status}`);
   }
 

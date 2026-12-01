@@ -24,8 +24,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { subscribeAuth } from "@/lib/auth/broadcast";
-import { isProtectedPath } from "@/lib/auth/paths";
-import { hasExpiredMarker } from "@/lib/auth/session-state";
+import {
+  isCheckoutPath,
+  isProtectedPath,
+  shouldPromptSessionEnd,
+} from "@/lib/auth/paths";
+import { hasExpiredMarker, readAuthState } from "@/lib/auth/session-state";
 
 export type AuthPromptMode = "expired" | "required";
 
@@ -48,6 +52,13 @@ interface SessionExpiredContextValue {
 }
 
 const SessionExpiredContext = createContext<SessionExpiredContextValue | null>(null);
+
+function loginRedirect(path: string, reason: "session-expired" | "auth-required"): void {
+  if (typeof window === "undefined") return;
+  window.location.replace(
+    `/login?returnTo=${encodeURIComponent(path)}&reason=${reason}`,
+  );
+}
 
 function currentPath(): string {
   if (typeof window === "undefined") return "/";
@@ -116,9 +127,23 @@ export function SessionExpiredProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return subscribeAuth((message) => {
       if (message.type === "session:expired") {
+        const path = currentPath();
+        const role = message.role ?? readAuthState().role;
+        if (!shouldPromptSessionEnd(path, role)) {
+          if (
+            role !== "ADMIN" &&
+            role !== "SELLER" &&
+            isProtectedPath(path) &&
+            !isCheckoutPath(path)
+          ) {
+            loginRedirect(path, "session-expired");
+          }
+          return;
+        }
         show({
           mode: message.reason === "required" ? "required" : "expired",
           source: "action",
+          returnTo: path,
         });
       } else if (
         message.type === "refresh" ||

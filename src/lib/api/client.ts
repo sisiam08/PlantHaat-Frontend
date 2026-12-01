@@ -1,8 +1,12 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 
-import { refreshOnce, markAuthSuccess, noteSessionEnd } from "@/lib/auth/refresh";
+import {
+  markAuthSuccess,
+  noteSessionEnd,
+  refreshOnceDetailed,
+} from "@/lib/auth/refresh";
 import { broadcastAuth } from "@/lib/auth/broadcast";
-import { isProtectedPath } from "@/lib/auth/paths";
+import { shouldPromptSessionEnd } from "@/lib/auth/paths";
 import { readAuthState } from "@/lib/auth/session-state";
 import {
   ApiError,
@@ -30,6 +34,12 @@ const AUTH_URL_PREFIX = "/auth/";
 
 function isAuthUrl(url: string | undefined): boolean {
   return typeof url === "string" && url.startsWith(AUTH_URL_PREFIX);
+}
+
+function handleSessionEnd(payload: ReturnType<typeof noteSessionEnd>): void {
+  // The provider owns the audience rules: panel/show dialog, customer
+  // checkout/show dialog, customer elsewhere/quiet logout or login redirect.
+  broadcastAuth("session:expired", payload);
 }
 
 export function toApiError(error: unknown): ApiError {
@@ -89,31 +99,26 @@ api.interceptors.response.use(
     // tried). Record the end so a later checkout/protected action can prompt.
     if (authExpired && isMeProbe && config && !config._retried) {
       config._retried = true;
-      const role = readAuthState().role;
-      const notify =
-        (typeof window !== "undefined" && isProtectedPath(window.location.pathname)) ||
-        role === "ADMIN" ||
-        role === "SELLER";
-      const payload = noteSessionEnd();
-      if (notify) broadcastAuth("session:expired", payload);
+      handleSessionEnd(noteSessionEnd());
       return Promise.reject(apiError);
     }
 
     if (shouldRefresh && config) {
       config._retried = true;
-      // Public pages stay quiet for background GETs. A user action (mutation),
-      // a protected page, or an admin/seller background request is allowed to
-      // surface the prompt if refresh dies. Realtime tickets are background.
+      // Only admin/seller panels and checkout/payment may surface a prompt.
+      // A customer elsewhere is redirected quietly to the login notice.
       const role = readAuthState().role;
-      const background = config.url?.startsWith("/realtime/") ?? false;
-      const notify =
-        (method !== "GET" && !background) ||
-        (typeof window !== "undefined" && isProtectedPath(window.location.pathname)) ||
-        role === "ADMIN" ||
-        role === "SELLER";
-      const refreshed = await refreshOnce({ notify });
-      if (refreshed) {
+      const path =
+        typeof window === "undefined"
+          ? "/"
+          : `${window.location.pathname}${window.location.search}`;
+      const notify = shouldPromptSessionEnd(path, role);
+      const outcome = await refreshOnceDetailed({ notify });
+      if (outcome === "refreshed") {
         return api.request(config);
+      }
+      if (outcome === "no-session" && !notify) {
+        handleSessionEnd(noteSessionEnd());
       }
     }
 

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 
+import { isCheckoutPath, isPanelPath } from "@/lib/auth/paths";
 import { sanitizeReturnTo } from "@/lib/navigation";
 import {
   ACCESS_COOKIE,
@@ -115,6 +116,16 @@ function sessionExpiredResponse(request: NextRequest): NextResponse {
   return response;
 }
 
+function keepsDialog(pathname: string): boolean {
+  return isPanelPath(pathname) || isCheckoutPath(pathname);
+}
+
+function sessionEndResponse(request: NextRequest): NextResponse {
+  return keepsDialog(request.nextUrl.pathname)
+    ? sessionExpiredResponse(request)
+    : loginRedirect(request, "session-expired");
+}
+
 function isAuthEntry(pathname: string): boolean {
   return (
     pathname === "/login" ||
@@ -205,7 +216,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         clearSessionCookies(response);
         return response;
       } else {
-        return sessionExpiredResponse(request);
+        return sessionEndResponse(request);
       }
     }
   }
@@ -234,11 +245,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!accessToken && !refreshToken) {
-    // A browser that had a session before gets "expired"; a first-time guest
-    // gets the ordinary login-required redirect. Public pages never reach this
-    // matcher.
-    if (request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1") {
+    // A first-time guest is always a quiet login-required redirect. Only a
+    // panel/checkout browser with the expired marker keeps the dialog; customer
+    // protected pages go to the inline login notice instead.
+    if (
+      request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1" &&
+      keepsDialog(pathname)
+    ) {
       return sessionExpiredResponse(request);
+    }
+    if (request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1") {
+      return loginRedirect(request, "session-expired");
     }
     return loginRedirect(request, "auth-required");
   }
@@ -248,7 +265,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return pending;
   }
   if (!accessToken && !rotated) {
-    return sessionExpiredResponse(request);
+    return sessionEndResponse(request);
   }
 
   const role = accessToken ? decodeAccessToken(accessToken)?.role : undefined;

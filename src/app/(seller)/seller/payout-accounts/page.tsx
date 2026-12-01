@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
 import { PageContainer } from "@/components/layout/page-container";
@@ -17,7 +18,9 @@ export default async function SellerPayoutAccountsPage() {
     <main className="flex-1">
       <PageContainer width="form">
         <PageHeader title={t("title")} />
-        <PayoutAccountsClient />
+        <Suspense fallback={null}>
+          <PayoutAccountsClient />
+        </Suspense>
       </PageContainer>
     </main>
   );

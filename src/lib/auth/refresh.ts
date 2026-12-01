@@ -6,6 +6,7 @@ import { broadcastAuth } from "./broadcast";
 import type { SessionEndReason } from "./broadcast-types";
 import { readSessionHint } from "./session-hint";
 import { readAuthState, rememberExpired } from "./session-state";
+import { isDefinitiveRefreshFailure } from "./refresh-outcome";
 import type { Role } from "@/lib/api/types";
 
 export type RefreshOutcome = "refreshed" | "no-session" | "transient";
@@ -174,31 +175,42 @@ async function run(): Promise<RefreshOutcome> {
       // Another tab just refreshed the shared cookie jar.
       return "refreshed";
     }
-    try {
-      const response = await axios.post("/api/v1/auth/refresh", null, {
-        timeout: 15_000,
-        withCredentials: true,
-      });
-      noSessionUntil = 0;
-      markRefreshed();
-      const expiresAt = (response.data as { data?: { accessTokenExpiresAt?: number } })?.data
-        ?.accessTokenExpiresAt;
-      broadcastAuth(
-        "refresh",
-        typeof expiresAt === "number" ? { expiresAt } : {},
-      );
-      return "refreshed";
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const status = error.response?.status;
-        if (status === 401 || status === 403) {
-          noSessionUntil = Date.now() + NO_SESSION_MS;
-          noteSessionEnd();
-          return "no-session";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await axios.post("/api/v1/auth/refresh", null, {
+          timeout: 15_000,
+          withCredentials: true,
+        });
+        noSessionUntil = 0;
+        markRefreshed();
+        const expiresAt = (response.data as { data?: { accessTokenExpiresAt?: number } })?.data
+          ?.accessTokenExpiresAt;
+        broadcastAuth(
+          "refresh",
+          typeof expiresAt === "number" ? { expiresAt } : {},
+        );
+        return "refreshed";
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          const status = error.response?.status;
+          const body = error.response?.data as
+            | { error?: { code?: string } }
+            | undefined;
+          const code = body?.error?.code;
+          if (isDefinitiveRefreshFailure(status, code)) {
+            noSessionUntil = Date.now() + NO_SESSION_MS;
+            noteSessionEnd();
+            return "no-session";
+          }
+        }
+        if (attempt < 2) {
+          await delay(300 * 2 ** attempt);
+          continue;
         }
       }
-      // Network/timeout/5xx: keep the session, retry on the next action.
-      return "transient";
     }
+    // Network/timeout/429/5xx or a 401 without a definitive code: keep the
+    // session and retry on the next action. Never clear cookies here.
+    return "transient";
   });
 }

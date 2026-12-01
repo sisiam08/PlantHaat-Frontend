@@ -107,7 +107,7 @@ export function SellerOrdersList({
     if (status !== "ALL") params.set("status", status);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/seller/orders?${qs}` : "/seller/orders");
+    router.replace(qs ? `/seller/orders?${qs}` : "/seller/orders");
   };
 
   const items = orders.data?.data ?? [];

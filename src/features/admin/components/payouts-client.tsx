@@ -70,7 +70,7 @@ export function PayoutsClient({
     if (nextStatus !== "ALL") params.set("status", nextStatus);
     if (nextPage > 1) params.set("page", String(nextPage));
     const qs = params.toString();
-    router.push(qs ? `/admin/payouts?${qs}` : "/admin/payouts");
+    router.replace(qs ? `/admin/payouts?${qs}` : "/admin/payouts");
   };
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.payouts() });
