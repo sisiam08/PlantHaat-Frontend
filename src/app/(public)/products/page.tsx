@@ -50,9 +50,11 @@ async function ProductsSection({ searchParams }: { searchParams: Promise<SearchP
   const options: CategoryFilterOption[] = categories.map((category) => ({
     value: category.slug,
     label: locale === "bn" && category.nameBn ? category.nameBn : category.name,
+    kind: category.productKind,
     children: category.children.map((child) => ({
       value: child.slug,
       label: locale === "bn" && child.nameBn ? child.nameBn : child.name,
+      kind: child.productKind,
     })),
   }));
 

@@ -52,7 +52,8 @@ const PRICE_DEBOUNCE_MS = 350;
 export interface CategoryFilterOption {
   value: string;
   label: string;
-  children: { value: string; label: string }[];
+  kind: string;
+  children: { value: string; label: string; kind: string }[];
 }
 
 function dedupe(pages: CatalogPage[] | undefined): ProductCardData[] {
@@ -348,6 +349,17 @@ function FiltersFields({
   const lightValues = options?.light ?? [];
   const difficultyValues = options?.difficulty ?? [];
   const selectedCategory = query.category ?? "";
+  // Plant filters only make sense while browsing plants (or all categories).
+  const selectedKind = (() => {
+    if (!selectedCategory) return null;
+    for (const category of categories) {
+      if (category.value === selectedCategory) return category.kind;
+      const child = category.children.find((entry) => entry.value === selectedCategory);
+      if (child) return child.kind;
+    }
+    return null;
+  })();
+  const showPlantFilters = selectedKind === null || selectedKind === "PLANT";
 
   const renderCategory = (value: string, label: string, child: boolean) => {
     const active = value === selectedCategory;
@@ -402,7 +414,7 @@ function FiltersFields({
         update={update}
       />
 
-      {lightValues.length > 0 ? (
+      {showPlantFilters && lightValues.length > 0 ? (
         <div className="grid gap-2">
           <span className="text-sm font-medium">{t("light")}</span>
           <div className="flex flex-wrap gap-2">
@@ -419,7 +431,7 @@ function FiltersFields({
         </div>
       ) : null}
 
-      {difficultyValues.length > 0 ? (
+      {showPlantFilters && difficultyValues.length > 0 ? (
         <div className="grid gap-2">
           <span className="text-sm font-medium">{t("difficulty")}</span>
           <div className="flex flex-wrap gap-2">
@@ -437,12 +449,14 @@ function FiltersFields({
       ) : null}
 
       <div className="grid gap-3">
-        <ToggleRow
-          id="filter-pet-safe"
-          label={t("petSafe")}
-          checked={query.isPetSafe === true}
-          onCheckedChange={(checked) => setParam("isPetSafe", checked ? "true" : undefined)}
-        />
+        {showPlantFilters ? (
+          <ToggleRow
+            id="filter-pet-safe"
+            label={t("petSafe")}
+            checked={query.isPetSafe === true}
+            onCheckedChange={(checked) => setParam("isPetSafe", checked ? "true" : undefined)}
+          />
+        ) : null}
         <ToggleRow
           id="filter-in-stock"
           label={t("inStock")}

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -25,30 +25,48 @@ import { apiGet } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { CategoryNode } from "@/lib/api/types";
 import { sellerApi } from "../api";
+import { humanizeKey, kindDefinition, useProductKinds } from "../product-kinds";
 import { productStatusVariant } from "../status";
 import type {
-  CareDifficulty,
   CreateProductInput,
-  LightRequirement,
+  ProductKind,
+  ProductKindField,
   SellerProductView,
   SellerVariantView,
   UpdateVariantInput,
-  WateringFrequency,
 } from "../types";
 
-const LIGHT = ["FULL_SUN", "PARTIAL_SHADE", "SHADE", "BRIGHT_INDIRECT", "LOW_LIGHT"] as const;
-const WATERING = ["DAILY", "EVERY_2_3_DAYS", "WEEKLY", "FORTNIGHTLY", "MINIMAL"] as const;
-const DIFFICULTY = ["EASY", "MODERATE", "HARD"] as const;
+type AttrState = Record<string, unknown>;
 
-function flattenCategories(nodes: CategoryNode[]): { id: string; label: string }[] {
-  const options: { id: string; label: string }[] = [];
+function flattenCategories(nodes: CategoryNode[]): { id: string; label: string; kind: ProductKind }[] {
+  const options: { id: string; label: string; kind: ProductKind }[] = [];
   for (const node of nodes) {
-    options.push({ id: node.id, label: node.name });
+    options.push({ id: node.id, label: node.name, kind: node.productKind });
     for (const child of node.children) {
-      options.push({ id: child.id, label: `— ${child.name}` });
+      options.push({ id: child.id, label: `— ${child.name}`, kind: child.productKind });
     }
   }
   return options;
+}
+
+function unitDefault(unit?: string): string {
+  if (unit === "length") return "cm";
+  if (unit === "weight" || unit === "volume") return "kg";
+  if (unit === "pack") return "SEEDS";
+  return "";
+}
+
+function unitOptions(unit?: string): string[] {
+  if (unit === "length") return ["cm", "inch"];
+  if (unit === "weight") return ["kg", "g", "L", "ml"];
+  if (unit === "volume") return ["L", "ml"];
+  if (unit === "pack") return ["SEEDS", "GRAMS"];
+  return [];
+}
+
+function isVisible(field: ProductKindField, context: AttrState): boolean {
+  if (!field.when) return true;
+  return context[field.when.field] === field.when.equals;
 }
 
 /* ───────────────────────── create ───────────────────────── */
@@ -162,39 +180,31 @@ function ProductBasicsForm({
   onCancel?: () => void;
 }) {
   const t = useTranslations("seller.products");
+  const tKinds = useTranslations("productKinds");
   const categories = useQuery({
     queryKey: queryKeys.catalog.categories,
     queryFn: () => apiGet<CategoryNode[]>("/categories").then((result) => result.data),
     staleTime: 60 * 60 * 1000,
   });
+  const registry = useProductKinds();
 
   const schema = z.object({
     categoryId: z.string().min(1, t("validation.category")),
     name: z.string().min(2, t("validation.name")).max(200),
     nameBn: z.string().max(200),
-    scientificName: z.string().max(200),
     description: z.string().min(1, t("validation.description")).max(5000),
-    careInstructions: z.string().max(5000),
-    lightRequirement: z.string(),
-    wateringFrequency: z.string(),
-    careDifficulty: z.string(),
-    isIndoor: z.boolean(),
-    isPetSafe: z.boolean(),
-    matureHeightCm: z.string(),
     weightKg: z.string().refine(
       (value) => value.trim() === "" || (Number(value) > 0 && Number(value) <= 600),
       "weightKg",
     ),
     extraChargeAfterQty: z.string().refine(
       (value) =>
-        value.trim() === "" ||
-        (Number.isInteger(Number(value)) && Number(value) >= 1),
+        value.trim() === "" || (Number.isInteger(Number(value)) && Number(value) >= 1),
       "extraChargeAfterQty",
     ),
     extraChargePerUnit: z.string().refine(
       (value) =>
-        value.trim() === "" ||
-        (Number.isInteger(Number(value)) && Number(value) >= 0),
+        value.trim() === "" || (Number.isInteger(Number(value)) && Number(value) >= 0),
       "extraChargePerUnit",
     ),
     tags: z.string(),
@@ -207,15 +217,7 @@ function ProductBasicsForm({
       categoryId: product?.category?.id ?? "",
       name: product?.name ?? "",
       nameBn: product?.nameBn ?? "",
-      scientificName: product?.scientificName ?? "",
       description: product?.description ?? "",
-      careInstructions: product?.careInstructions ?? "",
-      lightRequirement: product?.lightRequirement ?? "",
-      wateringFrequency: product?.wateringFrequency ?? "",
-      careDifficulty: product?.careDifficulty ?? "",
-      isIndoor: product?.isIndoor ?? false,
-      isPetSafe: product?.isPetSafe ?? false,
-      matureHeightCm: product?.matureHeightCm != null ? String(product.matureHeightCm) : "",
       weightKg: product?.weightKg != null ? String(product.weightKg) : "",
       extraChargeAfterQty:
         product?.extraChargeAfterQty != null ? String(product.extraChargeAfterQty) : "",
@@ -225,8 +227,7 @@ function ProductBasicsForm({
     },
   });
 
-  const isIndoor = useWatch({ control: form.control, name: "isIndoor" });
-  const isPetSafe = useWatch({ control: form.control, name: "isPetSafe" });
+  const categoryId = useWatch({ control: form.control, name: "categoryId" });
   const extraAfter = Number(
     useWatch({ control: form.control, name: "extraChargeAfterQty" }) || 0,
   );
@@ -234,21 +235,29 @@ function ProductBasicsForm({
     useWatch({ control: form.control, name: "extraChargePerUnit" }) || 0,
   );
 
+  const options = flattenCategories(categories.data ?? []);
+  const selectedKind =
+    options.find((option) => option.id === categoryId)?.kind ?? product?.kind ?? "GENERIC";
+  const definition = kindDefinition(registry.data?.kinds, selectedKind);
+  const productFields = definition?.fields.filter((field) => field.scope === "product") ?? [];
+
+  const [attributes, setAttributes] = useState<AttrState>(() => ({
+    ...(product?.attributes ?? {}),
+  }));
+  const lastKind = useRef<ProductKind | undefined>(product?.kind);
+  useEffect(() => {
+    if (lastKind.current === selectedKind) return;
+    lastKind.current = selectedKind;
+    // Fields of the previous kind no longer apply; the server also clears them.
+    setAttributes({});
+  }, [selectedKind]);
+
   const submit = form.handleSubmit((values) => {
-    const height = Number(values.matureHeightCm);
     const input: CreateProductInput = {
       categoryId: values.categoryId,
       name: values.name.trim(),
       description: values.description.trim(),
       nameBn: values.nameBn.trim() || undefined,
-      scientificName: values.scientificName.trim() || undefined,
-      careInstructions: values.careInstructions.trim() || undefined,
-      lightRequirement: (values.lightRequirement || undefined) as LightRequirement | undefined,
-      wateringFrequency: (values.wateringFrequency || undefined) as WateringFrequency | undefined,
-      careDifficulty: (values.careDifficulty || undefined) as CareDifficulty | undefined,
-      isIndoor: values.isIndoor,
-      isPetSafe: values.isPetSafe,
-      matureHeightCm: values.matureHeightCm.trim() && Number.isFinite(height) ? height : undefined,
       weightKg:
         values.weightKg.trim() && Number.isFinite(Number(values.weightKg))
           ? Number(values.weightKg)
@@ -263,16 +272,20 @@ function ProductBasicsForm({
         .split(",")
         .map((tag) => tag.trim())
         .filter(Boolean),
+      attributes,
     };
     onSubmit(input);
   });
 
-  const options = flattenCategories(categories.data ?? []);
-
   return (
     <Card className="rounded-2xl">
       <CardHeader>
-        <CardTitle>{t("basics")}</CardTitle>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          {t("basics")}
+          {definition ? (
+            <Badge variant="secondary">{tKinds(`kindLabel.${definition.kind}`)}</Badge>
+          ) : null}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="grid gap-4" noValidate>
@@ -290,6 +303,7 @@ function ProductBasicsForm({
                 </option>
               ))}
             </select>
+            <p className="text-xs text-muted-foreground">{t("categoryKindHint")}</p>
             {form.formState.errors.categoryId ? (
               <p className="text-sm text-destructive">{form.formState.errors.categoryId.message}</p>
             ) : null}
@@ -304,15 +318,6 @@ function ProductBasicsForm({
             <FormField label={t("nameBn")} {...form.register("nameBn")} />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t("scientificName")} {...form.register("scientificName")} />
-            <FormField
-              label={t("matureHeightCm")}
-              inputMode="numeric"
-              {...form.register("matureHeightCm")}
-            />
-          </div>
-
           <div className="grid gap-1.5">
             <Label htmlFor="description">{t("description")}</Label>
             <Textarea id="description" rows={4} {...form.register("description")} />
@@ -323,77 +328,21 @@ function ProductBasicsForm({
             ) : null}
           </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="careInstructions">{t("careInstructions")}</Label>
-            <Textarea id="careInstructions" rows={3} {...form.register("careInstructions")} />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="grid gap-1.5">
-              <Label htmlFor="lightRequirement">{t("light")}</Label>
-              <select
-                id="lightRequirement"
-                className="h-10 rounded-full border border-input bg-background px-4 text-sm"
-                {...form.register("lightRequirement")}
-              >
-                <option value="">{t("unspecified")}</option>
-                {LIGHT.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`lightOptions.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="wateringFrequency">{t("watering")}</Label>
-              <select
-                id="wateringFrequency"
-                className="h-10 rounded-full border border-input bg-background px-4 text-sm"
-                {...form.register("wateringFrequency")}
-              >
-                <option value="">{t("unspecified")}</option>
-                {WATERING.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`wateringOptions.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="careDifficulty">{t("difficulty")}</Label>
-              <select
-                id="careDifficulty"
-                className="h-10 rounded-full border border-input bg-background px-4 text-sm"
-                {...form.register("careDifficulty")}
-              >
-                <option value="">{t("unspecified")}</option>
-                {DIFFICULTY.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`difficultyOptions.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex items-center gap-3">
-              <Switch
-                id="isIndoor"
-                checked={isIndoor}
-                onCheckedChange={(checked) => form.setValue("isIndoor", checked)}
+          {definition ? (
+            <div className="grid gap-4 rounded-xl border border-border/60 p-3">
+              <h3 className="text-sm font-semibold">{t("kindDetails")}</h3>
+              {registry.isLoading ? <Skeleton className="h-20 w-full" /> : null}
+              <KindFields
+                fields={productFields}
+                kind={selectedKind}
+                attributes={attributes}
+                context={attributes}
+                onChange={(key, value) =>
+                  setAttributes((current) => ({ ...current, [key]: value }))
+                }
               />
-              <Label htmlFor="isIndoor">{t("indoor")}</Label>
             </div>
-            <div className="flex items-center gap-3">
-              <Switch
-                id="isPetSafe"
-                checked={isPetSafe}
-                onCheckedChange={(checked) => form.setValue("isPetSafe", checked)}
-              />
-              <Label htmlFor="isPetSafe">{t("petSafe")}</Label>
-            </div>
-          </div>
+          ) : null}
 
           <FormField label={t("tags")} placeholder={t("tagsHint")} {...form.register("tags")} />
 
@@ -452,6 +401,234 @@ function ProductBasicsForm({
       </CardContent>
     </Card>
   );
+}
+
+/* ───────────────────────── kind fields ───────────────────────── */
+
+function KindFields({
+  fields,
+  kind,
+  attributes,
+  context,
+  onChange,
+}: {
+  fields: ProductKindField[];
+  kind: ProductKind;
+  attributes: AttrState;
+  context: AttrState;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  const t = useTranslations("productKinds");
+  const labelOf = (field: ProductKindField) => {
+    const key = `${kind}.${field.key}`;
+    return t.has(key) ? t(key) : humanizeKey(field.key);
+  };
+  const optionOf = (field: ProductKindField, option: string) => {
+    const key = `${kind}.options.${option}`;
+    return t.has(key) ? t(key) : humanizeKey(option);
+  };
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {fields
+        .filter((field) => isVisible(field, context))
+        .map((field) => (
+          <AttributeField
+            key={field.key}
+            field={field}
+            label={labelOf(field)}
+            optionOf={(option) => optionOf(field, option)}
+            value={attributes[field.key]}
+            unit={String(attributes[`${field.key}Unit`] ?? unitDefault(field.unit))}
+            onValue={(value) => onChange(field.key, value)}
+            onUnit={(value) => onChange(`${field.key}Unit`, value)}
+          />
+        ))}
+    </div>
+  );
+}
+
+function AttributeField({
+  field,
+  label,
+  optionOf,
+  value,
+  unit,
+  onValue,
+  onUnit,
+}: {
+  field: ProductKindField;
+  label: string;
+  optionOf: (option: string) => string;
+  value: unknown;
+  unit: string;
+  onValue: (value: unknown) => void;
+  onUnit: (unit: string) => void;
+}) {
+  if (field.type === "boolean") {
+    return (
+      <div className="flex items-center gap-3 self-end">
+        <Switch
+          id={`attr-${field.key}`}
+          checked={value === true}
+          onCheckedChange={onValue}
+        />
+        <Label htmlFor={`attr-${field.key}`}>{label}</Label>
+      </div>
+    );
+  }
+
+  if (field.type === "multiselect") {
+    const selected = Array.isArray(value) ? (value as string[]) : [];
+    return (
+      <div className="grid gap-1.5 sm:col-span-2">
+        <Label>{label}</Label>
+        <div className="flex flex-wrap gap-2">
+          {(field.options ?? []).map((option) => {
+            const active = selected.includes(option);
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onValue(
+                    active ? selected.filter((entry) => entry !== option) : [...selected, option],
+                  )
+                }
+                className={`min-h-10 rounded-full border px-3 text-sm ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-background"
+                }`}
+              >
+                {optionOf(option)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (field.type === "select") {
+    return (
+      <div className="grid gap-1.5">
+        <Label htmlFor={`attr-${field.key}`}>
+          {label}
+          {field.required ? <span className="text-destructive"> *</span> : null}
+        </Label>
+        <select
+          id={`attr-${field.key}`}
+          className="h-10 rounded-full border border-input bg-background px-4 text-sm"
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onValue(event.target.value)}
+        >
+          <option value="">—</option>
+          {(field.options ?? []).map((option) => (
+            <option key={option} value={option}>
+              {optionOf(option)}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
+  if (field.type === "textarea") {
+    return (
+      <div className="grid gap-1.5 sm:col-span-2">
+        <Label htmlFor={`attr-${field.key}`}>
+          {label}
+          {field.required ? <span className="text-destructive"> *</span> : null}
+        </Label>
+        <Textarea
+          id={`attr-${field.key}`}
+          rows={3}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onValue(event.target.value)}
+        />
+        {field.helpKey ? <HelpText helpKey={field.helpKey} /> : null}
+      </div>
+    );
+  }
+
+  if (field.type === "number") {
+    return (
+      <div className="grid gap-1.5">
+        <Label htmlFor={`attr-${field.key}`}>
+          {label}
+          {field.required ? <span className="text-destructive"> *</span> : null}
+        </Label>
+        <div className="flex gap-2">
+          <Input
+            id={`attr-${field.key}`}
+            inputMode="decimal"
+            value={value === undefined || value === null ? "" : String(value)}
+            onChange={(event) => onValue(event.target.value)}
+          />
+          {field.unit ? (
+            <select
+              aria-label={`${label} unit`}
+              className="h-10 rounded-full border border-input bg-background px-3 text-sm"
+              value={unit}
+              onChange={(event) => onUnit(event.target.value)}
+            >
+              {unitOptions(field.unit).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (field.type === "date") {
+    return (
+      <div className="grid gap-1.5">
+        <Label htmlFor={`attr-${field.key}`}>{label}</Label>
+        <Input
+          id={`attr-${field.key}`}
+          type="date"
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onValue(event.target.value)}
+        />
+      </div>
+    );
+  }
+
+  // text and colour
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={`attr-${field.key}`}>
+        {label}
+        {field.required ? <span className="text-destructive"> *</span> : null}
+      </Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={`attr-${field.key}`}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onValue(event.target.value)}
+        />
+        {field.type === "colour" && typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? (
+          <span
+            aria-hidden
+            className="size-8 shrink-0 rounded-full border border-border"
+            style={{ backgroundColor: value }}
+          />
+        ) : null}
+      </div>
+      {field.helpKey ? <HelpText helpKey={field.helpKey} /> : null}
+    </div>
+  );
+}
+
+function HelpText({ helpKey }: { helpKey: string }) {
+  const t = useTranslations("productKinds.help");
+  return <p className="text-xs text-muted-foreground">{t.has(helpKey) ? t(helpKey) : helpKey}</p>;
 }
 
 /* ───────────────────────── status ───────────────────────── */
@@ -668,7 +845,7 @@ function VariantsCard({ product }: { product: SellerProductView }) {
 
         {editing !== null ? (
           <VariantForm
-            productId={product.id}
+            product={product}
             variant={editing === "new" ? undefined : editing}
             onDone={async () => {
               setEditing(null);
@@ -788,18 +965,25 @@ function VariantRow({
 }
 
 function VariantForm({
-  productId,
+  product,
   variant,
   onDone,
   onCancel,
 }: {
-  productId: string;
+  product: SellerProductView;
   variant?: SellerVariantView;
   onDone: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslations("seller.products");
+  const tKinds = useTranslations("productKinds");
   const tErrors = useTranslations("errors");
+  const registry = useProductKinds();
+  const definition = kindDefinition(registry.data?.kinds, product.kind);
+  const variantFields =
+    definition?.fields.filter((field) => field.scope === "variant") ?? [];
+  const productAttributes = (product.attributes ?? {}) as AttrState;
+
   const [name, setName] = useState(variant?.name ?? "");
   const [price, setPrice] = useState(variant ? String(variant.price) : "");
   const [compareAt, setCompareAt] = useState(
@@ -807,26 +991,48 @@ function VariantForm({
   );
   const [stock, setStock] = useState(String(variant?.stockQty ?? 0));
   const [threshold, setThreshold] = useState(String(variant?.lowStockThreshold ?? 3));
-  const [sizeLabel, setSizeLabel] = useState(variant?.sizeLabel ?? "");
-  const [potType, setPotType] = useState(variant?.potType ?? "");
   const [isActive, setIsActive] = useState(variant?.isActive ?? true);
+  const [attributes, setAttributes] = useState<AttrState>(() => ({
+    ...(variant?.attributes ?? {}),
+  }));
   const [error, setError] = useState<string | null>(null);
+
+  const visibleFields = variantFields.filter((field) => isVisible(field, productAttributes));
+
+  const composeName = (): string => {
+    if (name.trim()) return name.trim();
+    const parts = visibleFields
+      .map((field) => {
+        const value = attributes[field.key];
+        if (value === undefined || value === null || value === "" || Array.isArray(value)) {
+          return null;
+        }
+        const label =
+          field.type === "select" && typeof value === "string"
+            ? tKinds.has(`${product.kind}.options.${value}`)
+              ? tKinds(`${product.kind}.options.${value}`)
+              : humanizeKey(value)
+            : `${value}${attributes[`${field.key}Unit`] ? ` ${attributes[`${field.key}Unit`]}` : ""}`;
+        return label;
+      })
+      .filter(Boolean);
+    return parts.length > 0 ? parts.join(" · ") : t("standardVariant");
+  };
 
   const save = useMutation({
     mutationFn: () => {
       const base = {
-        name: name.trim(),
+        name: composeName(),
         price: Number(price),
         compareAtPrice: compareAt.trim() === "" ? undefined : Number(compareAt),
         lowStockThreshold: Number(threshold),
-        sizeLabel: sizeLabel.trim() || undefined,
-        potType: potType.trim() || undefined,
         isActive,
+        attributes,
       } satisfies UpdateVariantInput;
       if (variant) {
-        return sellerApi.updateVariant(productId, variant.id, base);
+        return sellerApi.updateVariant(product.id, variant.id, base);
       }
-      return sellerApi.addVariant(productId, {
+      return sellerApi.addVariant(product.id, {
         ...base,
         stockQty: Number(stock),
         sortOrder: 0,
@@ -841,10 +1047,6 @@ function VariantForm({
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setError(t("validation.variantName"));
-      return;
-    }
     if (price.trim() === "" || !Number.isFinite(Number(price)) || Number(price) < 0) {
       setError(t("validation.price"));
       return;
@@ -863,6 +1065,7 @@ function VariantForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           label={t("variantName")}
+          placeholder={t("variantNameHint")}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -892,17 +1095,23 @@ function VariantForm({
           value={threshold}
           onChange={(e) => setThreshold(e.target.value)}
         />
-        <FormField
-          label={t("sizeLabel")}
-          value={sizeLabel}
-          onChange={(e) => setSizeLabel(e.target.value)}
-        />
-        <FormField
-          label={t("potType")}
-          value={potType}
-          onChange={(e) => setPotType(e.target.value)}
-        />
       </div>
+
+      {definition && variantFields.length > 0 ? (
+        <div className="grid gap-3 rounded-lg border border-border/60 p-3 sm:grid-cols-2">
+          <h4 className="text-sm font-semibold sm:col-span-2">{t("variantDetails")}</h4>
+          <KindFields
+            fields={variantFields}
+            kind={product.kind}
+            attributes={attributes}
+            context={productAttributes}
+            onChange={(key, value) =>
+              setAttributes((current) => ({ ...current, [key]: value }))
+            }
+          />
+        </div>
+      ) : null}
+
       <div className="flex items-center gap-3">
         <Switch checked={isActive} onCheckedChange={setIsActive} id="variantActive" />
         <Label htmlFor="variantActive">{t("variantActive")}</Label>
@@ -919,5 +1128,3 @@ function VariantForm({
     </form>
   );
 }
-
-

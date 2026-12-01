@@ -247,3 +247,25 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **Back navigation:** list filter/tab updates use `replace` (admin/seller lists, catalog filters,
   `AnimatedTabs`); detail navigation remains `push`. The navigation Playwright suite covers
   category/product dialogs, list filters and customer order tabs.
+
+### 2026-12-01 Product kinds (Part 2)
+
+- **Registry-driven seller form.** The seller product dialog reads `GET /product-kinds` and renders
+  the product- and variant-level fields for the selected category's kind. Common fields stay
+  (name, Bangla name, description, tags, delivery weight, extra charges); the plant-only care and
+  pet-safe fields and the old "indoor" toggle are gone. "Sold with a pot" reveals the pot fields.
+- **Kind-aware variants.** Variant rows add the kind's fields (size/height/pot, pack size, material,
+  colour, dimensions, net weight) with unit selectors. The variant name is built from the entered
+  fields when left blank, and the PDP/cart show that name. Unit values are normalised by the server.
+- **Category kind UI.** The admin category dialog has a Product kind select with an explanation and
+  a badge in the list. Categories returned by `/categories` carry `productKind`, and the seller
+  form uses the category to pick the kind.
+- **PDP.** Plants keep the care-guide cards; every other kind shows a localised Specifications
+  table built from the stored attributes with units and hidden empty values. Catalog light,
+  difficulty and pet-safe filters show only while browsing plants (or all categories).
+- **i18n and accessibility.** New `productKinds.*`, `admin.categories.kinds` and content spec keys
+  in bn and en, with a humanised fallback for any missing field label. The field labels use real
+  `<label>` elements, selects are native, and switches keep their ids.
+- **Tests.** Frontend typecheck, lint (0 errors), encoding and message-coverage pass. The registry
+  and server validation are covered by backend unit and e2e tests; Playwright per-kind browser
+  coverage is listed as a known gap (the isolated stack was not rebuilt in this session).

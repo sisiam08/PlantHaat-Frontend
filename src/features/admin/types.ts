@@ -206,6 +206,15 @@ export interface AdminProductListItem {
 
 /* ───────────────────────── Categories ───────────────────────── */
 
+export type ProductKind =
+  | "PLANT"
+  | "SEED"
+  | "CONTAINER"
+  | "SOIL"
+  | "FERTILIZER"
+  | "TOOL"
+  | "GENERIC";
+
 export interface AdminCategory {
   id: string;
   name: string;
@@ -213,6 +222,7 @@ export interface AdminCategory {
   slug: string;
   parentId: string | null;
   imageUrl: string | null;
+  productKind: ProductKind;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -225,6 +235,7 @@ export interface CategoryInput {
   slug?: string;
   parentId?: string;
   imageUrl?: string;
+  productKind?: ProductKind;
   sortOrder?: number;
   isActive?: boolean;
 }

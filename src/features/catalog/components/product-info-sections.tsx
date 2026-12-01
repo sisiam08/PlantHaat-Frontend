@@ -28,6 +28,12 @@ export interface CareItem {
   value: string;
 }
 
+export interface SpecItem {
+  key: string;
+  label: string;
+  value: string;
+}
+
 const CARE_ICONS: Record<CareItem["key"], LucideIcon> = {
   light: Sun,
   watering: Droplets,
@@ -108,14 +114,18 @@ function SectionCard({
 
 export function ProductInfoSections({
   description,
+  kind = "PLANT",
   careItems,
+  specItems = [],
   instructions,
   delivery,
   returns,
   seller,
 }: {
   description: string;
+  kind?: string;
   careItems: CareItem[];
+  specItems?: SpecItem[];
   instructions?: string | null;
   delivery: React.ReactNode;
   returns: React.ReactNode;
@@ -207,7 +217,7 @@ export function ProductInfoSections({
                   : "bg-secondary text-secondary-foreground hover:bg-secondary/70",
               )}
             >
-              {t(`nav.${section.label}`)}
+              {t(`nav.${section.id === "care" && kind !== "PLANT" ? "specs" : section.label}`)}
             </button>
           ))}
         </div>
@@ -217,30 +227,50 @@ export function ProductInfoSections({
         <CollapsibleText text={description} />
       </SectionCard>
 
-      <SectionCard id="care" icon={Droplets} title={tProduct("careTitle")}>
-        <div className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {careItems.map((item) => {
-              const Icon = CARE_ICONS[item.key];
-              return (
-                <div
-                  key={item.key}
-                  className="grid gap-1 rounded-2xl border border-border/60 bg-secondary/30 p-3"
-                >
-                  <Icon aria-hidden className="size-4 text-primary" />
-                  <p className="text-xs text-muted-foreground">{item.label}</p>
-                  <p className="text-sm font-medium">{item.value}</p>
-                </div>
-              );
-            })}
-          </div>
-          {instructions ? (
-            <div className="grid gap-1.5 rounded-2xl border border-border/60 p-4">
-              <p className="text-sm font-medium">{tProduct("careInstructions")}</p>
-              <CollapsibleText text={instructions} />
+      <SectionCard
+        id="care"
+        icon={kind === "PLANT" ? Droplets : Package}
+        title={kind === "PLANT" ? tProduct("careTitle") : t("specsTitle")}
+      >
+        {kind === "PLANT" ? (
+          <div className="grid gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {careItems.map((item) => {
+                const Icon = CARE_ICONS[item.key];
+                return (
+                  <div
+                    key={item.key}
+                    className="grid gap-1 rounded-2xl border border-border/60 bg-secondary/30 p-3"
+                  >
+                    <Icon aria-hidden className="size-4 text-primary" />
+                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                    <p className="text-sm font-medium">{item.value}</p>
+                  </div>
+                );
+              })}
             </div>
-          ) : null}
-        </div>
+            {instructions ? (
+              <div className="grid gap-1.5 rounded-2xl border border-border/60 p-4">
+                <p className="text-sm font-medium">{tProduct("careInstructions")}</p>
+                <CollapsibleText text={instructions} />
+              </div>
+            ) : null}
+          </div>
+        ) : specItems.length > 0 ? (
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {specItems.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-baseline justify-between gap-3 border-b border-border/50 py-1.5 text-sm"
+              >
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd className="text-end font-medium">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("specsEmpty")}</p>
+        )}
       </SectionCard>
 
       <SectionCard id="delivery" icon={Truck} title={t("deliveryTitle")}>

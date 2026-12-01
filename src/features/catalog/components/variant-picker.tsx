@@ -31,6 +31,7 @@ export interface VariantView {
   compareAtPrice?: string | null;
   stockQty: number;
   sizeLabel?: string | null;
+  attributes?: Record<string, unknown> | null;
 }
 
 export interface ProductSnapshot {
@@ -122,7 +123,7 @@ export function VariantPicker({
           quantity: clampedQty,
           snapshot: {
             productName: product.productName,
-            variantName: selected.sizeLabel || selected.name,
+            variantName: selected.name || selected.sizeLabel || "",
             slug: product.slug,
             priceDisplay: formatBdt(selected.price, locale),
             unitPrice: selected.price,
@@ -211,7 +212,7 @@ export function VariantPicker({
                     : "border-input bg-background hover:border-primary/40 hover:bg-muted",
                 )}
               >
-                {variant.sizeLabel || variant.name}
+                {variant.name || variant.sizeLabel}
               </button>
             );
           })}
@@ -299,7 +300,7 @@ export function VariantPicker({
               className="truncate text-primary"
             />
             <p className="truncate text-xs text-muted-foreground">
-              {selected.sizeLabel || selected.name}
+              {selected.name || selected.sizeLabel}
             </p>
           </div>
           <Button variant="cta" disabled={adding || outOfStock} onClick={() => void addToCart()}>

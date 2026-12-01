@@ -1128,6 +1128,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/product-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Field registry for every product kind (cached for one hour) */
+        get: operations["ProductKindsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{slug}/questions": {
         parameters: {
             query?: never;
@@ -1505,6 +1522,92 @@ export interface paths {
         get: operations["SearchController_suggest"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calendar/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Working-day settings and holidays */
+        get: operations["CalendarController_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calendar/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a government holiday */
+        post: operations["CalendarController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calendar/holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a holiday */
+        delete: operations["CalendarController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit a holiday */
+        patch: operations["CalendarController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/calendar/holidays/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview a holiday CSV import */
+        post: operations["CalendarController_previewImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calendar/holidays/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import holiday CSV rows */
+        post: operations["CalendarController_import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2177,6 +2280,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/courier/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read-only courier claim status for this seller */
+        get: operations["SellerCourierController_claimsForSeller"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/courier/connection": {
         parameters: {
             query?: never;
@@ -2501,6 +2621,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/courier/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Steadfast claims */
+        get: operations["AdminCourierClaimController_list"];
+        put?: never;
+        /** Open a Steadfast claim manually */
+        post: operations["AdminCourierClaimController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courier/claims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a Steadfast claim */
+        get: operations["AdminCourierClaimController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update claim status, amounts and notes */
+        patch: operations["AdminCourierClaimController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/courier/claims/{id}/packet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Build the printable claim packet and English email */
+        get: operations["AdminCourierClaimController_packet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/steadfast/{publicId}": {
         parameters: {
             query?: never;
@@ -2700,6 +2873,160 @@ export interface paths {
         put?: never;
         /** Process a refund and adjust the ledger */
         post: operations["AdminRefundsController_process"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List refund cases */
+        get: operations["AdminRefundCaseController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refund case detail */
+        get: operations["AdminRefundCaseController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a customer call attempt */
+        post: operations["AdminRefundCaseController_addCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Classify cause and confirm the refund */
+        post: operations["AdminRefundCaseController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the refund transaction ID */
+        post: operations["AdminRefundCaseController_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a refund case */
+        post: operations["AdminRefundCaseController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refund-cases/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an active refund case */
+        post: operations["AdminRefundCaseController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refunds/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my refund cases, optionally for one order or shop order */
+        get: operations["CustomerRefundCaseController_list"];
+        put?: never;
+        /** Request a refund for an eligible order */
+        post: operations["CustomerRefundCaseController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refunds/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of my refund cases */
+        get: operations["CustomerRefundCaseController_detail"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4338,6 +4665,11 @@ export interface components {
             slug: string;
             imageUrl: string | null;
             parentId: string | null;
+            /**
+             * @description Product kind inherited from the category
+             * @enum {string}
+             */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
             sortOrder: number;
             /** @description Visible, in-stock products; child categories are counted into the parent */
             productCount: number;
@@ -4783,11 +5115,16 @@ export interface components {
             id: string;
             name: string;
             slug: string;
+            /** @enum {string} */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
         };
         SellerProductListItemDto: {
             id: string;
             shopId: string;
             categoryId: string;
+            /** @enum {string} */
+            kind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            attributes: Record<string, never> | null;
             name: string;
             nameBn: string | null;
             slug: string;
@@ -4840,6 +5177,8 @@ export interface components {
             name: string;
             nameBn: string | null;
             slug: string;
+            /** @enum {string} */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
         };
         SellerVariantDto: {
             id: string;
@@ -4851,6 +5190,7 @@ export interface components {
             potType: string | null;
             /** @description Decimal as string */
             potSizeInch: string | null;
+            attributes: Record<string, never> | null;
             /** @description Decimal as string */
             price: string;
             /** @description Decimal as string */
@@ -4877,6 +5217,9 @@ export interface components {
         };
         SellerProductDetailDto: {
             id: string;
+            /** @enum {string} */
+            kind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            attributes: Record<string, never> | null;
             name: string;
             nameBn: string | null;
             scientificName: string | null;
@@ -4943,6 +5286,8 @@ export interface components {
             matureHeightCm?: number;
             tags?: string[];
             careDetails?: Record<string, never>;
+            /** @description Kind-specific product fields from GET /product-kinds; validated against the category's kind */
+            attributes?: Record<string, never>;
             /**
              * @description Packed weight incl. pot and packaging, in kg
              * @example 1.2
@@ -4982,6 +5327,8 @@ export interface components {
             matureHeightCm?: number;
             tags?: string[];
             careDetails?: Record<string, never>;
+            /** @description Kind-specific product fields from GET /product-kinds; validated against the category's kind */
+            attributes?: Record<string, never>;
             /**
              * @description Packed weight incl. pot and packaging, in kg
              * @example 1.2
@@ -5033,6 +5380,8 @@ export interface components {
             isActive: boolean;
             /** @default 0 */
             sortOrder: number;
+            /** @description Kind-specific variant fields from GET /product-kinds */
+            attributes?: Record<string, never>;
         };
         UpdateVariantDto: {
             /** @example Standard */
@@ -5065,6 +5414,8 @@ export interface components {
             isActive: boolean;
             /** @default 0 */
             sortOrder: number;
+            /** @description Kind-specific variant fields from GET /product-kinds */
+            attributes?: Record<string, never>;
         };
         VariantStockDto: {
             id: string;
@@ -5118,6 +5469,9 @@ export interface components {
         };
         ProductListItemDto: {
             id: string;
+            /** @enum {string} */
+            kind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            attributes: Record<string, never> | null;
             name: string;
             nameBn: string | null;
             slug: string;
@@ -5172,6 +5526,9 @@ export interface components {
         };
         ProductDetailDto: {
             id: string;
+            /** @enum {string} */
+            kind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            attributes: Record<string, never> | null;
             name: string;
             nameBn: string | null;
             scientificName: string | null;
@@ -5253,6 +5610,38 @@ export interface components {
             banners: Record<string, never>[];
             /** @description Resolved homepage sections */
             sections: Record<string, never>[];
+        };
+        ProductKindConditionDto: {
+            field: string;
+            equals: string | boolean;
+        };
+        ProductKindFieldDto: {
+            key: string;
+            /** @enum {string} */
+            type: "text" | "textarea" | "number" | "select" | "multiselect" | "boolean" | "date" | "colour";
+            /** @enum {string} */
+            scope: "product" | "variant";
+            required?: boolean;
+            options?: string[];
+            /** @enum {string} */
+            unit?: "length" | "weight" | "volume" | "pack";
+            maxLength?: number;
+            min?: number;
+            max?: number;
+            when?: components["schemas"]["ProductKindConditionDto"];
+            /** @description Legacy Product column mirrored for plants */
+            legacyColumn?: string;
+            helpKey?: string;
+        };
+        ProductKindDefinitionDto: {
+            /** @enum {string} */
+            kind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            /** @description Show the plant care guide instead of a Specifications table */
+            careGuide: boolean;
+            fields: components["schemas"]["ProductKindFieldDto"][];
+        };
+        ProductKindsResponseDto: {
+            kinds: components["schemas"]["ProductKindDefinitionDto"][];
         };
         QaAuthorDto: {
             id?: string | null;
@@ -5398,6 +5787,8 @@ export interface components {
             categories: components["schemas"]["SuggestedCategoryDto"][];
             shops: components["schemas"]["SuggestedShopDto"][];
         };
+        HolidayDto: Record<string, never>;
+        CsvDto: Record<string, never>;
         CartShopInfoDto: {
             logoUrl: string | null;
             /** @description Shop's own district name (seller-entered, not localized) */
@@ -5912,6 +6303,8 @@ export interface components {
             outcome: "DELIVERED" | "FAILED";
             note: string;
         };
+        CreateCourierClaimDto: Record<string, never>;
+        UpdateCourierClaimDto: Record<string, never>;
         SellerPayoutDto: {
             id: string;
             payoutNumber: string;
@@ -6059,6 +6452,12 @@ export interface components {
             reference?: string;
             note?: string;
         };
+        AddCallDto: Record<string, never>;
+        ConfirmCaseDto: Record<string, never>;
+        PayCaseDto: Record<string, never>;
+        RejectCaseDto: Record<string, never>;
+        CancelCaseDto: Record<string, never>;
+        CreateCustomerRefundDto: Record<string, never>;
         PayoutProfileDto: {
             /** @enum {string} */
             method: "BKASH" | "NAGAD" | "BANK";
@@ -7345,6 +7744,11 @@ export interface components {
             slug?: string;
             parentId?: string;
             imageUrl?: string;
+            /**
+             * @description What this category sells; inherited by new subcategories. Defaults to GENERIC.
+             * @enum {string}
+             */
+            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
             sortOrder?: number;
             isActive?: boolean;
         };
@@ -7354,6 +7758,11 @@ export interface components {
             slug?: string;
             parentId?: string;
             imageUrl?: string;
+            /**
+             * @description What this category sells; inherited by new subcategories. Defaults to GENERIC.
+             * @enum {string}
+             */
+            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
             sortOrder?: number;
             isActive?: boolean;
         };
@@ -9539,6 +9948,29 @@ export interface operations {
             };
         };
     };
+    ProductKindsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["ProductKindsResponseDto"];
+                    };
+                };
+            };
+        };
+    };
     QaPublicController_listQuestions: {
         parameters: {
             query?: {
@@ -10298,6 +10730,128 @@ export interface operations {
                         data: components["schemas"]["SearchSuggestDto"];
                     };
                 };
+            };
+        };
+    };
+    CalendarController_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_previewImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11355,6 +11909,23 @@ export interface operations {
             };
         };
     };
+    SellerCourierController_claimsForSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SellerCourierController_save: {
         parameters: {
             query?: never;
@@ -11760,6 +12331,105 @@ export interface operations {
             };
         };
     };
+    AdminCourierClaimController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierClaimController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourierClaimDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierClaimController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierClaimController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourierClaimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCourierClaimController_packet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CourierWebhookController_receive: {
         parameters: {
             query?: never;
@@ -12110,6 +12780,214 @@ export interface operations {
                         data: components["schemas"]["RefundProcessedDto"];
                     };
                 };
+            };
+        };
+    };
+    AdminRefundCaseController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_addCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCallDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmCaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayCaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRefundCaseController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelCaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerRefundCaseController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerRefundCaseController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomerRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerRefundCaseController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

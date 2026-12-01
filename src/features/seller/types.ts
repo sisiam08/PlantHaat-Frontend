@@ -16,6 +16,10 @@ export type SellerDocumentType = Schemas["SellerDocumentDto"]["type"];
 export type PayoutMethod = Schemas["SellerPayoutAccountDto"]["method"];
 export type ShopStatus = Schemas["SellerShopRefDto"]["status"];
 export type ProductStatus = Schemas["SellerProductListItemDto"]["status"];
+export type ProductKind = Schemas["SellerProductDetailDto"]["kind"];
+export type ProductKindField = Schemas["ProductKindFieldDto"];
+export type ProductKindDefinition = Schemas["ProductKindDefinitionDto"];
+export type ProductKindsResponse = Schemas["ProductKindsResponseDto"];
 export type LightRequirement = NonNullable<Schemas["CreateProductDto"]["lightRequirement"]>;
 export type WateringFrequency = NonNullable<Schemas["CreateProductDto"]["wateringFrequency"]>;
 export type CareDifficulty = NonNullable<Schemas["CreateProductDto"]["careDifficulty"]>;
@@ -143,28 +147,37 @@ export type SellerDashboardCounters = Schemas["SellerDashboardDto"];
 /* ───────────────────────── F6: products ───────────────────────── */
 
 export type SellerCategorySummary = Schemas["SellerProductCategorySummaryDto"];
-export type SellerVariantView = Schemas["SellerVariantDto"];
+export type SellerVariantView = Omit<Schemas["SellerVariantDto"], "attributes"> & {
+  attributes?: Record<string, unknown> | null;
+};
 export type SellerProductImageView = Schemas["SellerProductImageDto"];
-export type SellerProductView = Schemas["SellerProductDetailDto"] & {
+export type SellerProductView = Omit<Schemas["SellerProductDetailDto"], "attributes"> & {
+  attributes?: Record<string, unknown> | null;
   weightKg?: string | null;
   extraChargeAfterQty?: number | null;
   extraChargePerUnit?: string | null;
 };
 export type SellerProductListItem = Schemas["SellerProductListItemDto"];
 
-export type CreateProductInput = Schemas["CreateProductDto"] & {
+export type CreateProductInput = Omit<Schemas["CreateProductDto"], "attributes"> & {
+  attributes?: Record<string, unknown>;
   weightKg?: number;
   extraChargeAfterQty?: number;
   extraChargePerUnit?: number;
 };
-export type UpdateProductInput = Schemas["UpdateProductDto"] & {
+export type UpdateProductInput = Omit<Schemas["UpdateProductDto"], "attributes"> & {
+  attributes?: Record<string, unknown>;
   weightKg?: number;
   extraChargeAfterQty?: number;
   extraChargePerUnit?: number;
 };
 
-export type CreateVariantInput = Schemas["CreateVariantDto"];
-export type UpdateVariantInput = Partial<Schemas["UpdateVariantDto"]>;
+export type CreateVariantInput = Omit<Schemas["CreateVariantDto"], "attributes"> & {
+  attributes?: Record<string, unknown>;
+};
+export type UpdateVariantInput = Partial<Omit<Schemas["UpdateVariantDto"], "attributes">> & {
+  attributes?: Record<string, unknown>;
+};
 
 export type AdjustStockInput = Schemas["AdjustStockDto"];
 export type AdjustedStockView = Schemas["VariantStockDto"];

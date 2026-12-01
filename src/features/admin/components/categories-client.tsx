@@ -29,7 +29,17 @@ import { FormField } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { adminApi } from "../api";
-import type { AdminCategory } from "../types";
+import type { AdminCategory, ProductKind } from "../types";
+
+const PRODUCT_KINDS: ProductKind[] = [
+  "PLANT",
+  "SEED",
+  "CONTAINER",
+  "SOIL",
+  "FERTILIZER",
+  "TOOL",
+  "GENERIC",
+];
 
 export function CategoriesClient() {
   const t = useTranslations("admin.categories");
@@ -57,6 +67,7 @@ export function CategoriesClient() {
       slug: z.string().optional(),
       parentId: z.string().optional(),
       imageUrl: z.string().optional(),
+      productKind: z.string(),
       sortOrder: z.string().optional(),
       isActive: z.boolean(),
     })
@@ -74,6 +85,7 @@ export function CategoriesClient() {
     slug: "",
     parentId: "",
     imageUrl: "",
+    productKind: "GENERIC",
     sortOrder: "0",
     isActive: true,
   };
@@ -102,6 +114,7 @@ export function CategoriesClient() {
             slug: category.slug,
             parentId: category.parentId ?? "",
             imageUrl: category.imageUrl ?? "",
+            productKind: category.productKind,
             sortOrder: String(category.sortOrder),
             isActive: category.isActive,
           }
@@ -136,6 +149,7 @@ export function CategoriesClient() {
     slug: values.slug || undefined,
     parentId: values.parentId || undefined,
     imageUrl: values.imageUrl || undefined,
+    productKind: values.productKind as ProductKind,
     sortOrder: values.sortOrder ? Number(values.sortOrder) : undefined,
     isActive: values.isActive,
   });
@@ -158,6 +172,7 @@ export function CategoriesClient() {
       slug: category.slug,
       parentId: category.parentId ?? "",
       imageUrl: category.imageUrl ?? "",
+      productKind: category.productKind,
       sortOrder: String(category.sortOrder),
       isActive: category.isActive,
     });
@@ -218,6 +233,7 @@ export function CategoriesClient() {
                   <Badge variant={category.isActive ? "default" : "outline"}>
                     {category.isActive ? t("active") : t("inactive")}
                   </Badge>
+                  <Badge variant="secondary">{t(`kinds.${category.productKind}`)}</Badge>
                 </div>
                 <span className="text-xs text-muted-foreground">
                   /{category.slug} · {t("productsCount", { count: category._count.products })} ·{" "}
@@ -298,6 +314,21 @@ export function CategoriesClient() {
                       </option>
                     ))}
                 </select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="productKind">{t("productKind")}</Label>
+                <select
+                  id="productKind"
+                  className="h-10 rounded-full border border-input bg-background px-4 text-sm"
+                  {...form.register("productKind")}
+                >
+                  {PRODUCT_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {t(`kinds.${kind}`)}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted-foreground">{t("productKindHint")}</p>
               </div>
               <div className="grid gap-1.5 sm:col-span-2">
                 <Label>{t("image")}</Label>

@@ -113,27 +113,76 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   const t = await getTranslations("product");
   const tn = await getTranslations("nav");
   const tc = await getTranslations("catalog");
+  const tKinds = await getTranslations("productKinds");
   const settings = await getPublicSettings();
   const returnHours = Number(settings["return.windowHours"] ?? 48);
   const images = product.images as unknown as DetailImage[];
   const variants = product.variants as unknown as VariantView[];
   const shop = product.shop as unknown as DetailShop;
+  const productKind = product.kind ?? "GENERIC";
+  const isPlant = productKind === "PLANT";
+  const attributes = (product.attributes ?? {}) as Record<string, unknown>;
+
+  const humanize = (key: string): string =>
+    key
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[_-]+/g, " ")
+      .replace(/^\w/, (letter) => letter.toUpperCase());
+  const kindText = (key: string, fallback: string): string => {
+    try {
+      return tKinds(key);
+    } catch {
+      return fallback;
+    }
+  };
+  const displayValue = (key: string, value: unknown): string => {
+    if (Array.isArray(value)) {
+      return value
+        .map((entry) => kindText(`${productKind}.options.${String(entry)}`, humanize(String(entry))))
+        .join(", ");
+    }
+    if (typeof value === "boolean") return value ? t("yes") : t("no");
+    if (typeof value === "string" && value !== "") {
+      return kindText(`${productKind}.options.${value}`, value);
+    }
+    const unit = attributes[`${key}Unit`];
+    return `${String(value)}${typeof unit === "string" ? ` ${unit}` : ""}`;
+  };
 
   const careLabel = (value: string | null | undefined): string =>
     value ? t(`care.${value}`) : "—";
 
-  const careItems: CareItem[] = [
-    { key: "light", label: t("light"), value: careLabel(product.lightRequirement) },
-    { key: "watering", label: t("watering"), value: careLabel(product.wateringFrequency) },
-    { key: "difficulty", label: t("difficulty"), value: careLabel(product.careDifficulty) },
-    { key: "indoor", label: t("indoor"), value: product.isIndoor ? "✓" : "—" },
-    { key: "petSafe", label: t("petSafe"), value: product.isPetSafe ? "✓" : "—" },
-    {
-      key: "height",
-      label: t("height"),
-      value: product.matureHeightCm ? `${product.matureHeightCm} cm` : "—",
-    },
-  ];
+  const careItems: CareItem[] = isPlant
+    ? [
+        { key: "light", label: t("light"), value: careLabel(product.lightRequirement) },
+        { key: "watering", label: t("watering"), value: careLabel(product.wateringFrequency) },
+        { key: "difficulty", label: t("difficulty"), value: careLabel(product.careDifficulty) },
+        { key: "indoor", label: t("indoor"), value: product.isIndoor ? "✓" : "—" },
+        { key: "petSafe", label: t("petSafe"), value: product.isPetSafe ? "✓" : "—" },
+        {
+          key: "height",
+          label: t("height"),
+          value: product.matureHeightCm ? `${product.matureHeightCm} cm` : "—",
+        },
+      ]
+    : [];
+
+  const specItems = isPlant
+    ? []
+    : Object.entries(attributes)
+        .filter(
+          ([key, value]) =>
+            !/(Unit|Cm|Grams|Ml)$/.test(key) &&
+            value !== undefined &&
+            value !== null &&
+            value !== "" &&
+            !(Array.isArray(value) && value.length === 0),
+        )
+        .map(([key, value]) => ({
+          key,
+          label: kindText(`${productKind}.${key}`, humanize(key)),
+          value: displayValue(key, value),
+        }));
 
   const deliveryPanel = (
     <div className="grid gap-4">
@@ -277,8 +326,10 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       <div className="mt-12">
         <ProductInfoSections
           description={product.description}
+          kind={productKind}
           careItems={careItems}
-          instructions={product.careInstructions}
+          specItems={specItems}
+          instructions={isPlant ? product.careInstructions : null}
           delivery={deliveryPanel}
           returns={returnsPanel}
           seller={sellerCard}
