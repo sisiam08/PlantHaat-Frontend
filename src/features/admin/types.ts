@@ -465,6 +465,12 @@ export interface AdminRefundCaseShopOrder {
     courierCreatedAt: string | null;
     createdAt: string;
   }[];
+  courierIssues?: {
+    id: string;
+    type: string;
+    status: string;
+    createdAt: string;
+  }[];
 }
 
 export interface AdminRefundCallAttempt {
@@ -506,6 +512,10 @@ export interface AdminRefundCase {
   confirmedAt: string | null;
   payDueBy: string | null;
   paidAt: string | null;
+  paidTrxId?: string | null;
+  cancelledAt?: string | null;
+  cancelledBy?: string | null;
+  cancelReason?: string | null;
   customerRefund: string;
   productRefund: string;
   deliveryRefunded: string;
@@ -534,7 +544,14 @@ export interface AdminCalendarSettings {
 }
 
 export interface HolidayImportPreview {
-  rows: { date: string; name: string; note: string }[];
+  rows: {
+    date: string;
+    name: string;
+    note: string;
+    action?: "create" | "update";
+    existing?: { name: string; note: string | null } | null;
+    changes?: { name: boolean; note: boolean };
+  }[];
   errors: { line: number; message: string }[];
 }
 

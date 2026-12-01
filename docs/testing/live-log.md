@@ -429,3 +429,21 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
 - The customer request now sends `Idempotency-Key`; the customer response type uses
   `customerReason` and `explanationKey` and no internal reason fields.
 - Frontend Vitest **33 files / 122 tests**, encoding **1/1**, build and bundle check green.
+
+## 2026-11-30 Refund security remediation Part 2 UI check
+
+- Workbench: confirm is disabled until a `CONFIRMED` call exists; duplicate TrxID override requires
+  the checkbox plus the existing note; open deadline issues and a cancelled reason are shown in the
+  case detail; cancel is offered only while the case is awaiting a call.
+- Customer panel: cancelled cases show the cancellation state and reason.
+- Calendar preview shows create/update rows with existing values; quoted commas import remains
+  all-or-nothing server-side.
+- Frontend typecheck green; lint 0 errors / 12 pre-existing warnings; Vitest **33 files / 122
+  tests**; production `.next-test` build and bundle check green.
+- Real Chrome Playwright on the refreshed test stack: workbench **4/4** (1280/360, en/bn) and
+  refund-part2 **5/5**, including duplicate TrxID rejection/audited override, cancel, deadline
+  issues, calendar diff, claim packet audit, seller card and the double-click request guard.
+  Axe, overflow and console checks passed.
+- Browser check found a real client bug: realtime `session:revoked` with reason `reauth` or
+  `connection_limit` was treated as a dead login (the test env's 3-second realtime max age made it
+  immediate). Both reasons now reconnect; real revocations still show the session-expired handoff.

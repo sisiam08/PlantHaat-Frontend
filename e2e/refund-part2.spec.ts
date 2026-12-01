@@ -123,6 +123,15 @@ for (const [locale, width] of [
     await page.getByText(order.orderNumber).first().click();
     await expect(page.getByText("Claim packet")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Subject: Courier claim/)).toBeVisible();
+    const packetAudit = await admin.get(
+      "/api/v1/admin/audit-logs?action=courier.claim.packet.viewed&limit=50",
+    );
+    expect(packetAudit.ok(), await packetAudit.text()).toBeTruthy();
+    expect(
+      ((await packetAudit.json()).data as { entityId: string }[]).some(
+        (row) => row.entityId === claim!.id,
+      ),
+    ).toBe(true);
     await assertPage(page, errors);
 
     const lossOrder = await placeOrder(buyer, "COD", SHOP);
@@ -141,9 +150,9 @@ for (const [locale, width] of [
     await loginBrowser(page.context(), SELLER, locale);
     await page.goto(`${BASE}/seller/earnings-report`);
     await expect(
-      page.getByText(locale === "bn" ? "ফেরত ক্ষতি" : "Return loss"),
+      page.getByRole("heading", { name: locale === "bn" ? "ফেরত ক্ষতি" : "Return loss" }).last(),
     ).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(lossOrder.orderNumber).first()).toBeVisible();
+    await expect(page.getByText(lossOrder.orderNumber).last()).toBeVisible();
     await assertPage(page, errors);
 
     const advanceOrder = await placeOrder(buyer, "ADVANCE", SHOP);
@@ -163,3 +172,35 @@ for (const [locale, width] of [
     await assertPage(page, errors);
   });
 }
+
+test("double-clicking customer refund submit creates exactly one case", async ({
+  page,
+  playwright,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const errors = await attachConsoleGuard(page);
+  const admin = await loginApi(playwright, ADMIN);
+  const seller = await loginApi(playwright, SELLER);
+  const buyer = await loginApi(playwright, BUYER);
+  const order = await placeOrder(buyer, "COD", SHOP);
+  await deliver(seller, order.shopOrders[0].id);
+  await loginBrowser(page.context(), BUYER, "en");
+  await page.goto(`${BASE}/orders/${order.id}`);
+  await page.getByTestId("refund-open").click();
+  await page.getByTestId("refund-reason").selectOption("DAMAGED");
+  await page.getByTestId("refund-details").fill("Double-click refund request.");
+  await page.getByTestId("refund-submit").dblclick();
+  await expect(page.locator("[data-refund-case]")).toHaveAttribute(
+    "data-refund-case",
+    "CALL_PENDING",
+    { timeout: 60_000 },
+  );
+  const list = await admin.get("/api/v1/admin/refund-cases?tab=call&limit=50");
+  expect(list.ok(), await list.text()).toBeTruthy();
+  const rows = (await list.json()).data as { shopOrderId: string }[];
+  expect(rows.filter((row) => row.shopOrderId === order.shopOrders[0].id)).toHaveLength(1);
+  await assertPage(page, errors);
+  await seller.dispose();
+  await buyer.dispose();
+  await admin.dispose();
+});

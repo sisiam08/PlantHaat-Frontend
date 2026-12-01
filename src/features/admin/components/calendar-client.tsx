@@ -274,6 +274,24 @@ export function CalendarClient() {
             {preview ? (
               <div className="grid gap-1 text-sm">
                 <p>{t("previewRows", { count: preview.rows.length })}</p>
+                {preview.rows.length > 0 ? (
+                  <ul className="grid gap-1 text-xs" data-testid="calendar-preview-rows">
+                    {preview.rows.map((row) => (
+                      <li key={row.date} className="rounded border border-border px-2 py-1">
+                        <span className="font-medium">{row.date}</span> {row.name}{" "}
+                        <span className="text-muted-foreground">
+                          {t(`previewAction.${row.action ?? "create"}`)}
+                        </span>
+                        {row.changes?.name && row.existing ? (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            {t("previewWas", { value: row.existing.name })}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {preview.errors.length > 0 ? (
                   <ul className="text-destructive">
                     {preview.errors.map((error) => (

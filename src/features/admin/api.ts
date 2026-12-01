@@ -274,13 +274,22 @@ export const adminApi = {
     ),
   payRefundCase: (
     id: string,
-    input: { trxId: string; note?: string; reauthToken?: string },
+    input: {
+      trxId: string;
+      note?: string;
+      reauthToken?: string;
+      trxIdOverride?: boolean;
+    },
   ) =>
     apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/pay`, input).then(
       (result) => result.data,
     ),
   rejectRefundCase: (id: string, reason: string) =>
     apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/reject`, {
+      reason,
+    }).then((result) => result.data),
+  cancelRefundCase: (id: string, reason: string) =>
+    apiPost<AdminRefundCase>(`/admin/refund-cases/${encodeURIComponent(id)}/cancel`, {
       reason,
     }).then((result) => result.data),
   getCalendarSettings: () =>

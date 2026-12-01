@@ -665,6 +665,7 @@
    "confirmedOn": "We confirmed your refund on {date}. We will pay by {payBy}.",
    "paidOn": "Your refund was marked paid on {date}.",
    "rejected": "Your refund request was not approved: {reason}",
+   "cancelled": "Your refund request was cancelled: {reason}",
    "noReason": "No reason was recorded.",
    "amountPending": "Refund amount: to be confirmed after we call you.",
    "windowClosed": "The refund request window closed on {date}. You can still report a problem if the order policy allows it.",
@@ -2427,10 +2428,21 @@
    "confirm": "Confirm refund",
    "rejectReason": "Rejection reason",
    "reject": "Reject case",
+   "cancelReason": "Cancellation reason",
+   "cancelCase": "Cancel case",
+   "cancelled": "Refund case cancelled",
+   "cancelReasonLabel": "Cancellation reason",
+   "deadlineIssues": "Open deadline issues",
+   "deadlineIssueType": {
+    "REFUND_CALL_OVERDUE": "Refund call overdue",
+    "REFUND_PAYMENT_OVERDUE": "Refund payment overdue"
+   },
    "callFirst": "Log at least one call attempt before confirming.",
+   "confirmedCallFirst": "Log a call with the CONFIRMED outcome before confirming.",
    "payTitle": "Record payment",
    "trxId": "bKash transaction ID",
    "payReauthHint": "Mark paid is a sensitive money action and needs the admin password.",
+   "trxIdOverride": "Override a duplicate transaction ID (requires a note and re-auth)",
    "sellerDueReasonRequired": "A seller due needs a stated reason before confirming.",
    "pickupSource": "Pickup source",
    "pickedUpSource": {
@@ -2498,6 +2510,11 @@
    "preview": "Preview",
    "import": "Import",
    "previewRows": "{count, plural, one {# valid row} other {# valid rows}} ready.",
+   "previewAction": {
+    "create": "New",
+    "update": "Update"
+   },
+   "previewWas": "was {value}",
    "lineError": "Line {line}: {message}",
    "created": "Holiday added",
    "updated": "Holiday updated",

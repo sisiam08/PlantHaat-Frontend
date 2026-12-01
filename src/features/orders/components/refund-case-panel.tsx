@@ -83,6 +83,10 @@ export function RefundCasePanel({
             ? t("paidOn", { date: paid })
             : refundCase.status === "REJECTED"
               ? t("rejected", { reason: refundCase.rejectionReason ?? t("noReason") })
+              : refundCase.status === "CANCELLED"
+                ? t("cancelled", {
+                    reason: refundCase.cancellationReason ?? t("noReason"),
+                  })
               : refundCase.status === "CONFIRMED" || refundCase.status === "PAYABLE"
                 ? t("confirmedOn", { date: confirmed ?? "-", payBy: payBy ?? "-" })
                 : t("callBy", { date: called ?? "-" })}

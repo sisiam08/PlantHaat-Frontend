@@ -19,6 +19,7 @@ export interface CustomerRefundCase {
   paidAt: string | null;
   customerReason: { code: string | null; text: string | null } | null;
   rejectionReason: string | null;
+  cancellationReason: string | null;
   amountConfirmed: boolean;
   explanationKey:
     | "NO_CHARGE"

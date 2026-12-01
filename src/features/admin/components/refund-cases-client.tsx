@@ -257,8 +257,11 @@ function RefundCaseDialog({
   const [override, setOverride] = useState("");
   const [password, setPassword] = useState("");
   const [trxId, setTrxId] = useState("");
+  const [trxIdOverride, setTrxIdOverride] = useState(false);
+  const [payNote, setPayNote] = useState("");
   const [payPassword, setPayPassword] = useState("");
   const [rejectReason, setRejectReason] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
 
   const finish = async () => {
     await onChanged();
@@ -316,12 +319,15 @@ function RefundCaseDialog({
       }
       return adminApi.payRefundCase(id as string, {
         trxId: trxId.trim(),
-        note: confirmNote.trim() || undefined,
+        note: payNote.trim() || undefined,
         reauthToken,
+        ...(trxIdOverride ? { trxIdOverride: true } : {}),
       });
     },
     onSuccess: async () => {
       setTrxId("");
+      setTrxIdOverride(false);
+      setPayNote("");
       setPayPassword("");
       await finish();
       toast.success(t("paid"));
@@ -338,10 +344,23 @@ function RefundCaseDialog({
     onError: (error) => toastApiError(error, tErrors),
   });
 
+  const cancel = useMutation({
+    mutationFn: () => adminApi.cancelRefundCase(id as string, cancelReason.trim()),
+    onSuccess: async () => {
+      setCancelReason("");
+      await finish();
+      toast.success(t("cancelled"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
   const active = row?.status === "REQUESTED" || row?.status === "CALL_PENDING";
   const payable = row?.status === "PAYABLE" || row?.status === "CONFIRMED";
   const proposal = row?.policyProposals?.[cause];
   const requiresReason = Number(proposal?.sellerDueAmount ?? 0) > 0;
+  const hasConfirmedCall = Boolean(
+    row?.calls?.some((call) => call.outcome === "CONFIRMED"),
+  );
 
   return (
     <Dialog open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
@@ -385,6 +404,23 @@ function RefundCaseDialog({
                   ? t(`pickedUpSource.${row.shopOrder.pickedUpSource}`)
                   : "—"}
               </p>
+              {row.status === "CANCELLED" && row.cancelReason ? (
+                <p className="sm:col-span-2">
+                  {t("cancelReasonLabel")}: {row.cancelReason}
+                </p>
+              ) : null}
+              {row.shopOrder.courierIssues?.length ? (
+                <div className="sm:col-span-2" data-testid="refund-deadline-issues">
+                  <p className="font-medium">{t("deadlineIssues")}</p>
+                  <ul className="list-disc pl-5 text-sm text-destructive">
+                    {row.shopOrder.courierIssues.map((issue) => (
+                      <li key={issue.id}>
+                        {t(`deadlineIssueType.${issue.type}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
 
             <div className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
@@ -533,7 +569,7 @@ function RefundCaseDialog({
                     type="button"
                     disabled={
                       confirm.isPending ||
-                      row.callAttempts === 0 ||
+                      !hasConfirmedCall ||
                       (requiresReason && !confirmNote.trim())
                     }
                     data-testid="refund-confirm"
@@ -556,8 +592,28 @@ function RefundCaseDialog({
                     {t("reject")}
                   </Button>
                 </div>
-                {row.callAttempts === 0 ? (
-                  <p className="text-xs text-destructive">{t("callFirst")}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id="refund-cancel-reason"
+                    value={cancelReason}
+                    onChange={(event) => setCancelReason(event.target.value)}
+                    placeholder={t("cancelReason")}
+                    className="sm:max-w-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={cancel.isPending || !cancelReason.trim()}
+                    data-testid="refund-cancel"
+                    onClick={() => cancel.mutate()}
+                  >
+                    {t("cancelCase")}
+                  </Button>
+                </div>
+                {!hasConfirmedCall ? (
+                  <p className="text-xs text-destructive">
+                    {t("confirmedCallFirst")}
+                  </p>
                 ) : null}
                 {requiresReason && !confirmNote.trim() ? (
                   <p className="text-xs text-destructive">
@@ -591,6 +647,23 @@ function RefundCaseDialog({
                     </div>
                   ) : null}
                 </div>
+                <div className="grid gap-1">
+                  <Label htmlFor="refund-pay-note">{t("note")}</Label>
+                  <Input
+                    id="refund-pay-note"
+                    value={payNote}
+                    onChange={(event) => setPayNote(event.target.value)}
+                  />
+                </div>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={trxIdOverride}
+                    onChange={(event) => setTrxIdOverride(event.target.checked)}
+                  />
+                  {t("trxIdOverride")}
+                </label>
                 {Number(row.customerRefund) > 0 ? (
                   <p className="text-xs text-muted-foreground">{t("payReauthHint")}</p>
                 ) : null}
@@ -600,7 +673,8 @@ function RefundCaseDialog({
                   disabled={
                     pay.isPending ||
                     (Number(row.customerRefund) > 0 &&
-                      (!trxId.trim() || !payPassword.trim()))
+                      (!trxId.trim() || !payPassword.trim())) ||
+                    (trxIdOverride && !payNote.trim())
                   }
                   data-testid="refund-pay"
                   onClick={() => pay.mutate()}

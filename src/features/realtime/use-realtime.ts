@@ -73,7 +73,18 @@ export function useRealtime(): void {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notificationsUnreadCount });
     };
 
-    const onSessionRevoked = () => {
+    const onSessionRevoked = (payload?: { reason?: string }) => {
+      // Short-lived tickets and the per-user connection cap also close a
+      // socket. They are transport events, not proof the login is gone, so
+      // reconnect instead of opening the session-expired dialog.
+      if (
+        payload?.reason === "reauth" ||
+        payload?.reason === "connection_limit"
+      ) {
+        teardown();
+        scheduleReconnect();
+        return;
+      }
       // The refresh session is gone (password change, logout everywhere,
       // suspension or an admin revoke). Keep the page and its data; the
       // session-expired dialog offers an inline login instead of a redirect.
