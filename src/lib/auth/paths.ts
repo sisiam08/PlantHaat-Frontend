@@ -36,6 +36,11 @@ export function shouldPromptSessionEnd(path: string, role?: string | null): bool
   if (role === "ADMIN" || role === "SELLER") {
     return isPanelPath(path);
   }
-  return isCheckoutPath(path);
+  if (role) {
+    return isCheckoutPath(path);
+  }
+  // The role is unknown when the dead cookies were just cleared; the path is
+  // then the only reliable signal that this was an admin/seller panel.
+  return isPanelPath(path) || isCheckoutPath(path);
 }
 

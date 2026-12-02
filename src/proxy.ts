@@ -117,7 +117,12 @@ function sessionExpiredResponse(request: NextRequest): NextResponse {
 }
 
 function keepsDialog(pathname: string): boolean {
-  return isPanelPath(pathname) || isCheckoutPath(pathname);
+  // The rewrite target itself must never be redirected to /login again.
+  return (
+    pathname === "/session-expired" ||
+    isPanelPath(pathname) ||
+    isCheckoutPath(pathname)
+  );
 }
 
 function sessionEndResponse(request: NextRequest): NextResponse {

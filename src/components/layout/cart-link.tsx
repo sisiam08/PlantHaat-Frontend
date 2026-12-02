@@ -15,15 +15,19 @@ export function CartLink() {
   const t = useTranslations("shell");
   const { user } = useAuth();
   const guest = useGuestCart();
+  // The cart API is customer-only; sellers/admins must not call it (403 noise).
+  const canUseCart = user?.role === "CUSTOMER";
   const cart = useQuery({
     queryKey: queryKeys.cart,
     queryFn: () => cartApi.get(),
-    enabled: Boolean(user),
+    enabled: canUseCart,
   });
 
-  const count = user
+  const count = canUseCart
     ? (cart.data?.itemCount ?? 0)
-    : guest.reduce((sum, line) => sum + line.quantity, 0);
+    : user
+      ? 0
+      : guest.reduce((sum, line) => sum + line.quantity, 0);
   const label = count > 0 ? t("cartAria", { count }) : t("cartEmptyAria");
 
   return (

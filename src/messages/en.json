@@ -1568,7 +1568,8 @@
    "standardVariant": "Standard",
    "categoryKindHint": "The category decides which fields this product shows.",
    "originalPrice": "Original price (optional)",
-   "originalPriceHint": "Leave empty to show no struck-through price or discount badge."
+   "originalPriceHint": "Leave empty to show no struck-through price or discount badge.",
+   "kindChangeWarning": "Changing to a different product kind removes the fields of the old kind when you save."
   },
   "orders": {
    "title": "Orders",

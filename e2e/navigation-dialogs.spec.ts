@@ -9,7 +9,7 @@ requireStack();
 test("admin category dialog adds one URL entry and Back closes it", async ({ page, playwright }) => {
   await loginApi(playwright, ADMIN);
   await loginBrowser(page.context(), ADMIN);
-  await page.goto(`${BASE}/admin/categories`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/admin/categories`, { waitUntil: "networkidle" });
   await page.getByTestId("category-add").click();
   await expect(page).toHaveURL(/category=new/);
   const dialog = page.getByTestId("category-dialog");
@@ -84,6 +84,7 @@ test("login returnTo lands on the page and Back does not trap the form", async (
   await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
   await page.goto(`${BASE}/wishlist`, { waitUntil: "domcontentloaded" });
   await page.waitForURL(/\/login\?/, { timeout: 30_000 });
+  await page.waitForLoadState("networkidle");
   await page.locator('input[name="email"]').fill(BUYER.email);
   await page.locator('input[name="password"]').fill(BUYER.password);
   await page.locator('form button[type="submit"]').click();

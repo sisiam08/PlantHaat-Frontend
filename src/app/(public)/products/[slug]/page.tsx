@@ -130,7 +130,10 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       .replace(/^\w/, (letter) => letter.toUpperCase());
   const kindText = (key: string, fallback: string): string => {
     try {
-      return tKinds(key);
+      const value = tKinds(key);
+      // next-intl returns the namespaced key for a missing message in
+      // production, so treat that (and a thrown error) as "use the fallback".
+      return value.startsWith("productKinds.") ? fallback : value;
     } catch {
       return fallback;
     }

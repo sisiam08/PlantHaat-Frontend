@@ -252,6 +252,12 @@ function ProductBasicsForm({
     setAttributes({});
   }, [selectedKind]);
 
+  if (categories.isLoading) {
+    // The category select is uncontrolled; mounting it before the options exist
+    // leaves it showing the blank option even though the product has a category.
+    return <Skeleton className="h-64 w-full rounded-2xl" />;
+  }
+
   const submit = form.handleSubmit((values) => {
     const input: CreateProductInput = {
       categoryId: values.categoryId,
@@ -304,6 +310,15 @@ function ProductBasicsForm({
               ))}
             </select>
             <p className="text-xs text-muted-foreground">{t("categoryKindHint")}</p>
+            {product && selectedKind !== product.kind ? (
+              <p
+                role="status"
+                data-testid="kind-change-warning"
+                className="rounded-lg border border-border bg-secondary px-3 py-2 text-xs text-secondary-foreground"
+              >
+                {t("kindChangeWarning")}
+              </p>
+            ) : null}
             {form.formState.errors.categoryId ? (
               <p className="text-sm text-destructive">{form.formState.errors.categoryId.message}</p>
             ) : null}
@@ -823,7 +838,13 @@ function VariantsCard({ product }: { product: SellerProductView }) {
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <span>{t("variantsTitle")}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => setEditing("new")}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="variant-add"
+            onClick={() => setEditing("new")}
+          >
             {t("addVariant")}
           </Button>
         </CardTitle>
@@ -1060,7 +1081,12 @@ function VariantForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border p-3" noValidate>
+    <form
+      onSubmit={submit}
+      data-testid="variant-form"
+      className="grid gap-3 rounded-xl border border-border p-3"
+      noValidate
+    >
       <h3 className="font-medium">{variant ? t("editVariant") : t("newVariant")}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField

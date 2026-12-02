@@ -290,3 +290,30 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   The backend covers compare-price validation and placeholder normalisation by unit and e2e tests.
   Playwright browser checks for the badge and the no-Cloudinary-request placeholder remain a known
   gap because the isolated `:3002` stack was not restarted in this session.
+
+### 2026-12-02 Closing pass: live browser verification
+
+- **Real browser run.** Rebuilt `.next-test` from the latest code, reseeded the test DB and restarted
+  the isolated `:5001`/`:3002` stack. Real Chrome at 1280 and 360, en and bn, with axe, overflow and
+  console checks.
+- **Bugs found and fixed:** the seller category select could stay blank when the category list loaded
+  after the form (the skeleton now renders after all hooks and before the form); the PDP showed raw
+  `productKinds.*` keys for free-text attribute values in production (missing-message keys now fall
+  back to the humanised value); the admin/seller dead-session rewrite could bounce to `/login` when
+  the role was already cleared (panel paths now keep the dialog, and `/session-expired` is never
+  re-redirected); the seller header no longer calls the customer-only cart endpoint (403 console
+  noise).
+- **Kind-change warning.** Changing a product to a category of another kind shows a visible warning
+  that the old kind's fields are removed on save.
+- **Playwright:** `product-kinds` **9/9** (plant with/without pot, round/rectangular container and
+  cm/inch, soil, fertilizer, tool, seed, kind-change warning, activation blocked, PDP care vs
+  Specifications, plant-filter gating, axe/overflow/console at 360, bn labels); `product-display`
+  **6/6** (discount and no-discount PDP/card, cart/checkout no discount, equal/lower rejection,
+  static placeholder with zero Cloudinary requests, axe/overflow); Part 1 sessions/dialogs **23
+  passed / 1 skipped** (the skipped transient-refresh test cannot intercept the BFF's server-side
+  refresh; covered by unit tests).
+- **Full suites:** backend e2e **31 suites / 268 passed / 2 skipped** in four slices; backend unit
+  **56 / 381**; frontend Vitest **36 files / 139 tests** in two slices; typecheck and lint green
+  (0 errors, 13 pre-existing warnings); `.next-test` build and bundle budget green. Accelerated
+  two-tab real-Chrome soak at `REALTIME_MAX_AGE_SECONDS=60` ran **10 minutes** with zero dialogs,
+  redirects, refresh auth failures or page errors. The default 35-minute soak was not run.

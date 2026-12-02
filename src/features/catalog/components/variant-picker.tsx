@@ -220,7 +220,7 @@ export function VariantPicker({
         </div>
       ) : null}
 
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline gap-2" data-testid="pdp-price">
         <Price value={selected.price} locale={locale} size="lg" className="text-primary" />
         {showCompareAt ? (
           <>
