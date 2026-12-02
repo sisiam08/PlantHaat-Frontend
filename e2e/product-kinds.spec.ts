@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { BASE, API, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
+import { ADMIN, BASE, API, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
@@ -260,6 +260,95 @@ test("activation is blocked while required kind fields are missing", async ({
     expect(after.data.status).toBe("DRAFT");
   } finally {
     await api.delete(`/api/v1/seller/products/${productId}`);
+  }
+});
+
+test("admin categories warn about unset kinds and apply a suggestion", async ({
+  page,
+  playwright,
+}) => {
+  const admin = await loginApi(playwright, ADMIN);
+  const stamp = Date.now();
+  const created = await admin.post("/api/v1/admin/categories", {
+    data: { name: `Soil Test ${stamp}`, slug: `soil-test-${stamp}` },
+  });
+  expect(created.status()).toBe(201);
+  const categoryId = (await created.json()).data.id as string;
+
+  try {
+    await loginBrowser(page.context(), ADMIN);
+    await page.goto(`${BASE}/admin/categories`, { waitUntil: "networkidle" });
+    await expect(page.getByTestId("category-suggest-kinds")).toBeVisible();
+    await expect(page.getByText("No product type").first()).toBeVisible();
+    await page.getByTestId("category-suggest-kinds").click();
+    const dialog = page.getByTestId("suggest-kinds-dialog");
+    await expect(dialog).toBeVisible();
+    const select = dialog.getByLabel(`Soil Test ${stamp} — Product kind`);
+    await expect(select).toHaveValue("SOIL");
+    await dialog.getByRole("button", { name: /apply kinds/i }).click();
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    const list = await (await admin.get("/api/v1/admin/categories")).json();
+    const updated = (list.data as { id: string; productKind: string | null }[]).find(
+      (entry) => entry.id === categoryId,
+    );
+    expect(updated?.productKind).toBe("SOIL");
+  } finally {
+    await admin.delete(`/api/v1/admin/categories/${categoryId}`);
+  }
+});
+
+test("required markers and the legend render on the product form", async ({
+  page,
+  playwright,
+}) => {
+  await loginSeller(page, playwright);
+  await page.goto(`${BASE}/seller/products?product=new`, { waitUntil: "domcontentloaded" });
+  const dialog = page.getByTestId("product-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("#categoryId").selectOption({ label: "Test Plants" });
+  await expect(dialog.locator("#categoryId")).toHaveAttribute("aria-required", "true");
+  await expect(dialog.locator("#attr-plantType")).toHaveAttribute("aria-required", "true");
+  await expect(dialog.getByText(/required/i).first()).toBeVisible();
+  await dialog.getByRole("button", { name: /cancel/i }).click();
+});
+
+test("unset category shows the notice; explicit GENERIC shows generic fields", async ({
+  page,
+  playwright,
+}) => {
+  const admin = await loginApi(playwright, ADMIN);
+  const stamp = Date.now();
+  const unset = await admin.post("/api/v1/admin/categories", {
+    data: { name: `Unset ${stamp}`, slug: `unset-${stamp}` },
+  });
+  expect(unset.status()).toBe(201);
+  const unsetId = (await unset.json()).data.id as string;
+  const generic = await admin.post("/api/v1/admin/categories", {
+    data: { name: `Generic ${stamp}`, slug: `generic-${stamp}`, productKind: "GENERIC" },
+  });
+  expect(generic.status()).toBe(201);
+  const genericId = (await generic.json()).data.id as string;
+
+  try {
+    await loginSeller(page, playwright);
+    await page.goto(`${BASE}/seller/products?product=new`, { waitUntil: "domcontentloaded" });
+    const dialog = page.getByTestId("product-dialog");
+    await expect(dialog).toBeVisible();
+    const category = dialog.locator("#categoryId");
+
+    await category.selectOption({ label: `Unset ${stamp}` });
+    await expect(dialog.getByTestId("category-kind-missing")).toBeVisible();
+    await expect(dialog.getByLabel(/plant type/i)).toHaveCount(0);
+    await expect(dialog.getByLabel(/^material$/i)).toHaveCount(0);
+    await expect(dialog.getByLabel(/usage notes/i)).toHaveCount(0);
+
+    await category.selectOption({ label: `Generic ${stamp}` });
+    await expect(dialog.getByLabel(/^material$/i)).toBeVisible();
+    await expect(dialog.getByLabel(/usage notes/i)).toBeVisible();
+    await dialog.getByRole("button", { name: /cancel/i }).click();
+  } finally {
+    await admin.delete(`/api/v1/admin/categories/${unsetId}`);
+    await admin.delete(`/api/v1/admin/categories/${genericId}`);
   }
 });
 

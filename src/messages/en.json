@@ -15,7 +15,9 @@
   "quantityShort": "Qty {count}",
   "each": "each",
   "backHome": "Back to home",
-  "errorBody": "An unexpected error occurred. Please try again."
+  "errorBody": "An unexpected error occurred. Please try again.",
+  "required": "required",
+  "requiredLegend": "required"
  },
  "nav": {
   "home": "Home",
@@ -1569,7 +1571,8 @@
    "categoryKindHint": "The category decides which fields this product shows.",
    "originalPrice": "Original price (optional)",
    "originalPriceHint": "Leave empty to show no struck-through price or discount badge.",
-   "kindChangeWarning": "Changing to a different product kind removes the fields of the old kind when you save."
+   "kindChangeWarning": "Changing to a different product kind removes the fields of the old kind when you save.",
+   "categoryKindMissing": "This category has no product type yet; ask the admin to set one. You can still add the basic product details."
   },
   "orders": {
    "title": "Orders",
@@ -2278,7 +2281,15 @@
     "FERTILIZER": "Fertilizer",
     "TOOL": "Tool",
     "GENERIC": "Generic"
-   }
+   },
+   "kindNotSet": "Not set",
+   "noKind": "No product type",
+   "kindWarning": "{count, plural, one {# category has no product type} other {# categories have no product type}}",
+   "suggestKinds": "Suggest kinds",
+   "suggestKindsTitle": "Suggest product kinds",
+   "suggestKindsHint": "Review the suggested kind for each category, change any you disagree with, then apply. Products that only had the default Generic kind follow their category.",
+   "applyKinds": "Apply kinds",
+   "kindsApplied": "Product kinds updated"
   },
   "orderStatus": {
    "PENDING": "Pending",

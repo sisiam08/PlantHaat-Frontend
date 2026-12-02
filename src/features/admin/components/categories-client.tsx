@@ -2,12 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Sparkles, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -17,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -25,10 +27,15 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import {
+  FormField,
+  RequiredLegend,
+  RequiredMark,
+} from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { adminApi } from "../api";
+import { suggestKind } from "../suggest-kind";
 import type { AdminCategory, ProductKind } from "../types";
 
 const PRODUCT_KINDS: ProductKind[] = [
@@ -41,6 +48,7 @@ const PRODUCT_KINDS: ProductKind[] = [
   "GENERIC",
 ];
 
+
 export function CategoriesClient() {
   const t = useTranslations("admin.categories");
   const tCommon = useTranslations("admin.common");
@@ -50,8 +58,9 @@ export function CategoriesClient() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
+  const [localOpen, setLocalOpen] = useState(false);
   const editingId = categoryParam && categoryParam !== "new" ? categoryParam : null;
-  const open = Boolean(categoryParam);
+  const open = Boolean(categoryParam) || localOpen;
   const lastParam = useRef<string | null>(null);
 
   const query = useQuery({
@@ -85,7 +94,7 @@ export function CategoriesClient() {
     slug: "",
     parentId: "",
     imageUrl: "",
-    productKind: "GENERIC",
+    productKind: "",
     sortOrder: "0",
     isActive: true,
   };
@@ -94,14 +103,20 @@ export function CategoriesClient() {
   const isActive = useWatch({ control: form.control, name: "isActive" });
   const imageUrl = useWatch({ control: form.control, name: "imageUrl" });
   const [uploading, setUploading] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<Record<string, ProductKind>>({});
 
   const items = query.data ?? [];
+  const unsetKinds = items.filter((item) => item.productKind === null);
 
   useEffect(() => {
     if (categoryParam && editingId && query.isLoading) return;
     if (lastParam.current === categoryParam) return;
     lastParam.current = categoryParam;
     if (!categoryParam) {
+      // URL back/close is external state; syncing it is intentional here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocalOpen(false);
       form.reset(empty);
       return;
     }
@@ -114,7 +129,7 @@ export function CategoriesClient() {
             slug: category.slug,
             parentId: category.parentId ?? "",
             imageUrl: category.imageUrl ?? "",
-            productKind: category.productKind,
+            productKind: category.productKind ?? "",
             sortOrder: String(category.sortOrder),
             isActive: category.isActive,
           }
@@ -149,20 +164,24 @@ export function CategoriesClient() {
     slug: values.slug || undefined,
     parentId: values.parentId || undefined,
     imageUrl: values.imageUrl || undefined,
-    productKind: values.productKind as ProductKind,
+    productKind: values.productKind ? (values.productKind as ProductKind) : null,
     sortOrder: values.sortOrder ? Number(values.sortOrder) : undefined,
     isActive: values.isActive,
   });
 
   const closeDialog = () => {
     if (form.formState.isDirty && !window.confirm(t("unsavedConfirm"))) return;
+    flushSync(() => setLocalOpen(false));
     form.reset(empty);
-    router.replace(pathname, { scroll: false });
+    window.requestAnimationFrame(() => router.replace(pathname, { scroll: false }));
   };
 
   const openCreate = () => {
     form.reset(empty);
-    router.push(`${pathname}?category=new`, { scroll: false });
+    flushSync(() => setLocalOpen(true));
+    window.requestAnimationFrame(() =>
+      router.push(`${pathname}?category=new`, { scroll: false }),
+    );
   };
 
   const openEdit = (category: AdminCategory) => {
@@ -172,11 +191,14 @@ export function CategoriesClient() {
       slug: category.slug,
       parentId: category.parentId ?? "",
       imageUrl: category.imageUrl ?? "",
-      productKind: category.productKind,
+      productKind: category.productKind ?? "",
       sortOrder: String(category.sortOrder),
       isActive: category.isActive,
     });
-    router.push(`${pathname}?category=${encodeURIComponent(category.id)}`, { scroll: false });
+    flushSync(() => setLocalOpen(true));
+    window.requestAnimationFrame(() =>
+      router.push(`${pathname}?category=${encodeURIComponent(category.id)}`, { scroll: false }),
+    );
   };
 
   const save = useMutation({
@@ -185,6 +207,7 @@ export function CategoriesClient() {
         ? adminApi.updateCategory(editingId, toInput(values))
         : adminApi.createCategory(toInput(values)),
     onSuccess: async () => {
+      setLocalOpen(false);
       form.reset(empty);
       await invalidate();
       toast.success(editingId ? t("saved") : t("created"));
@@ -202,6 +225,31 @@ export function CategoriesClient() {
     onError: (error) => toastApiError(error, tErrors),
   });
 
+  const openSuggest = () => {
+    setSuggestions(
+      Object.fromEntries(
+        unsetKinds.map((category) => [category.id, suggestKind(category.name, category.nameBn)]),
+      ),
+    );
+    setSuggestOpen(true);
+  };
+
+  const applySuggestions = useMutation({
+    mutationFn: async () => {
+      await Promise.all(
+        Object.entries(suggestions).map(([id, productKind]) =>
+          adminApi.updateCategory(id, { productKind }),
+        ),
+      );
+    },
+    onSuccess: async () => {
+      await invalidate();
+      setSuggestOpen(false);
+      toast.success(t("kindsApplied"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
   const invalid = Boolean(
     editingId && !query.isLoading && items.length > 0 && !items.some((item) => item.id === editingId),
   );
@@ -214,6 +262,25 @@ export function CategoriesClient() {
           {t("add")}
         </Button>
       </div>
+
+      {unsetKinds.length > 0 ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary px-4 py-3 text-sm"
+        >
+          <p>{t("kindWarning", { count: unsetKinds.length })}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={openSuggest}
+            data-testid="category-suggest-kinds"
+          >
+            <Sparkles aria-hidden />
+            {t("suggestKinds")}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="grid gap-3">
         {query.isLoading ? <Skeleton className="h-20 w-full" /> : null}
@@ -233,7 +300,13 @@ export function CategoriesClient() {
                   <Badge variant={category.isActive ? "default" : "outline"}>
                     {category.isActive ? t("active") : t("inactive")}
                   </Badge>
-                  <Badge variant="secondary">{t(`kinds.${category.productKind}`)}</Badge>
+                  {category.productKind ? (
+                    <Badge variant="secondary">{t(`kinds.${category.productKind}`)}</Badge>
+                  ) : (
+                    <Badge variant="outline" className="border-dashed">
+                      {t("noKind")}
+                    </Badge>
+                  )}
                 </div>
                 <span className="text-xs text-muted-foreground">
                   /{category.slug} · {t("productsCount", { count: category._count.products })} ·{" "}
@@ -274,13 +347,14 @@ export function CategoriesClient() {
         }}
       >
         <DialogContent
-          className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
           data-testid="category-dialog"
         >
           <DialogHeader>
             <DialogTitle>{editingId ? t("editTitle") : t("add")}</DialogTitle>
             <DialogDescription>{t("dialogHint")}</DialogDescription>
           </DialogHeader>
+          <DialogBody className="px-1 pb-1">
           {invalid ? (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-6 text-center text-sm text-muted-foreground">
               {t("notFound")}
@@ -291,8 +365,10 @@ export function CategoriesClient() {
               className="grid gap-4 sm:grid-cols-2"
               noValidate
             >
+              <RequiredLegend className="sm:col-span-2" />
               <FormField
                 label={t("name")}
+                required
                 error={form.formState.errors.name?.message}
                 {...form.register("name")}
               />
@@ -322,6 +398,7 @@ export function CategoriesClient() {
                   className="h-10 rounded-full border border-input bg-background px-4 text-sm"
                   {...form.register("productKind")}
                 >
+                  <option value="">{t("kindNotSet")}</option>
                   {PRODUCT_KINDS.map((kind) => (
                     <option key={kind} value={kind}>
                       {t(`kinds.${kind}`)}
@@ -331,7 +408,10 @@ export function CategoriesClient() {
                 <p className="text-xs text-muted-foreground">{t("productKindHint")}</p>
               </div>
               <div className="grid gap-1.5 sm:col-span-2">
-                <Label>{t("image")}</Label>
+                <Label>
+                  {t("image")}
+                  {!editingId ? <RequiredMark /> : null}
+                </Label>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/40 ring-1 ring-border/40">
                     {imageUrl ? (
@@ -392,6 +472,64 @@ export function CategoriesClient() {
               </div>
             </form>
           )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={suggestOpen} onOpenChange={setSuggestOpen}>
+        <DialogContent
+          className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl"
+          data-testid="suggest-kinds-dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>{t("suggestKindsTitle")}</DialogTitle>
+            <DialogDescription>{t("suggestKindsHint")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {unsetKinds.map((category) => (
+              <div
+                key={category.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
+              >
+                <div className="grid gap-0.5">
+                  <span className="font-medium">{category.name}</span>
+                  {category.nameBn ? (
+                    <span className="text-xs text-muted-foreground">{category.nameBn}</span>
+                  ) : null}
+                </div>
+                <select
+                  aria-label={`${category.name} — ${t("productKind")}`}
+                  className="h-10 rounded-full border border-input bg-background px-3 text-sm"
+                  value={suggestions[category.id] ?? "GENERIC"}
+                  onChange={(event) =>
+                    setSuggestions((current) => ({
+                      ...current,
+                      [category.id]: event.target.value as ProductKind,
+                    }))
+                  }
+                >
+                  {PRODUCT_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {t(`kinds.${kind}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+          <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+            <Button
+              type="button"
+              variant="cta"
+              disabled={applySuggestions.isPending || unsetKinds.length === 0}
+              onClick={() => applySuggestions.mutate()}
+            >
+              {t("applyKinds")}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setSuggestOpen(false)}>
+              {tCommon("cancel")}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

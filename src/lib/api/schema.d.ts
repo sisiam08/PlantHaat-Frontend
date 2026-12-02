@@ -4666,10 +4666,10 @@ export interface components {
             imageUrl: string | null;
             parentId: string | null;
             /**
-             * @description Product kind inherited from the category
-             * @enum {string}
+             * @description Product kind inherited from the category; null means not set
+             * @enum {string|null}
              */
-            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
             sortOrder: number;
             /** @description Visible, in-stock products; child categories are counted into the parent */
             productCount: number;
@@ -5115,8 +5115,8 @@ export interface components {
             id: string;
             name: string;
             slug: string;
-            /** @enum {string} */
-            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            /** @enum {string|null} */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
         };
         SellerProductListItemDto: {
             id: string;
@@ -5177,8 +5177,8 @@ export interface components {
             name: string;
             nameBn: string | null;
             slug: string;
-            /** @enum {string} */
-            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            /** @enum {string|null} */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
         };
         SellerVariantDto: {
             id: string;
@@ -7731,6 +7731,8 @@ export interface components {
             slug: string;
             parentId: string | null;
             imageUrl: string | null;
+            /** @enum {string|null} */
+            productKind: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
             sortOrder: number;
             isActive: boolean;
             /** Format: date-time */
@@ -7749,10 +7751,10 @@ export interface components {
             parentId?: string;
             imageUrl?: string;
             /**
-             * @description What this category sells; inherited by new subcategories. Defaults to GENERIC.
-             * @enum {string}
+             * @description What this category sells; inherited by new subcategories. Omit or null means not set; GENERIC is an explicit choice.
+             * @enum {string|null}
              */
-            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
             sortOrder?: number;
             isActive?: boolean;
         };
@@ -7763,10 +7765,10 @@ export interface components {
             parentId?: string;
             imageUrl?: string;
             /**
-             * @description What this category sells; inherited by new subcategories. Defaults to GENERIC.
-             * @enum {string}
+             * @description What this category sells; inherited by new subcategories. Omit or null means not set; GENERIC is an explicit choice.
+             * @enum {string|null}
              */
-            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC";
+            productKind?: "PLANT" | "SEED" | "CONTAINER" | "SOIL" | "FERTILIZER" | "TOOL" | "GENERIC" | null;
             sortOrder?: number;
             isActive?: boolean;
         };

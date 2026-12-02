@@ -222,7 +222,7 @@ export interface AdminCategory {
   slug: string;
   parentId: string | null;
   imageUrl: string | null;
-  productKind: ProductKind;
+  productKind: ProductKind | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -235,7 +235,7 @@ export interface CategoryInput {
   slug?: string;
   parentId?: string;
   imageUrl?: string;
-  productKind?: ProductKind;
+  productKind?: ProductKind | null;
   sortOrder?: number;
   isActive?: boolean;
 }

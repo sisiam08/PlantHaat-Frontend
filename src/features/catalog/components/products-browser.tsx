@@ -52,8 +52,8 @@ const PRICE_DEBOUNCE_MS = 350;
 export interface CategoryFilterOption {
   value: string;
   label: string;
-  kind: string;
-  children: { value: string; label: string; kind: string }[];
+  kind: string | null;
+  children: { value: string; label: string; kind: string | null }[];
 }
 
 function dedupe(pages: CatalogPage[] | undefined): ProductCardData[] {

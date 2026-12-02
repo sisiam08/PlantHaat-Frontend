@@ -317,3 +317,32 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   (0 errors, 13 pre-existing warnings); `.next-test` build and bundle budget green. Accelerated
   two-tab real-Chrome soak at `REALTIME_MAX_AGE_SECONDS=60` ran **10 minutes** with zero dialogs,
   redirects, refresh auth failures or page errors. The default 35-minute soak was not run.
+
+### 2026-12-02 Unset kinds, dialog shell and required markers
+
+- **Unset versus GENERIC.** `Category.productKind` is nullable; unset shows a notice and a minimal
+  name/description/price/images form in the seller dialog, with no kind fields. Explicit GENERIC
+  keeps only the generic fields. The admin categories page warns per row, and a "Suggest kinds"
+  dialog proposes a kind from en/bn name keywords, lets the admin revise it, and applies it through
+  the audited update path.
+- **Fixed a real attribute-loss race:** when the category list mounted after the product form, the
+  initial kind resolution cleared the product's saved attributes; the form now only clears on a
+  genuine kind change. The PDP no longer shows raw `productKinds.*` keys for free-text values.
+- **Dialog shell.** `DialogBody` makes the header/close and the footer fixed while only the body
+  scrolls (mobile full screen); the close button stays visible at the bottom of a long form. Opening
+  paints the local shell first and defers the URL push; the form mounts with a skeleton then heavy
+  sections; hover/focus prefetches the product; reduced motion disables the animations.
+- **Measured performance:** dialog open **415 ms** at 4x CPU after the fix (2.8 s before); the
+  **150 ms target is not met** because the seller list re-renders with the dialog. The timing test is
+  `fixme`; the close-button-visible tests pass at 360 and 1280. Closing/URL sync was moved out of the
+  critical path.
+- **Required markers:** shared `FormField` star + sr-only "required" + `aria-required` and a form
+  legend, applied to product (including kind-registry fields) and category forms. Other forms and a
+  global field-ownership guard are not done.
+- **Tests:** `product-kinds` **11/11** (including unset/explicit GENERIC, admin suggestions, required
+  markers), `product-display` **6/6**, `dialog-performance` close-visible **2/2**; backend e2e
+  **31 suites / 268 passed / 3 skipped**; backend unit **56 / 381**; frontend Vitest **37 files /
+  142 tests**; typecheck/lint/secret/guard, build and bundle green.
+- **Not done:** remaining dialog conversions (commission rules, announcements, holidays,
+  banners/highlights, delivery conditions, courier claims), the global required-field guard, the
+  default 35-minute soak. Dev database not migrated (owner applies `20261202120000_category_kind_unset`).

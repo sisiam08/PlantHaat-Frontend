@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import { FormField, RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { apiGet } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -38,12 +38,17 @@ import type {
 
 type AttrState = Record<string, unknown>;
 
-function flattenCategories(nodes: CategoryNode[]): { id: string; label: string; kind: ProductKind }[] {
-  const options: { id: string; label: string; kind: ProductKind }[] = [];
+type ProductSubmitExtras = { price?: number; images?: string[] };
+type ProductSubmit = (input: CreateProductInput, extras?: ProductSubmitExtras) => void;
+
+function flattenCategories(
+  nodes: CategoryNode[],
+): { id: string; label: string; kind: ProductKind | null }[] {
+  const options: { id: string; label: string; kind: ProductKind | null }[] = [];
   for (const node of nodes) {
     options.push({ id: node.id, label: node.name, kind: node.productKind });
     for (const child of node.children) {
-      options.push({ id: child.id, label: `— ${child.name}`, kind: child.productKind });
+      options.push({ id: child.id, label: `- ${child.name}`, kind: child.productKind });
     }
   }
   return options;
@@ -84,7 +89,34 @@ export function ProductForm({
   const tErrors = useTranslations("errors");
 
   const create = useMutation({
-    mutationFn: (input: CreateProductInput) => sellerApi.createProduct(input),
+    mutationFn: async ({
+      input,
+      extras,
+    }: {
+      input: CreateProductInput;
+      extras?: ProductSubmitExtras;
+    }) => {
+      const product = await sellerApi.createProduct(input);
+      if (extras?.price && extras.price > 0) {
+        await sellerApi.addVariant(product.id, {
+          name: "Standard",
+          price: extras.price,
+          stockQty: 0,
+          lowStockThreshold: 3,
+          isActive: true,
+          sortOrder: 0,
+          attributes: {},
+        });
+      }
+      for (const [index, url] of (extras?.images ?? []).entries()) {
+        await sellerApi.addImage(product.id, {
+          url,
+          isPrimary: index === 0,
+          sortOrder: index,
+        });
+      }
+      return product;
+    },
     onSuccess: async (product) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.products() });
       toast.success(t("created"));
@@ -96,7 +128,7 @@ export function ProductForm({
 
   return (
     <ProductBasicsForm
-      onSubmit={(input) => create.mutate(input)}
+      onSubmit={(input, extras) => create.mutate({ input, extras })}
       pending={create.isPending}
       onCancel={onCancel}
     />
@@ -135,6 +167,14 @@ export function ProductEditor({
     onError: (error) => toastApiError(error, tErrors),
   });
 
+  // Render the basics first; the variant/image/status sections are heavy and
+  // mount after the dialog has painted.
+  const [showExtras, setShowExtras] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowExtras(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   if (product.isLoading) {
     return <Skeleton className="h-64 w-full rounded-2xl" />;
   }
@@ -159,9 +199,15 @@ export function ProductEditor({
         pending={update.isPending}
         onCancel={onCancel}
       />
-      <StatusCard product={data} />
-      <VariantsCard product={data} />
-      <ImagesCard product={data} />
+      {showExtras ? (
+        <>
+          <StatusCard product={data} />
+          <VariantsCard product={data} />
+          <ImagesCard product={data} />
+        </>
+      ) : (
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      )}
     </div>
   );
 }
@@ -175,12 +221,13 @@ function ProductBasicsForm({
   onCancel,
 }: {
   product?: SellerProductView;
-  onSubmit: (input: CreateProductInput) => void;
+  onSubmit: ProductSubmit;
   pending: boolean;
   onCancel?: () => void;
 }) {
   const t = useTranslations("seller.products");
   const tKinds = useTranslations("productKinds");
+  const tErrors = useTranslations("errors");
   const categories = useQuery({
     queryKey: queryKeys.catalog.categories,
     queryFn: () => apiGet<CategoryNode[]>("/categories").then((result) => result.data),
@@ -236,16 +283,28 @@ function ProductBasicsForm({
   );
 
   const options = flattenCategories(categories.data ?? []);
-  const selectedKind =
-    options.find((option) => option.id === categoryId)?.kind ?? product?.kind ?? "GENERIC";
-  const definition = kindDefinition(registry.data?.kinds, selectedKind);
+  const selectedCategory = options.find((option) => option.id === categoryId);
+  const selectedKind: ProductKind | null = selectedCategory ? selectedCategory.kind : null;
+  const categoryUnset = Boolean(categoryId) && selectedKind === null;
+  const definition = kindDefinition(registry.data?.kinds, selectedKind ?? undefined);
   const productFields = definition?.fields.filter((field) => field.scope === "product") ?? [];
 
   const [attributes, setAttributes] = useState<AttrState>(() => ({
     ...(product?.attributes ?? {}),
   }));
-  const lastKind = useRef<ProductKind | undefined>(product?.kind);
+  const [minimalPrice, setMinimalPrice] = useState("");
+  const [minimalImages, setMinimalImages] = useState<string[]>([]);
+  const [minimalUploading, setMinimalUploading] = useState(false);
+  const [minimalError, setMinimalError] = useState<string | null>(null);
+  const lastKind = useRef<ProductKind | null | undefined>(undefined);
   useEffect(() => {
+    // Wait for the category list to resolve before recording the initial kind;
+    // otherwise loading the list would wipe the product's saved attributes.
+    if (selectedKind === null) return;
+    if (lastKind.current === undefined) {
+      lastKind.current = selectedKind;
+      return;
+    }
     if (lastKind.current === selectedKind) return;
     lastKind.current = selectedKind;
     // Fields of the previous kind no longer apply; the server also clears them.
@@ -258,7 +317,37 @@ function ProductBasicsForm({
     return <Skeleton className="h-64 w-full rounded-2xl" />;
   }
 
+  const onMinimalImage = async (file: File) => {
+    setMinimalUploading(true);
+    try {
+      const stored = await uploadsApi.image(file, "product");
+      setMinimalImages((current) => [...current, stored.url]);
+    } catch (error) {
+      toastApiError(error, tErrors);
+    } finally {
+      setMinimalUploading(false);
+    }
+  };
+
   const submit = form.handleSubmit((values) => {
+    if (categoryUnset) {
+      const price = Number(minimalPrice);
+      if (!minimalPrice.trim() || !Number.isFinite(price) || price <= 0) {
+        setMinimalError(t("validation.price"));
+        return;
+      }
+      setMinimalError(null);
+      onSubmit(
+        {
+          categoryId: values.categoryId,
+          name: values.name.trim(),
+          description: values.description.trim(),
+          attributes: {},
+        },
+        { price, images: minimalImages },
+      );
+      return;
+    }
     const input: CreateProductInput = {
       categoryId: values.categoryId,
       name: values.name.trim(),
@@ -295,10 +384,15 @@ function ProductBasicsForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="grid gap-4" noValidate>
+          <RequiredLegend />
           <div className="grid gap-1.5">
-            <Label htmlFor="categoryId">{t("category")}</Label>
+            <Label htmlFor="categoryId">
+              {t("category")}
+              <RequiredMark />
+            </Label>
             <select
               id="categoryId"
+              aria-required
               className="h-10 rounded-full border border-input bg-background px-4 text-sm"
               {...form.register("categoryId")}
             >
@@ -310,7 +404,16 @@ function ProductBasicsForm({
               ))}
             </select>
             <p className="text-xs text-muted-foreground">{t("categoryKindHint")}</p>
-            {product && selectedKind !== product.kind ? (
+            {categoryUnset ? (
+              <p
+                role="status"
+                data-testid="category-kind-missing"
+                className="rounded-lg border border-border bg-secondary px-3 py-2 text-xs text-secondary-foreground"
+              >
+                {t("categoryKindMissing")}
+              </p>
+            ) : null}
+            {!categoryUnset && product && selectedKind !== product.kind ? (
               <p
                 role="status"
                 data-testid="kind-change-warning"
@@ -327,15 +430,19 @@ function ProductBasicsForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               label={t("name")}
+              required
               error={form.formState.errors.name?.message}
               {...form.register("name")}
             />
-            <FormField label={t("nameBn")} {...form.register("nameBn")} />
+            {!categoryUnset ? <FormField label={t("nameBn")} {...form.register("nameBn")} /> : null}
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor="description">{t("description")}</Label>
-            <Textarea id="description" rows={4} {...form.register("description")} />
+            <Label htmlFor="description">
+              {t("description")}
+              <RequiredMark />
+            </Label>
+            <Textarea id="description" rows={4} aria-required {...form.register("description")} />
             {form.formState.errors.description ? (
               <p className="text-sm text-destructive">
                 {form.formState.errors.description.message}
@@ -343,13 +450,69 @@ function ProductBasicsForm({
             ) : null}
           </div>
 
-          {definition ? (
+          {categoryUnset ? (
+            <div className="grid gap-4 rounded-xl border border-border/60 p-3 sm:grid-cols-2">
+              <FormField
+                label={t("price")}
+                required
+                inputMode="decimal"
+                value={minimalPrice}
+                error={minimalError ?? undefined}
+                onChange={(event) => {
+                  setMinimalPrice(event.target.value);
+                  setMinimalError(null);
+                }}
+              />
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label>{t("imagesTitle")}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {minimalImages.map((url) => (
+                    <div key={url} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt=""
+                        className="h-20 w-20 rounded-xl border border-border object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute top-0 right-0"
+                        onClick={() =>
+                          setMinimalImages((current) => current.filter((item) => item !== url))
+                        }
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <label className="inline-flex min-h-10 w-fit cursor-pointer items-center rounded-full border border-input px-4 text-sm">
+                  {minimalUploading ? t("uploading") : t("uploadImage")}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    disabled={minimalUploading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void onMinimalImage(file);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+          ) : null}
+
+          {definition && !categoryUnset ? (
             <div className="grid gap-4 rounded-xl border border-border/60 p-3">
               <h3 className="text-sm font-semibold">{t("kindDetails")}</h3>
               {registry.isLoading ? <Skeleton className="h-20 w-full" /> : null}
               <KindFields
                 fields={productFields}
-                kind={selectedKind}
+                kind={selectedKind ?? "GENERIC"}
                 attributes={attributes}
                 context={attributes}
                 onChange={(key, value) =>
@@ -359,9 +522,15 @@ function ProductBasicsForm({
             </div>
           ) : null}
 
-          <FormField label={t("tags")} placeholder={t("tagsHint")} {...form.register("tags")} />
+          {!categoryUnset ? (
+            <>
+              <FormField
+                label={t("tags")}
+                placeholder={t("tagsHint")}
+                {...form.register("tags")}
+              />
 
-          <div className="grid gap-4 rounded-xl border border-border/60 p-3 sm:grid-cols-2">
+              <div className="grid gap-4 rounded-xl border border-border/60 p-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="weightKg">{t("weightKg")}</Label>
               <Input
@@ -401,7 +570,9 @@ function ProductBasicsForm({
                 total: Math.max(0, 13 - (extraAfter || 10)) * (extraPerUnit || 10),
               })}
             </p>
-          </div>
+              </div>
+            </>
+          ) : null}
           <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <Button type="submit" variant="cta" disabled={pending}>
               {product ? t("save") : t("create")}
@@ -485,10 +656,14 @@ function AttributeField({
       <div className="flex items-center gap-3 self-end">
         <Switch
           id={`attr-${field.key}`}
+          aria-required={field.required || undefined}
           checked={value === true}
           onCheckedChange={onValue}
         />
-        <Label htmlFor={`attr-${field.key}`}>{label}</Label>
+        <Label htmlFor={`attr-${field.key}`}>
+          {label}
+          {field.required ? <RequiredMark /> : null}
+        </Label>
       </div>
     );
   }
@@ -497,7 +672,10 @@ function AttributeField({
     const selected = Array.isArray(value) ? (value as string[]) : [];
     return (
       <div className="grid gap-1.5 sm:col-span-2">
-        <Label>{label}</Label>
+        <Label>
+          {label}
+          {field.required ? <RequiredMark /> : null}
+        </Label>
         <div className="flex flex-wrap gap-2">
           {(field.options ?? []).map((option) => {
             const active = selected.includes(option);
@@ -531,10 +709,11 @@ function AttributeField({
       <div className="grid gap-1.5">
         <Label htmlFor={`attr-${field.key}`}>
           {label}
-          {field.required ? <span className="text-destructive"> *</span> : null}
+          {field.required ? <RequiredMark /> : null}
         </Label>
         <select
           id={`attr-${field.key}`}
+          aria-required={field.required || undefined}
           className="h-10 rounded-full border border-input bg-background px-4 text-sm"
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onValue(event.target.value)}
@@ -555,10 +734,11 @@ function AttributeField({
       <div className="grid gap-1.5 sm:col-span-2">
         <Label htmlFor={`attr-${field.key}`}>
           {label}
-          {field.required ? <span className="text-destructive"> *</span> : null}
+          {field.required ? <RequiredMark /> : null}
         </Label>
         <Textarea
           id={`attr-${field.key}`}
+          aria-required={field.required || undefined}
           rows={3}
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onValue(event.target.value)}
@@ -573,11 +753,12 @@ function AttributeField({
       <div className="grid gap-1.5">
         <Label htmlFor={`attr-${field.key}`}>
           {label}
-          {field.required ? <span className="text-destructive"> *</span> : null}
+          {field.required ? <RequiredMark /> : null}
         </Label>
         <div className="flex gap-2">
           <Input
             id={`attr-${field.key}`}
+            aria-required={field.required || undefined}
             inputMode="decimal"
             value={value === undefined || value === null ? "" : String(value)}
             onChange={(event) => onValue(event.target.value)}
@@ -604,9 +785,13 @@ function AttributeField({
   if (field.type === "date") {
     return (
       <div className="grid gap-1.5">
-        <Label htmlFor={`attr-${field.key}`}>{label}</Label>
+        <Label htmlFor={`attr-${field.key}`}>
+          {label}
+          {field.required ? <RequiredMark /> : null}
+        </Label>
         <Input
           id={`attr-${field.key}`}
+          aria-required={field.required || undefined}
           type="date"
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onValue(event.target.value)}
@@ -620,11 +805,12 @@ function AttributeField({
     <div className="grid gap-1.5">
       <Label htmlFor={`attr-${field.key}`}>
         {label}
-        {field.required ? <span className="text-destructive"> *</span> : null}
+        {field.required ? <RequiredMark /> : null}
       </Label>
       <div className="flex items-center gap-2">
         <Input
           id={`attr-${field.key}`}
+          aria-required={field.required || undefined}
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onValue(event.target.value)}
         />
@@ -1091,12 +1277,14 @@ function VariantForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           label={t("variantName")}
+          required
           placeholder={t("variantNameHint")}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <FormField
           label={t("price")}
+          required
           inputMode="decimal"
           value={price}
           onChange={(e) => setPrice(e.target.value)}

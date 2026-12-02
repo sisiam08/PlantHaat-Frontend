@@ -1,8 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -69,8 +71,31 @@ export function ProductsList({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const productParam = searchParams.get("product");
-  const editingProductId = productParam && productParam !== "new" ? productParam : null;
-  const productOpen = Boolean(productParam);
+  const [localOpen, setLocalOpen] = useState(false);
+  const [localProduct, setLocalProduct] = useState<string | null>(null);
+  const [contentReady, setContentReady] = useState(false);
+  const currentProduct = productParam ?? localProduct;
+  const editingProductId = currentProduct && currentProduct !== "new" ? currentProduct : null;
+  const productOpen = Boolean(currentProduct) || localOpen;
+
+  useEffect(() => {
+    if (!productParam) {
+      // URL back/close is external state; syncing it is intentional here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocalOpen(false);
+      setLocalProduct(null);
+    }
+  }, [productParam]);
+
+  useEffect(() => {
+    if (!productOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setContentReady(false);
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => setContentReady(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [productOpen]);
 
   const activeStatus = FILTERS.includes(initialStatus as "ALL" | ProductStatus)
     ? (initialStatus as "ALL" | ProductStatus)
@@ -102,11 +127,29 @@ export function ProductsList({
   const openProduct = (value: "new" | string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("product", value);
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    // Paint the shell before the router transition so the click feels instant.
+    flushSync(() => {
+      setLocalOpen(true);
+      setLocalProduct(value);
+    });
+    window.requestAnimationFrame(() =>
+      router.push(`${pathname}?${params.toString()}`, { scroll: false }),
+    );
   };
 
   const closeProduct = () => {
-    router.replace(cleanListUrl(), { scroll: false });
+    flushSync(() => {
+      setLocalOpen(false);
+      setLocalProduct(null);
+    });
+    window.requestAnimationFrame(() => router.replace(cleanListUrl(), { scroll: false }));
+  };
+
+  const prefetchProduct = (id: string) => {
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.seller.product(id),
+      queryFn: () => sellerApi.getProduct(id),
+    });
   };
 
   const setStatus = useMutation({
@@ -197,6 +240,8 @@ export function ProductsList({
                     <button
                       type="button"
                       onClick={() => openProduct(product.id)}
+                      onPointerEnter={() => prefetchProduct(product.id)}
+                      onFocus={() => prefetchProduct(product.id)}
                       className="truncate font-medium text-start hover:underline"
                     >
                       {locale === "bn" && product.nameBn ? product.nameBn : product.name}
@@ -217,6 +262,8 @@ export function ProductsList({
                     variant="outline"
                     size="sm"
                     onClick={() => openProduct(product.id)}
+                    onPointerEnter={() => prefetchProduct(product.id)}
+                    onFocus={() => prefetchProduct(product.id)}
                   >
                     {t("edit")}
                   </Button>
@@ -275,26 +322,32 @@ export function ProductsList({
 
       <Dialog open={productOpen} onOpenChange={(next) => !next && closeProduct()}>
         <DialogContent
-          className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-4xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
           data-testid="product-dialog"
         >
           <DialogHeader>
             <DialogTitle>{editingProductId ? t("editTitle") : t("newTitle")}</DialogTitle>
             <DialogDescription>{t("dialogHint")}</DialogDescription>
           </DialogHeader>
-          {productOpen ? (
-            <div key={productParam ?? "closed"}>
-              {editingProductId ? (
-                <ProductEditor
-                  id={editingProductId}
-                  onSaved={closeProduct}
-                  onCancel={closeProduct}
-                />
-              ) : (
-                <ProductForm onSaved={closeProduct} onCancel={closeProduct} />
-              )}
-            </div>
-          ) : null}
+          <DialogBody>
+            {productOpen ? (
+              <div key={currentProduct ?? "closed"} className="px-1 pb-1">
+                {contentReady ? (
+                  editingProductId ? (
+                    <ProductEditor
+                      id={editingProductId}
+                      onSaved={closeProduct}
+                      onCancel={closeProduct}
+                    />
+                  ) : (
+                    <ProductForm onSaved={closeProduct} onCancel={closeProduct} />
+                  )
+                ) : (
+                  <Skeleton className="h-64 w-full rounded-2xl" />
+                )}
+              </div>
+            ) : null}
+          </DialogBody>
         </DialogContent>
       </Dialog>
 
