@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { uploadsApi } from "@/features/uploads/api";
 import { ProductEditor, ProductForm } from "./product-form";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatPriceRange } from "@/lib/format/money";
@@ -74,9 +75,26 @@ export function ProductsList({
   const [localOpen, setLocalOpen] = useState(false);
   const [localProduct, setLocalProduct] = useState<string | null>(null);
   const [contentReady, setContentReady] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<{
+    id: string;
+    status: "ACTIVE" | "INACTIVE";
+  } | null>(null);
+  const dirtyRef = useRef(false);
+  const draftUrlsRef = useRef<string[]>([]);
   const currentProduct = productParam ?? localProduct;
   const editingProductId = currentProduct && currentProduct !== "new" ? currentProduct : null;
   const productOpen = Boolean(currentProduct) || localOpen;
+
+  const handleDirtyChange = useCallback((next: boolean) => {
+    dirtyRef.current = next;
+    setDirty(next);
+  }, []);
+
+  const handleDraftUrlsChange = useCallback((urls: string[]) => {
+    draftUrlsRef.current = urls;
+  }, []);
 
   useEffect(() => {
     if (!productParam) {
@@ -117,12 +135,12 @@ export function ProductsList({
     router.replace(qs ? `/seller/products?${qs}` : "/seller/products");
   };
 
-  const cleanListUrl = () => {
+  const cleanListUrl = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("product");
     const qs = params.toString();
     return qs ? `${pathname}?${qs}` : pathname;
-  };
+  }, [pathname, searchParams]);
 
   const openProduct = (value: "new" | string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -131,19 +149,69 @@ export function ProductsList({
     flushSync(() => {
       setLocalOpen(true);
       setLocalProduct(value);
+      setDirty(false);
+      dirtyRef.current = false;
     });
     window.requestAnimationFrame(() =>
       router.push(`${pathname}?${params.toString()}`, { scroll: false }),
     );
   };
 
-  const closeProduct = () => {
+  const finishClose = useCallback(() => {
+    draftUrlsRef.current = [];
     flushSync(() => {
       setLocalOpen(false);
       setLocalProduct(null);
+      setDirty(false);
+      dirtyRef.current = false;
+      setDiscardOpen(false);
     });
     window.requestAnimationFrame(() => router.replace(cleanListUrl(), { scroll: false }));
+  }, [cleanListUrl, router]);
+
+  const discardDrafts = useCallback(async () => {
+    const urls = draftUrlsRef.current;
+    if (urls.length === 0) return;
+    try {
+      await uploadsApi.discardDrafts(urls);
+      draftUrlsRef.current = [];
+    } catch (error) {
+      toastApiError(error, tErrors);
+      toast.error(t("draftDiscardFailed"));
+    }
+  }, [t, tErrors]);
+
+  const requestClose = useCallback(() => {
+    if (dirtyRef.current) {
+      setDiscardOpen(true);
+      return;
+    }
+    void discardDrafts();
+    finishClose();
+  }, [discardDrafts, finishClose]);
+
+  const discardAndClose = () => {
+    void discardDrafts();
+    finishClose();
   };
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (!productOpen || !dirtyRef.current) return;
+      const params = new URLSearchParams(window.location.search);
+      if (!params.get("product")) {
+        params.set("product", currentProduct ?? "new");
+        window.history.pushState(
+          null,
+          "",
+          `${window.location.pathname}?${params.toString()}`,
+        );
+        setDiscardOpen(true);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [currentProduct, productOpen]);
 
   const prefetchProduct = (id: string) => {
     void queryClient.prefetchQuery({
@@ -273,7 +341,7 @@ export function ProductsList({
                     size="sm"
                     disabled={setStatus.isPending}
                     onClick={() =>
-                      setStatus.mutate({
+                      setStatusTarget({
                         id: product.id,
                         status: canActivate ? "ACTIVE" : "INACTIVE",
                       })
@@ -320,10 +388,56 @@ export function ProductsList({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={productOpen} onOpenChange={(next) => !next && closeProduct()}>
+      <AlertDialog open={statusTarget !== null} onOpenChange={(open) => !open && setStatusTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {statusTarget?.status === "ACTIVE"
+                ? t("activateConfirmTitle")
+                : t("deactivateConfirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusTarget?.status === "ACTIVE"
+                ? t("activateConfirmBody")
+                : t("deactivateConfirmBody")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (statusTarget) {
+                  setStatus.mutate(statusTarget);
+                }
+                setStatusTarget(null);
+              }}
+            >
+              {statusTarget?.status === "ACTIVE"
+                ? t("confirmActivate")
+                : t("confirmDeactivate")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("unsavedTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("unsavedBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
+            <AlertDialogAction onClick={discardAndClose}>{t("discard")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={productOpen} onOpenChange={(next) => !next && requestClose()}>
         <DialogContent
           className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-4xl max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
           data-testid="product-dialog"
+          data-dirty={dirty ? "true" : "false"}
         >
           <DialogHeader>
             <DialogTitle>{editingProductId ? t("editTitle") : t("newTitle")}</DialogTitle>
@@ -336,11 +450,18 @@ export function ProductsList({
                   editingProductId ? (
                     <ProductEditor
                       id={editingProductId}
-                      onSaved={closeProduct}
-                      onCancel={closeProduct}
+                      onSaved={finishClose}
+                      onCancel={requestClose}
+                      onDirtyChange={handleDirtyChange}
+                      onDraftUrlsChange={handleDraftUrlsChange}
                     />
                   ) : (
-                    <ProductForm onSaved={closeProduct} onCancel={closeProduct} />
+                    <ProductForm
+                      onSaved={finishClose}
+                      onCancel={requestClose}
+                      onDirtyChange={handleDirtyChange}
+                      onDraftUrlsChange={handleDraftUrlsChange}
+                    />
                   )
                 ) : (
                   <Skeleton className="h-64 w-full rounded-2xl" />

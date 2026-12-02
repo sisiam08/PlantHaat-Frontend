@@ -51,7 +51,13 @@ export function toApiError(error: unknown): ApiError {
     const status = axiosError.response?.status ?? 0;
     const body = axiosError.response?.data;
     if (isErrorEnvelope(body)) {
-      return new ApiError(body.error.code, status || body.statusCode, body.error.details, body.error.message);
+      return new ApiError(
+        body.error.code,
+        status || body.statusCode,
+        body.error.details,
+        body.error.message,
+        body.requestId,
+      );
     }
     if (axiosError.code === "ECONNABORTED" || axiosError.code === "ETIMEDOUT") {
       return new ApiError("TIMEOUT", status);

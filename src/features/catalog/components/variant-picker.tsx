@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FixedBar } from "@/components/layout/fixed-bar";
 import { useAuth } from "@/features/auth/auth-provider";
+import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { cartApi } from "@/features/cart/api";
 import { addGuestLine } from "@/features/cart/guest-cart";
 import type { CartView } from "@/features/cart/types";
@@ -142,7 +143,7 @@ export function VariantPicker({
       toast.error(
         error instanceof ApiError && error.code === "INSUFFICIENT_STOCK"
           ? t("outOfStock")
-          : tCart("addFailed"),
+          : apiErrorMessage(error, tErrors),
       );
     } finally {
       setAdding(false);
@@ -167,9 +168,9 @@ export function VariantPicker({
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.wishlist() });
       setOptimisticWishlist(null);
-    } catch {
+    } catch (error) {
       setOptimisticWishlist(null);
-      toast.error(tErrors("generic"));
+      toast.error(apiErrorMessage(error, tErrors));
     } finally {
       setWishlistBusy(false);
     }

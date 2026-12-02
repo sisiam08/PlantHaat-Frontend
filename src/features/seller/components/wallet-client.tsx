@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/lib/api/query-keys";
-import { ApiError } from "@/lib/api/common";
+import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
 import { sellerWalletApi } from "../api";
@@ -784,8 +784,7 @@ function WithdrawDialog({
       await onDone();
     },
     onError: (cause) => {
-      const code = cause instanceof ApiError ? cause.code : "generic";
-      setError(tErrors.has(code) ? tErrors(code) : tErrors("generic"));
+      setError(apiErrorMessage(cause, tErrors));
     },
   });
   const available = Number(wallet.balances.available);

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/auth-provider";
+import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { wishlistApi } from "@/features/wishlist/api";
 import { queryKeys } from "@/lib/api/query-keys";
 
@@ -60,7 +61,7 @@ export function CardActionsLayer() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.wishlist() });
       toast.success(savedSlugs.has(vars.slug) ? t("wishlistRemoved") : t("wishlistAdded"));
     },
-    onError: () => toast.error(tErrors("generic")),
+    onError: (error) => toast.error(apiErrorMessage(error, tErrors)),
   });
 
   const onClick = useCallback(

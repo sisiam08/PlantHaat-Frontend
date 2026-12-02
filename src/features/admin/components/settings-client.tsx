@@ -28,7 +28,7 @@ import { PaymentPreview } from "@/features/payments/components/payment-preview";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadsApi } from "@/features/uploads/api";
 import { cn } from "@/lib/utils";
-import { toastApiError } from "@/features/auth/components/error-toast";
+import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatDateTime } from "@/lib/format/date";
 import { formatCount } from "@/lib/format/number";
@@ -199,7 +199,7 @@ export function SettingsClient() {
       setReauthError(null);
       save.mutate({ token });
     } catch (error) {
-      setReauthError(error instanceof Error ? error.message : tErrors("generic"));
+      setReauthError(apiErrorMessage(error, tErrors));
       toastApiError(error, tErrors);
     }
   };

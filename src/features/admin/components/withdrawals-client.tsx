@@ -24,8 +24,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toastApiError } from "@/features/auth/components/error-toast";
-import { ApiError } from "@/lib/api/common";
+import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminSettlementApi, adminWithdrawalDestinationApi } from "../api";
@@ -104,9 +103,7 @@ export function WithdrawalsClient({
       setCopied(false);
     },
     onError: (error) => {
-      setDestinationError(
-        error instanceof ApiError && tErrors.has(error.code) ? tErrors(error.code) : tErrors("generic"),
-      );
+      setDestinationError(apiErrorMessage(error, tErrors));
     },
   });
 

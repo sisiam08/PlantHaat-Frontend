@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/drafts/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard uploads that were started but never saved */
+        post: operations["UploadsController_discardDrafts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uploads/documents": {
         parameters: {
             query?: never;
@@ -821,7 +838,7 @@ export interface paths {
         /** List the seller's products */
         get: operations["SellerProductsController_list"];
         put?: never;
-        /** Create a product (starts as DRAFT) */
+        /** Create a product atomically with its variants and images (legacy basics-only calls still create a draft) */
         post: operations["SellerProductsController_create"];
         delete?: never;
         options?: never;
@@ -4685,6 +4702,10 @@ export interface components {
             /** @description Pixel height when known (HEIC may be unknown) */
             height?: number;
         };
+        DiscardDraftsDto: {
+            /** @description Uploaded URLs that were never attached */
+            urls: string[];
+        };
         PublicUserDto: {
             id: string;
             email: string;
@@ -5200,6 +5221,8 @@ export interface components {
             weightGrams: number | null;
             isActive: boolean;
             sortOrder: number;
+            /** @description True when an order references this variant; it can be deactivated but not deleted. */
+            hasOrders: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -5259,9 +5282,60 @@ export interface components {
             publishedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Optimistic concurrency token for the next save.
+             */
+            updatedAt: string;
             category: components["schemas"]["SellerProductCategoryDto"];
             variants: components["schemas"]["SellerVariantDto"][];
             images: components["schemas"]["SellerProductImageDto"][];
+        };
+        AggregateVariantDto: {
+            /** @description Existing variant id; omit to create */
+            id?: string;
+            /** @example Standard */
+            name?: string;
+            sku?: string;
+            /** @example 6 inch pot */
+            sizeLabel?: string;
+            /** @example 60 */
+            heightCm?: number;
+            potType?: string;
+            /** @example 6 */
+            potSizeInch?: number;
+            /** @example 850 */
+            price?: number;
+            /** @example 1100 */
+            compareAtPrice?: number;
+            /**
+             * @default 0
+             * @example 0
+             */
+            stockQty: number;
+            /**
+             * @default 3
+             * @example 3
+             */
+            lowStockThreshold: number;
+            /** @example 1500 */
+            weightGrams?: number;
+            /** @default true */
+            isActive: boolean;
+            /** @default 0 */
+            sortOrder: number;
+            /** @description Kind-specific variant fields from GET /product-kinds */
+            attributes?: Record<string, never>;
+        };
+        AggregateImageDto: {
+            /** @description Existing image id; omit to create */
+            id?: string;
+            url: string;
+            altText?: string;
+            /** @default 0 */
+            sortOrder: number;
+            /** @default false */
+            isPrimary: boolean;
         };
         CreateProductDto: {
             categoryId: string;
@@ -5303,6 +5377,10 @@ export interface components {
              * @example 10
              */
             extraChargePerUnit?: number;
+            /** @description Ordered variants saved atomically with the product. Sending this array (or images) turns the save into the full aggregate editor contract. */
+            variants?: components["schemas"]["AggregateVariantDto"][];
+            /** @description Ordered images saved atomically with the product; the first is the cover. */
+            images?: components["schemas"]["AggregateImageDto"][];
         };
         UpdateProductDto: {
             categoryId?: string;
@@ -5344,6 +5422,12 @@ export interface components {
              * @example 10
              */
             extraChargePerUnit?: number;
+            /** @description Ordered variants saved atomically with the product. Sending this array (or images) turns the save into the full aggregate editor contract. */
+            variants?: components["schemas"]["AggregateVariantDto"][];
+            /** @description Ordered images saved atomically with the product; the first is the cover. */
+            images?: components["schemas"]["AggregateImageDto"][];
+            /** @description The product's updatedAt from the last read. A different value means another tab saved first and the API returns 409 PRODUCT_CHANGED. */
+            expectedUpdatedAt?: string;
         };
         SetProductStatusDto: {
             /** @enum {string} */
@@ -8048,6 +8132,27 @@ export interface operations {
             };
         };
     };
+    UploadsController_discardDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscardDraftsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     UploadsController_uploadDocument: {
         parameters: {
             query?: never;
@@ -9312,7 +9417,10 @@ export interface operations {
     SellerProductsController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Retrying with the same key returns the originally created product */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };

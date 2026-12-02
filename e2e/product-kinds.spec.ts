@@ -97,15 +97,21 @@ async function openEdit(page: Page, id: string) {
 }
 
 async function saveProduct(page: Page, dialog: ReturnType<Page["getByTestId"]>) {
-  await dialog.getByRole("button", { name: /save changes|^create product$/i }).first().click();
+  await dialog.getByRole("button", { name: /^(save|create product)$/i }).first().click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
 }
 
-async function openVariantForm(page: Page, dialog: ReturnType<Page["getByTestId"]>) {
-  await dialog.getByTestId("variant-add").click();
-  const form = page.getByTestId("variant-form");
-  await expect(form).toBeVisible();
-  return form;
+async function cancelEditor(page: Page, dialog: ReturnType<Page["getByTestId"]>) {
+  await dialog.getByRole("button", { name: /^cancel$/i }).click();
+  const discard = page.getByRole("button", { name: /discard changes/i });
+  if (await discard.isVisible().catch(() => false)) {
+    await discard.click();
+  }
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+}
+
+function variantHeaders(dialog: ReturnType<Page["getByTestId"]>) {
+  return dialog.locator("#product-pricing thead");
 }
 
 async function expectSpec(page: Page, slug: string, entries: [string, string][]) {
@@ -117,7 +123,7 @@ async function expectSpec(page: Page, slug: string, entries: [string, string][])
   }
 }
 
-test("plant form: care fields, sold-with-pot reveals pot variant fields", async ({
+test("plant form: care fields, sold-with-pot reveals pot variant columns", async ({
   page,
   playwright,
 }) => {
@@ -135,17 +141,13 @@ test("plant form: care fields, sold-with-pot reveals pot variant fields", async 
     await saveProduct(page, dialog);
     dialog = await openEdit(page, plant.id);
   }
-  let variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/pot material/i)).toHaveCount(0);
-  await variant.getByRole("button", { name: /cancel/i }).click();
+  await expect(variantHeaders(dialog).getByText("Pot material", { exact: true })).toHaveCount(0);
 
   await dialog.locator("#attr-soldWithPot").click();
   await saveProduct(page, dialog);
   dialog = await openEdit(page, plant.id);
-  variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/pot material/i)).toBeVisible();
-  await expect(variant.getByLabel(/pot colour/i)).toBeVisible();
-  await variant.getByRole("button", { name: /cancel/i }).click();
+  await expect(variantHeaders(dialog).getByText("Pot material", { exact: true })).toBeVisible();
+  await expect(variantHeaders(dialog).getByText("Pot colour", { exact: true })).toBeVisible();
 
   // Restore the seed state.
   await dialog.locator("#attr-soldWithPot").click();
@@ -163,56 +165,50 @@ test("container form: round uses top diameter; rectangular uses length/width; cm
   await dialog.getByLabel(/shape/i).selectOption({ label: "Rectangular" });
   await saveProduct(page, dialog);
   dialog = await openEdit(page, pot.id);
-  let variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/length/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/width/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/top diameter/i)).toHaveCount(0);
-  await variant.getByLabel(/height unit/i).selectOption("inch");
-  await expect(variant.getByLabel(/height unit/i)).toHaveValue("inch");
-  await variant.getByLabel(/material/i).selectOption("CERAMIC");
-  await variant.getByLabel(/colour/i).first().fill("White");
-  await variant.getByRole("button", { name: /cancel/i }).click();
+  await expect(variantHeaders(dialog).getByText("Length", { exact: true })).toBeVisible();
+  await expect(variantHeaders(dialog).getByText("Width", { exact: true })).toBeVisible();
+  await expect(variantHeaders(dialog).getByText("Top diameter", { exact: true })).toHaveCount(0);
+  await dialog.getByLabel("Height unit").first().selectOption("inch");
+  await expect(dialog.getByLabel("Height unit").first()).toHaveValue("inch");
 
   await dialog.getByLabel(/shape/i).selectOption({ label: "Round" });
   await saveProduct(page, dialog);
   dialog = await openEdit(page, pot.id);
-  variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/top diameter/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/length/i)).toHaveCount(0);
-  await variant.getByRole("button", { name: /cancel/i }).click();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  await expect(variantHeaders(dialog).getByText("Top diameter", { exact: true })).toBeVisible();
+  await expect(variantHeaders(dialog).getByText("Length", { exact: true })).toHaveCount(0);
+  await cancelEditor(page, dialog);
 });
 
 test("soil, fertilizer, tool and seed forms show their own fields", async ({ page, playwright }) => {
-  const api = await loginSeller(page, playwright);
+  await loginSeller(page, playwright);
+  // One API read before the slow UI pass: the access token is short-lived in
+  // the isolated stack, so interleaving lookups would expire mid-test.
+  const list = await sellerProducts(await loginApi(playwright, SELLER));
+  const idFor = (name: string) => {
+    const match = list.find((product) => product.name === name);
+    if (!match) throw new Error(`product not found: ${name}`);
+    return match.id;
+  };
 
-  let dialog = await openEdit(page, (await sellerProduct(api, "Test Potting Mix")).id);
-  let variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/net weight or volume/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/net weight or volume unit/i)).toBeVisible();
-  await variant.getByRole("button", { name: /cancel/i }).click();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  let dialog = await openEdit(page, idFor("Test Potting Mix"));
+  await expect(dialog.locator("#variant-0-netWeight")).toBeVisible();
+  await expect(dialog.getByLabel("Net weight or volume unit").first()).toBeVisible();
+  await cancelEditor(page, dialog);
 
-  dialog = await openEdit(page, (await sellerProduct(api, "Test NPK Fertilizer")).id);
-  variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/net weight or volume/i).first()).toBeVisible();
-  await variant.getByRole("button", { name: /cancel/i }).click();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  dialog = await openEdit(page, idFor("Test NPK Fertilizer"));
+  await expect(dialog.locator("#variant-0-netWeight")).toBeVisible();
+  await cancelEditor(page, dialog);
 
-  dialog = await openEdit(page, (await sellerProduct(api, "Test Hand Trowel")).id);
-  variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/length/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/height/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/colour/i).first()).toBeVisible();
-  await variant.getByRole("button", { name: /cancel/i }).click();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  dialog = await openEdit(page, idFor("Test Hand Trowel"));
+  await expect(dialog.locator("#variant-0-sizeLength")).toBeVisible();
+  await expect(dialog.locator("#variant-0-height")).toBeVisible();
+  await expect(dialog.locator("#variant-0-colour")).toBeVisible();
+  await cancelEditor(page, dialog);
 
-  dialog = await openEdit(page, (await sellerProduct(api, "Test Basil Seed")).id);
-  variant = await openVariantForm(page, dialog);
-  await expect(variant.getByLabel(/pack size/i).first()).toBeVisible();
-  await expect(variant.getByLabel(/pack size unit/i)).toBeVisible();
-  await variant.getByRole("button", { name: /cancel/i }).click();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  dialog = await openEdit(page, idFor("Test Basil Seed"));
+  await expect(dialog.locator("#variant-0-packSize")).toBeVisible();
+  await expect(dialog.getByLabel("Pack size unit").first()).toBeVisible();
+  await cancelEditor(page, dialog);
 });
 
 test("category kind change shows the warning", async ({ page, playwright }) => {
@@ -225,10 +221,10 @@ test("category kind change shows the warning", async ({ page, playwright }) => {
   await expect(warning).toBeVisible();
   await dialog.getByLabel(/category/i).first().selectOption({ label: "Test Plants" });
   await expect(warning).toHaveCount(0);
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  await cancelEditor(page, dialog);
 });
 
-test("activation is blocked while required kind fields are missing", async ({
+test("saving a draft with missing required kind fields shows the checklist and keeps it draft", async ({
   page,
   playwright,
 }) => {
@@ -252,12 +248,13 @@ test("activation is blocked while required kind fields are missing", async ({
     });
 
     const dialog = await openEdit(page, productId);
-    await dialog.getByRole("button", { name: /^activate$/i }).click();
-    await expect(
-      page.getByText("Please check the details and try again.").first(),
-    ).toBeVisible({ timeout: 15_000 });
+    await dialog.getByRole("button", { name: /^save$/i }).click();
+    await expect(page.getByTestId("product-checklist")).toContainText(
+      "Complete the required product details",
+    );
     const after = await (await api.get(`/api/v1/seller/products/${productId}`)).json();
     expect(after.data.status).toBe("DRAFT");
+    await cancelEditor(page, dialog);
   } finally {
     await api.delete(`/api/v1/seller/products/${productId}`);
   }
@@ -309,7 +306,7 @@ test("required markers and the legend render on the product form", async ({
   await expect(dialog.locator("#categoryId")).toHaveAttribute("aria-required", "true");
   await expect(dialog.locator("#attr-plantType")).toHaveAttribute("aria-required", "true");
   await expect(dialog.getByText(/required/i).first()).toBeVisible();
-  await dialog.getByRole("button", { name: /cancel/i }).click();
+  await cancelEditor(page, dialog);
 });
 
 test("unset category shows the notice; explicit GENERIC shows generic fields", async ({
@@ -345,7 +342,7 @@ test("unset category shows the notice; explicit GENERIC shows generic fields", a
     await category.selectOption({ label: `Generic ${stamp}` });
     await expect(dialog.getByLabel(/^material$/i)).toBeVisible();
     await expect(dialog.getByLabel(/usage notes/i)).toBeVisible();
-    await dialog.getByRole("button", { name: /cancel/i }).click();
+    await cancelEditor(page, dialog);
   } finally {
     await admin.delete(`/api/v1/admin/categories/${unsetId}`);
     await admin.delete(`/api/v1/admin/categories/${genericId}`);

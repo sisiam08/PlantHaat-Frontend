@@ -16,9 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi } from "@/features/addresses/api";
 import { useAuth } from "@/features/auth/auth-provider";
+import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { useSessionExpired } from "@/features/auth/session-expired-provider";
 import { apiGet } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { District } from "@/lib/api/types";
 import { formatBdt } from "@/lib/format/money";
@@ -488,8 +488,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
     onError: (error, variables, context) => {
       if (variables.seq !== latestSeq.current) return;
       if (context?.previous) queryClient.setQueryData(cartKey, context.previous);
-      const message =
-        error instanceof ApiError && error.message ? error.message : tErrors("generic");
+      const message = apiErrorMessage(error, tErrors);
       setQuantityErrors((previous) => ({ ...previous, [variables.variantId]: message }));
       toast.error(message);
     },
@@ -515,9 +514,9 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
       }
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(cartKey, context.previous);
-      toast.error(tErrors("generic"));
+      toast.error(apiErrorMessage(error, tErrors));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: cartKey }),
   });

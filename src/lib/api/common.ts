@@ -21,6 +21,7 @@ export interface ErrorEnvelope {
   };
   path?: string;
   timestamp?: string;
+  requestId?: string;
 }
 
 export interface Paginated<T> {
@@ -47,13 +48,21 @@ export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
   readonly details?: unknown;
+  readonly requestId?: string;
 
-  constructor(code: string, status: number, details?: unknown, message?: string) {
+  constructor(
+    code: string,
+    status: number,
+    details?: unknown,
+    message?: string,
+    requestId?: string,
+  ) {
     super(message ?? code);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
     this.details = details;
+    this.requestId = requestId;
   }
 }
 

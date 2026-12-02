@@ -94,6 +94,10 @@ const nextConfig: NextConfig = {
     if (process.env.NODE_ENV === "production") {
       const realtime = (process.env.NEXT_PUBLIC_REALTIME_URL ?? "").trim();
       const realtimeWs = realtime.replace(/^http/, "ws");
+      // The isolated Playwright stack serves uploads from :5001 while the build
+      // is otherwise production-configured. Only add the local origins when the
+      // configured realtime origin is itself local, so deployed CSPs stay strict.
+      const localStack = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(realtime);
       const connect = ["'self'", realtime, realtimeWs, "http://localhost:5000", "http://127.0.0.1:5000"]
         .filter(Boolean)
         .join(" ");
@@ -102,7 +106,7 @@ const nextConfig: NextConfig = {
         "data:",
         "blob:",
         ...(cloudName ? ["https://res.cloudinary.com"] : []),
-        ...(allowLocalImages
+        ...(allowLocalImages || localStack
           ? [
               "http://localhost:5000",
               "http://127.0.0.1:5000",

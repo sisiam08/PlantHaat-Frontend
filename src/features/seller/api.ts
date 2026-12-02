@@ -12,6 +12,7 @@ import type {
   CreatePayoutAccountInput,
   CreateProductInput,
   CreateVariantInput,
+  SaveProductInput,
   SellerAnalyticsOverview,
   SellerShop,
   DeliveryZone,
@@ -135,13 +136,15 @@ export const sellerApi = {
   /* ───────────────────────── F6: products ───────────────────────── */
   listProducts: () =>
     apiGet<SellerProductListItem[]>("/seller/products").then((result) => paginated(result)),
-  createProduct: (input: CreateProductInput) =>
-    apiPost<SellerProductView>("/seller/products", input).then((result) => result.data),
+  createProduct: (input: SaveProductInput | CreateProductInput, idempotencyKey?: string) =>
+    apiPost<SellerProductView>("/seller/products", input, {
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    }).then((result) => result.data),
   getProduct: (id: string) =>
     apiGet<SellerProductView>(`/seller/products/${encodeURIComponent(id)}`).then(
       (result) => result.data,
     ),
-  updateProduct: (id: string, input: UpdateProductInput) =>
+  updateProduct: (id: string, input: UpdateProductInput | SaveProductInput) =>
     apiPatch<SellerProductView>(`/seller/products/${encodeURIComponent(id)}`, input).then(
       (result) => result.data,
     ),

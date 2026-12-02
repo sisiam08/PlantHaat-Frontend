@@ -34,7 +34,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toastApiError } from "@/features/auth/components/error-toast";
+import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
 import { FormField } from "@/features/auth/components/form-field";
 import { toApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -122,7 +122,7 @@ export function PayoutAccountsClient() {
           message: (details as { accountNumber: string }).accountNumber,
         });
       }
-      setFormError(tErrors.has(apiError.code) ? tErrors(apiError.code) : tErrors("generic"));
+      setFormError(apiErrorMessage(apiError, tErrors));
       toastApiError(error, tErrors);
     },
   });

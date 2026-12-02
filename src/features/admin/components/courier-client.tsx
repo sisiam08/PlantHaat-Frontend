@@ -14,8 +14,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toastApiError } from "@/features/auth/components/error-toast";
-import { ApiError } from "@/lib/api/common";
+import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
 import { adminApi } from "../api";
@@ -161,8 +160,7 @@ export function AdminCourierClient() {
       toast.success(t("updated"));
     },
     onError: (error) => {
-      const code = error instanceof ApiError ? error.code : "generic";
-      setPartialError(tErrors.has(code) ? tErrors(code) : tErrors("generic"));
+      setPartialError(apiErrorMessage(error, tErrors));
     },
   });
   const syncPayouts = useMutation({

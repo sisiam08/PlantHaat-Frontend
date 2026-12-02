@@ -1,3 +1,5 @@
+import type { AxiosProgressEvent } from "axios";
+
 import { apiPost } from "@/lib/api/client";
 
 export type UploadPurpose =
@@ -23,14 +25,27 @@ const UPLOAD_TIMEOUT_MS = 60_000;
 
 /** Uploads go through the gateway as multipart; Axios sets the boundary and a longer timeout. */
 export const uploadsApi = {
-  image: (file: File, purpose: UploadPurpose) => {
+  image: (file: File, purpose: UploadPurpose, onProgress?: (percent: number) => void) => {
     const form = new FormData();
     form.append("file", file);
     form.append("purpose", purpose);
-    return apiPost<StoredObject>("/uploads/images", form, { timeout: UPLOAD_TIMEOUT_MS }).then(
-      (result) => result.data,
-    );
+    return apiPost<StoredObject>("/uploads/images", form, {
+      timeout: UPLOAD_TIMEOUT_MS,
+      ...(onProgress
+        ? {
+            onUploadProgress: (event: AxiosProgressEvent) => {
+              if (!event.total) return;
+              onProgress(Math.round((event.loaded / event.total) * 100));
+            },
+          }
+        : {}),
+    }).then((result) => result.data);
   },
+  /** Deletes uploads that were started but never attached to a saved product. */
+  discardDrafts: (urls: string[]) =>
+    apiPost<{ deleted: number }>("/uploads/drafts/discard", { urls }).then(
+      (result) => result.data,
+    ),
   document: (file: File) => {
     const form = new FormData();
     form.append("file", file);

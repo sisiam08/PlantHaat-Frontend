@@ -149,6 +149,8 @@ export type SellerDashboardCounters = Schemas["SellerDashboardDto"];
 export type SellerCategorySummary = Schemas["SellerProductCategorySummaryDto"];
 export type SellerVariantView = Omit<Schemas["SellerVariantDto"], "attributes"> & {
   attributes?: Record<string, unknown> | null;
+  /** Present once an order references the variant; it may be deactivated, not deleted. */
+  hasOrders?: boolean;
 };
 export type SellerProductImageView = Schemas["SellerProductImageDto"];
 export type SellerProductView = Omit<Schemas["SellerProductDetailDto"], "attributes"> & {
@@ -156,6 +158,8 @@ export type SellerProductView = Omit<Schemas["SellerProductDetailDto"], "attribu
   weightKg?: string | null;
   extraChargeAfterQty?: number | null;
   extraChargePerUnit?: string | null;
+  /** Optimistic concurrency token. */
+  updatedAt?: string;
 };
 export type SellerProductListItem = Schemas["SellerProductListItemDto"];
 
@@ -190,6 +194,40 @@ export type UpdateVariantInput = Partial<
 export type AdjustStockInput = Schemas["AdjustStockDto"];
 export type AdjustedStockView = Schemas["VariantStockDto"];
 export type ProductImageInput = Schemas["CreateProductImageDto"];
+
+/** One row in the atomic product save. Existing rows carry an id. */
+export interface ProductAggregateVariantInput {
+  id?: string;
+  name?: string;
+  sku?: string | null;
+  sizeLabel?: string | null;
+  heightCm?: number | null;
+  potType?: string | null;
+  potSizeInch?: number | null;
+  attributes?: Record<string, unknown>;
+  price?: number;
+  compareAtPrice?: number | null;
+  stockQty?: number;
+  lowStockThreshold?: number;
+  weightGrams?: number | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+/** One ordered image in the atomic product save. */
+export interface ProductAggregateImageInput {
+  id?: string;
+  url: string;
+  altText?: string | null;
+  sortOrder?: number;
+  isPrimary?: boolean;
+}
+
+export type SaveProductInput = Omit<CreateProductInput, "variants" | "images"> & {
+  variants: ProductAggregateVariantInput[];
+  images: ProductAggregateImageInput[];
+  expectedUpdatedAt?: string;
+};
 
 /* ───────────────────────── F6: orders ───────────────────────── */
 
