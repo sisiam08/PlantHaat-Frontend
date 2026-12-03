@@ -1,24 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+import { BUYER, requireStack } from "./part4-helpers";
+
 /**
  * Cart/checkout layout stability under late data. The API is deliberately
  * slowed so the district/address refresh happens well after first paint; the
  * reserved geometry and keep-previous-data path must still hold CLS <= 0.1.
+ * Uses the isolated test stack buyer so the cart/checkout path has a real
+ * Dhaka address with a thana.
  */
 test.describe.configure({ mode: "serial" });
 test.setTimeout(90_000);
+requireStack();
 
 const CLS_LIMIT = 0.1;
 
 async function login(page: import("@playwright/test").Page) {
-  const status = await page.evaluate(async () => {
+  const status = await page.evaluate(async (account) => {
     const response = await fetch("/api/v1/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "customer1@planthaat.test", password: "CustomerDemo1" }),
+      body: JSON.stringify(account),
     });
     return response.status;
-  });
+  }, BUYER);
   expect(status).toBe(200);
 }
 

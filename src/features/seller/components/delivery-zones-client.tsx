@@ -3,14 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useMemo } from "react";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { QueryError } from "@/components/feedback/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +20,7 @@ import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-fi
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import { sellerApi } from "../api";
-import type { DeliveryConditionView, DeliveryPaymentMode } from "../types";
+import type { DeliveryCondition, DeliveryConditionView, DeliveryPaymentMode } from "../types";
 
 const PAYMENT_MODES: DeliveryPaymentMode[] = ["COD_AND_ADVANCE", "COD_ONLY", "ADVANCE_ONLY"];
 
@@ -33,168 +33,160 @@ const conditionSchema = z.object({
   isActive: z.boolean(),
 });
 
-type ConditionValues = z.infer<typeof conditionSchema>;
+const conditionsSchema = z.object({
+  inside: conditionSchema,
+  outside: conditionSchema,
+});
 
-function ConditionCard({
+type ConditionValues = z.infer<typeof conditionSchema>;
+type UnifiedValues = z.infer<typeof conditionsSchema>;
+type ConditionKey = keyof UnifiedValues;
+
+const CONDITION_KEYS: Record<DeliveryCondition, ConditionKey> = {
+  INSIDE_DHAKA: "inside",
+  OUTSIDE_DHAKA: "outside",
+};
+
+function conditionValues(item?: DeliveryConditionView): ConditionValues {
+  return {
+    freeDeliveryEnabled: item?.freeDeliveryEnabled ?? false,
+    freeDeliveryAbove: item?.freeDeliveryAbove ?? "",
+    estimatedDaysMin: String(item?.estimatedDaysMin ?? 1),
+    estimatedDaysMax: String(item?.estimatedDaysMax ?? 3),
+    paymentMode: item?.paymentMode ?? "COD_AND_ADVANCE",
+    isActive: item?.isActive ?? true,
+  };
+}
+
+function payload(values: ConditionValues) {
+  return {
+    ...(values.freeDeliveryAbove.trim() !== ""
+      ? { freeDeliveryAbove: Number(values.freeDeliveryAbove) }
+      : {}),
+    estimatedDaysMin: Number(values.estimatedDaysMin),
+    estimatedDaysMax: Number(values.estimatedDaysMax),
+    paymentMode: values.paymentMode,
+    freeDeliveryEnabled: values.freeDeliveryEnabled,
+    isActive: values.isActive,
+  };
+}
+
+function ConditionSection({
   item,
-  onSaved,
+  name,
+  form,
 }: {
   item: DeliveryConditionView;
-  onSaved: () => Promise<void>;
+  name: ConditionKey;
+  form: UseFormReturn<UnifiedValues>;
 }) {
   const t = useTranslations("seller.zones");
-  const tErrors = useTranslations("errors");
-  const form = useForm<ConditionValues>({
-    resolver: zodResolver(conditionSchema),
-    values: {
-      freeDeliveryEnabled: item.freeDeliveryEnabled,
-      freeDeliveryAbove: item.freeDeliveryAbove ?? "",
-      estimatedDaysMin: String(item.estimatedDaysMin),
-      estimatedDaysMax: String(item.estimatedDaysMax),
-      paymentMode: item.paymentMode,
-      isActive: item.isActive,
-    },
-  });
-  const active = form.watch("isActive") ?? item.isActive;
-  const save = useMutation({
-    mutationFn: (values: ConditionValues) =>
-      sellerApi.upsertDeliveryCondition(item.condition, {
-        ...(values.freeDeliveryAbove.trim() !== ""
-          ? { freeDeliveryAbove: Number(values.freeDeliveryAbove) }
-          : {}),
-        estimatedDaysMin: Number(values.estimatedDaysMin),
-        estimatedDaysMax: Number(values.estimatedDaysMax),
-        paymentMode: values.paymentMode,
-        freeDeliveryEnabled: values.freeDeliveryEnabled,
-        isActive: form.getValues("isActive") ?? item.isActive,
-      }),
-    onSuccess: async () => {
-      await onSaved();
-      toast.success(t("conditionSaved"));
-    },
-    onError: (error) => toastApiError(error, tErrors),
-  });
-
+  const field = (key: keyof ConditionValues) => `${name}.${key}` as const;
+  const freeDeliveryEnabled = form.watch(field("freeDeliveryEnabled")) === true;
   const label =
     item.condition === "INSIDE_DHAKA" ? t("conditionInsideDhaka") : t("conditionOutsideDhaka");
   const hint =
     item.condition === "INSIDE_DHAKA" ? t("conditionInsideHint") : t("conditionOutsideHint");
 
   return (
-    <Card className="rounded-2xl">
-      <CardHeader className="gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{label}</CardTitle>
-          <Badge variant={item.configured ? "secondary" : "outline"}>
-            {item.configured ? t("configured") : t("usingDefaults")}
-          </Badge>
+    <fieldset className="grid content-start gap-4 rounded-2xl border border-border/60 p-4">
+      <legend className="flex flex-wrap items-center gap-2 px-1 text-base font-semibold">
+        {label}
+        <Badge variant={item.configured ? "secondary" : "outline"}>
+          {item.configured ? t("configured") : t("usingDefaults")}
+        </Badge>
+      </legend>
+      <p className="text-sm text-muted-foreground">{hint}</p>
+
+      <div className="flex items-center gap-3">
+        <Switch
+          id={`${name}-free-enabled`}
+          checked={freeDeliveryEnabled}
+          onCheckedChange={(checked) =>
+            form.setValue(field("freeDeliveryEnabled"), checked, { shouldDirty: true })
+          }
+        />
+        <div className="grid gap-0.5">
+          <Label htmlFor={`${name}-free-enabled`}>{t("freeDeliveryEnabled")}</Label>
+          <p className="text-xs text-muted-foreground">{t("freeDeliveryEnabledHint")}</p>
         </div>
-        <p className="text-sm text-muted-foreground">{hint}</p>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="grid gap-4"
-          onSubmit={form.handleSubmit(function (values) {
-            save.mutate(values);
-          })}
-          noValidate
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor={`${name}-free`}>{t("freeAbove")}</Label>
+          <Input
+            id={`${name}-free`}
+            inputMode="decimal"
+            disabled={!freeDeliveryEnabled}
+            {...form.register(field("freeDeliveryAbove"))}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${name}-eta-min`}>
+            {t("etaMin")}
+            <RequiredMark />
+          </Label>
+          <Input
+            id={`${name}-eta-min`}
+            inputMode="numeric"
+            {...form.register(field("estimatedDaysMin"))}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${name}-eta-max`}>
+            {t("etaMax")}
+            <RequiredMark />
+          </Label>
+          <Input
+            id={`${name}-eta-max`}
+            inputMode="numeric"
+            {...form.register(field("estimatedDaysMax"))}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${name}-payment`}>
+          {t("paymentMode")}
+          <RequiredMark />
+        </Label>
+        <select
+          id={`${name}-payment`}
+          className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
+          {...form.register(field("paymentMode"))}
         >
-          <RequiredLegend />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Switch
-                id={`${item.condition}-free-enabled`}
-                checked={form.watch("freeDeliveryEnabled") ?? false}
-                onCheckedChange={(checked) =>
-                  form.setValue("freeDeliveryEnabled", checked)
-                }
-              />
-              <div className="grid gap-0.5">
-                <Label htmlFor={`${item.condition}-free-enabled`}>
-                  {t("freeDeliveryEnabled")}
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t("freeDeliveryEnabledHint")}
-                </p>
-              </div>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${item.condition}-free`}>{t("freeAbove")}</Label>
-              <Input
-                id={`${item.condition}-free`}
-                inputMode="decimal"
-                disabled={!(form.watch("freeDeliveryEnabled") ?? false)}
-                {...form.register("freeDeliveryAbove")}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${item.condition}-eta-min`}>
-                {t("etaMin")}
-                <RequiredMark />
-              </Label>
-              <Input
-                id={`${item.condition}-eta-min`}
-                inputMode="numeric"
-                {...form.register("estimatedDaysMin")}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${item.condition}-eta-max`}>
-                {t("etaMax")}
-                <RequiredMark />
-              </Label>
-              <Input
-                id={`${item.condition}-eta-max`}
-                inputMode="numeric"
-                {...form.register("estimatedDaysMax")}
-              />
-            </div>
-          </div>
+          {PAYMENT_MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {t(
+                mode === "COD_AND_ADVANCE"
+                  ? "paymentBoth"
+                  : mode === "COD_ONLY"
+                    ? "paymentCodOnly"
+                    : "paymentAdvanceOnly",
+              )}
+            </option>
+          ))}
+        </select>
+      </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor={`${item.condition}-payment`}>
-              {t("paymentMode")}
-              <RequiredMark />
-            </Label>
-            <select
-              id={`${item.condition}-payment`}
-              className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
-              {...form.register("paymentMode")}
-            >
-              {PAYMENT_MODES.map((mode) => (
-                <option key={mode} value={mode}>
-                  {t(
-                    mode === "COD_AND_ADVANCE"
-                      ? "paymentBoth"
-                      : mode === "COD_ONLY"
-                        ? "paymentCodOnly"
-                        : "paymentAdvanceOnly",
-                  )}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <Switch
-                checked={active}
-                onCheckedChange={(checked) => form.setValue("isActive", checked)}
-              />
-              {t("activeCondition")}
-            </label>
-            <Button type="submit" loading={save.isPending}>
-              {t("save")}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <Switch
+          id={`${name}-active`}
+          checked={form.watch(field("isActive")) === true}
+          onCheckedChange={(checked) =>
+            form.setValue(field("isActive"), checked, { shouldDirty: true })
+          }
+        />
+        {t("activeCondition")}
+      </label>
+    </fieldset>
   );
 }
 
 export function DeliveryZonesClient() {
   const t = useTranslations("seller.zones");
+  const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const conditions = useQuery({
     queryKey: queryKeys.seller.deliveryConditions,
@@ -212,6 +204,38 @@ export function DeliveryZonesClient() {
         ((shop.data.pickupDistrict?.name ?? shop.data.district) === "Dhaka" &&
           !shop.data.pickupThanaId)),
   );
+
+  const items = useMemo(() => conditions.data ?? [], [conditions.data]);
+  const values = useMemo(() => {
+    const byCondition = new Map(items.map((item) => [item.condition, item]));
+    return {
+      inside: conditionValues(byCondition.get("INSIDE_DHAKA")),
+      outside: conditionValues(byCondition.get("OUTSIDE_DHAKA")),
+    };
+  }, [items]);
+  const form = useForm<UnifiedValues>({
+    resolver: zodResolver(conditionsSchema),
+    values,
+  });
+
+  const save = useMutation({
+    mutationFn: (next: UnifiedValues) =>
+      Promise.all(
+        items.map((item) =>
+          sellerApi.upsertDeliveryCondition(
+            item.condition,
+            payload(next[CONDITION_KEYS[item.condition]]),
+          ),
+        ),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.seller.deliveryConditions,
+      });
+      toast.success(t("conditionSaved"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
 
   if (conditions.isError) {
     const missing =
@@ -233,7 +257,6 @@ export function DeliveryZonesClient() {
     );
   }
 
-  const items = conditions.data ?? [];
   return (
     <div className="grid gap-4">
       {pickupIncomplete ? (
@@ -246,19 +269,28 @@ export function DeliveryZonesClient() {
         <p className="mt-1 text-muted-foreground">{t("courierPricingBody")}</p>
         <p className="mt-2 text-xs text-muted-foreground">{t("quoteUnavailableNote")}</p>
       </div>
-      {items.map((item) => (
-        <ConditionCard
-          key={item.condition}
-          item={item}
-          onSaved={() => queryClient.invalidateQueries({ queryKey: queryKeys.seller.deliveryConditions })}
-        />
-      ))}
+      <form
+        className="grid gap-4"
+        onSubmit={form.handleSubmit((next) => save.mutate(next))}
+        noValidate
+      >
+        <RequiredLegend />
+        <div className="grid gap-4 lg:grid-cols-2">
+          {items.map((item) => (
+            <ConditionSection
+              key={item.condition}
+              item={item}
+              name={CONDITION_KEYS[item.condition]}
+              form={form}
+            />
+          ))}
+        </div>
+        <div className="flex justify-end">
+          <Button type="submit" loading={save.isPending}>
+            {t("saveConditions")}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
-
-
-
-
-
-

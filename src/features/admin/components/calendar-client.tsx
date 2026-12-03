@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +54,15 @@ export function CalendarClient() {
   const [editing, setEditing] = useState<AdminHoliday | null>(null);
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<HolidayImportPreview | null>(null);
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const dialog = useUrlDialog("holiday");
+
+  useEffect(() => {
+    if (!dialog.value) return;
+    const raf = window.requestAnimationFrame(() => setReadyKey(dialog.value));
+    return () => window.cancelAnimationFrame(raf);
+  }, [dialog.value]);
+  const formReady = Boolean(dialog.value) && readyKey === dialog.value;
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.calendar });
 
@@ -63,6 +71,7 @@ export function CalendarClient() {
     setName("");
     setNote("");
     setEditing(null);
+    setReadyKey(null);
   };
 
   const save = useMutation({
@@ -222,11 +231,16 @@ export function CalendarClient() {
             }
           }}
         >
-          <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogContent
+            data-testid="calendar-dialog"
+            className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          >
             <DialogHeader>
               <DialogTitle>{editing ? t("editTitle") : t("addTitle")}</DialogTitle>
             </DialogHeader>
             <DialogBody className="px-1 pb-1">
+            {formReady ? (
+            <>
             <RequiredLegend />
             <div className="grid gap-1">
               <Label htmlFor="holiday-date">
@@ -282,6 +296,10 @@ export function CalendarClient() {
                 {t("cancel")}
               </Button>
             </div>
+            </>
+            ) : (
+              <Skeleton className="h-72 w-full rounded-2xl" />
+            )}
             </DialogBody>
           </DialogContent>
         </Dialog>

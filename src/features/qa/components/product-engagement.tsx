@@ -4,16 +4,17 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { MessageCircleQuestion, Star, Trash2, Pencil, Flag } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend } from "@/features/auth/components/form-field";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { useAuth } from "@/features/auth/auth-provider";
 import { ProductLightbox } from "@/features/catalog/components/product-lightbox";
 import { StarRating } from "@/features/catalog/components/product-card";
@@ -158,6 +159,7 @@ export function ReviewReplies({
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
+  const replyInputId = useId();
   const query = useQuery({
     queryKey: queryKeys.qa.reviewReplies(reviewId),
     queryFn: () => qaApi.reviewReplies(reviewId, null, 20),
@@ -196,24 +198,30 @@ export function ReviewReplies({
         </div>
       ))}
       {user ? (
-        <div className="flex items-end gap-2">
-          <Textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={t("replyPlaceholder")}
-            aria-label={t("replyPlaceholder")}
-            aria-required
-            rows={1}
-            className="min-h-9 flex-1"
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={reply.isPending || body.trim().length === 0}
-            onClick={() => reply.mutate(body.trim())}
-          >
-            {t("send")}
-          </Button>
+        <div className="grid gap-1">
+          <Label htmlFor={replyInputId} className="text-xs">
+            {t("replyPlaceholder")}
+            <RequiredMark />
+          </Label>
+          <div className="flex items-end gap-2">
+            <Textarea
+              id={replyInputId}
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder={t("replyPlaceholder")}
+              aria-required
+              rows={1}
+              className="min-h-9 flex-1"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={reply.isPending || body.trim().length === 0}
+              onClick={() => reply.mutate(body.trim())}
+            >
+              {t("send")}
+            </Button>
+          </div>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">{t("loginToReply")}</p>
@@ -365,6 +373,8 @@ function ReviewsPanel({ slug }: { slug: string }) {
           <option value="lowest">{t("sortLowest")}</option>
         </select>
       </div>
+
+      {reviews.length > 0 ? <RequiredLegend /> : null}
 
       {query.isLoading ? (
         <div className="grid gap-3">

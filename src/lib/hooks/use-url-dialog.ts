@@ -33,7 +33,7 @@ export function useUrlDialog(param: string) {
   }, [syncFromUrl]);
 
   const writeUrl = useCallback(
-    (next: string | null, mode: "push" | "replace") => {
+    (next: string | null, mode: "push" | "replace", delay = 0) => {
       const seq = ++writeSeq.current;
       const run = () => {
         if (seq !== writeSeq.current) return;
@@ -45,7 +45,8 @@ export function useUrlDialog(param: string) {
         if (mode === "push") window.history.pushState({}, "", url);
         else window.history.replaceState({}, "", url);
       };
-      run();
+      if (delay > 0) window.setTimeout(run, delay);
+      else run();
     },
     [param],
   );
@@ -54,7 +55,8 @@ export function useUrlDialog(param: string) {
     (next: string) => {
       openedByUser.current = true;
       setValue(next);
-      writeUrl(next, "push");
+      // Paint the local shell first; the history entry can wait a beat.
+      writeUrl(next, "push", 50);
     },
     [writeUrl],
   );

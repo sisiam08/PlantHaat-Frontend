@@ -11,6 +11,13 @@ import { Price } from "@/components/product/price";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -20,6 +27,7 @@ import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-fi
 import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { sellerApi } from "../api";
 import { CourierStatsCard } from "./courier-stats-card";
 
@@ -36,6 +44,8 @@ export function CourierClient() {
     defaultNote: "",
     pickupThanaId: "",
   });
+  const [pickupDirty, setPickupDirty] = useState(false);
+  const pickupDialog = useUrlDialog("courierPickup");
 
   const status = useQuery({
     queryKey: queryKeys.seller.courier,
@@ -92,6 +102,7 @@ export function CourierClient() {
     mutationFn: (payload: { defaultNote: string | null; pickupThanaId: string | null }) =>
       sellerApi.saveCourierPickup(payload),
     onSuccess: async () => {
+      pickupDialog.close();
       await invalidate();
       toast.success(t("pickupSaved"));
     },
@@ -127,7 +138,9 @@ export function CourierClient() {
 
   const data = status.data;
   const connected = data.status === "ACTIVE";
-  const pickupThanaValue = pickup.pickupThanaId || data.pickup.pickupThanaId || "";
+  const pickupThanaValue = pickupDirty
+    ? pickup.pickupThanaId
+    : data.pickup.pickupThanaId || "";
 
   return (
     <div className="grid gap-4">
@@ -257,72 +270,127 @@ export function CourierClient() {
               <CardTitle>{t("pickupTitle")}</CardTitle>
               <p className="text-sm text-muted-foreground">{t("pickupHint")}</p>
             </CardHeader>
-            <CardContent>
-              <form
-                className="grid gap-3 sm:grid-cols-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const form = new FormData(event.currentTarget);
-                  const note = String(form.get("defaultNote") ?? "").trim();
-                  const thanaId = String(form.get("pickupThanaId") ?? "");
-                  savePickup.mutate({
-                    defaultNote: note || null,
-                    pickupThanaId: thanaId || null,
+            <CardContent className="grid gap-3 text-sm">
+              <div className="grid gap-1 rounded-xl bg-secondary/30 p-3">
+                <span className="font-medium">{t("pickupThana")}</span>
+                <span className="text-muted-foreground">
+                  {selectableThanas(thanas.data ?? []).find(
+                    (thana) => thana.id === pickupThanaValue,
+                  )?.name ?? t("selectThana")}
+                </span>
+                <span className="font-medium">{t("defaultNote")}</span>
+                <span className="text-muted-foreground">
+                  {data.pickup.defaultNote || t("defaultNote")}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-fit"
+                onClick={() => {
+                  setPickup({
+                    defaultNote: data.pickup.defaultNote ?? "",
+                    pickupThanaId: data.pickup.pickupThanaId ?? "",
                   });
+                  setPickupDirty(false);
+                  pickupDialog.open("edit");
                 }}
+                data-testid="courier-pickup-edit"
               >
-                <RequiredLegend className="sm:col-span-2" />
-                <div className="rounded-xl bg-secondary/30 p-3 text-sm text-secondary-foreground sm:col-span-2">
-                  <p>{t("pickupAutomatic")}</p>
-                  <Link href="/seller/shop" className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
-                    {t("shopPickupLink")}
-                  </Link>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="pickupThana">{t("pickupThana")}</Label>
-                  <select
-                    id="pickupThana"
-                    name="pickupThanaId"
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
-                    value={pickupThanaValue}
-                    onChange={(event) =>
-                      setPickup((prev) => ({
-                        ...prev,
-                        pickupThanaId: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">{t("selectThana")}</option>
-                    {selectableThanas(thanas.data ?? []).map((thana) => (
-                      <option key={thana.id} value={thana.id}>
-                        {thana.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-muted-foreground">{t("pickupThanaHint")}</p>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="courierDefaultNote">{t("defaultNote")}</Label>
-                  <Input
-                    id="courierDefaultNote"
-                    name="defaultNote"
-                    value={pickup.defaultNote || data.pickup.defaultNote || ""}
-                    onChange={(event) =>
-                      setPickup((prev) => ({
-                        ...prev,
-                        defaultNote: event.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Button type="submit" variant="cta" disabled={savePickup.isPending}>
-                    {t("savePickup")}
-                  </Button>
-                </div>
-              </form>
+                {t("pickupEdit")}
+              </Button>
             </CardContent>
           </Card>
+
+          <Dialog
+            open={Boolean(pickupDialog.value)}
+            onOpenChange={(next) => {
+              if (!next) {
+                pickupDialog.close();
+                setPickupDirty(false);
+              }
+            }}
+          >
+            <DialogContent
+              data-testid="courier-pickup-dialog"
+              className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+            >
+              <DialogHeader>
+                <DialogTitle>{t("pickupTitle")}</DialogTitle>
+              </DialogHeader>
+              <DialogBody className="px-1 pb-1">
+                <form
+                  className="grid gap-3 sm:grid-cols-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const form = new FormData(event.currentTarget);
+                    const note = String(form.get("defaultNote") ?? "").trim();
+                    const thanaId = String(form.get("pickupThanaId") ?? "");
+                    savePickup.mutate({
+                      defaultNote: note || null,
+                      pickupThanaId: thanaId || null,
+                    });
+                  }}
+                  noValidate
+                >
+                  <RequiredLegend className="sm:col-span-2" />
+                  <div className="rounded-xl bg-secondary/30 p-3 text-sm text-secondary-foreground sm:col-span-2">
+                    <p>{t("pickupAutomatic")}</p>
+                    <Link href="/seller/shop" className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
+                      {t("shopPickupLink")}
+                    </Link>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="pickupThana">{t("pickupThana")}</Label>
+                    <select
+                      id="pickupThana"
+                      name="pickupThanaId"
+                      className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
+                      value={pickupThanaValue}
+                      onChange={(event) => {
+                        setPickup((prev) => ({
+                          ...prev,
+                          pickupThanaId: event.target.value,
+                        }));
+                        setPickupDirty(true);
+                      }}
+                    >
+                      <option value="">{t("selectThana")}</option>
+                      {selectableThanas(thanas.data ?? []).map((thana) => (
+                        <option key={thana.id} value={thana.id}>
+                          {thana.name}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-muted-foreground">{t("pickupThanaHint")}</p>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="courierDefaultNote">{t("defaultNote")}</Label>
+                    <Input
+                      id="courierDefaultNote"
+                      name="defaultNote"
+                      value={pickupDirty ? pickup.defaultNote : data.pickup.defaultNote ?? ""}
+                      onChange={(event) => {
+                        setPickup((prev) => ({
+                          ...prev,
+                          defaultNote: event.target.value,
+                        }));
+                        setPickupDirty(true);
+                      }}
+                    />
+                  </div>
+                  <div className="flex gap-2 sm:col-span-2">
+                    <Button type="submit" variant="cta" disabled={savePickup.isPending}>
+                      {t("savePickup")}
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={() => pickupDialog.close()}>
+                      {t("cancel")}
+                    </Button>
+                  </div>
+                </form>
+              </DialogBody>
+            </DialogContent>
+          </Dialog>
 
           <Card className="rounded-2xl">
             <CardHeader className="gap-1">

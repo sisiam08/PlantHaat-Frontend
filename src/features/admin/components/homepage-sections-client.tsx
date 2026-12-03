@@ -202,7 +202,10 @@ export function HomepageSectionsClient() {
           }
         }}
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+        <DialogContent
+          data-testid="homepage-section-dialog"
+          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+        >
           <DialogHeader>
             <DialogTitle>{editingId ? t("editSection") : t("addSection")}</DialogTitle>
           </DialogHeader>

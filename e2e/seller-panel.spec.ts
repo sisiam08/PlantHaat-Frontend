@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const BASE = "http://localhost:3000";
-const SELLER = { email: "seller1@planthaat.test", password: "SellerDemo1" };
+import { BASE, SELLER, requireStack } from "./part4-helpers";
+
+requireStack();
 
 async function signIn(page: Page) {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });

@@ -842,7 +842,7 @@ export function AdminCourierClient() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="claims" className="mt-3">
+        <TabsContent value="claims" forceMount className="mt-3 data-[state=inactive]:hidden">
           <CourierClaimsPanel />
         </TabsContent>
       </Tabs>

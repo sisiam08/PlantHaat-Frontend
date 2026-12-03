@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { Price } from "@/components/product/price";
@@ -481,11 +482,18 @@ export function ComplaintDetail({ id }: { id: string }) {
         )}
 
         <div className="grid gap-2">
+          <RequiredLegend />
+          <Label htmlFor="adminComplaintComment">
+            {t("commentLabel")}
+            <RequiredMark />
+          </Label>
           <Textarea
+            id="adminComplaintComment"
             value={commentBody}
             onChange={(event) => setCommentBody(event.target.value)}
             rows={3}
             placeholder={t("commentPlaceholder")}
+            aria-required
           />
           <div className="flex items-center gap-2">
             <Checkbox

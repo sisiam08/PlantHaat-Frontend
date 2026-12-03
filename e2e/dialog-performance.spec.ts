@@ -135,6 +135,37 @@ for (const viewport of [
     const category = await measureDialog(page, categoryPattern, categorySelector);
     expect(category.open, `category open ${category.open}ms`).toBeLessThan(150);
     expect(category.close, `category close ${category.close}ms`).toBeLessThan(150);
+
+    const adminDialogs = [
+      {
+        path: "/admin/announcements",
+        pattern: /add announcement/i,
+        selector: '[data-testid="announcement-dialog"]',
+      },
+      {
+        path: "/admin/banners",
+        pattern: /add banner/i,
+        selector: '[data-testid="banner-dialog"]',
+      },
+      {
+        path: "/admin/calendar",
+        pattern: /add a holiday/i,
+        selector: '[data-testid="calendar-dialog"]',
+      },
+      {
+        path: "/admin/commission-rules",
+        pattern: /add rule/i,
+        selector: '[data-testid="commission-dialog"]',
+      },
+    ];
+    for (const target of adminDialogs) {
+      await page.goto(`${BASE}${target.path}`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1000);
+      await warmUp(page, target.pattern, target.selector);
+      const measured = await measureDialog(page, target.pattern, target.selector);
+      expect(measured.open, `${target.path} open ${measured.open}ms`).toBeLessThan(150);
+      expect(measured.close, `${target.path} close ${measured.close}ms`).toBeLessThan(150);
+    }
   });
 
   test(`close button stays visible after scrolling the long product form at ${viewport.label}`, async ({

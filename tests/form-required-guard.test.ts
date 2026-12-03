@@ -20,6 +20,28 @@ const SHARED_FIELD_FILES = new Set([
   join(ROOT, "components", "ui", "password-input.tsx"),
 ]);
 
+/**
+ * Mini-forms that are not a single top-level <form> but still submit required
+ * input. They keep the same legend + marker contract as the full forms.
+ */
+const MINI_FORMS = new Map([
+  [join(ROOT, "features", "admin", "components", "order-detail.tsx"), "admin order transition"],
+  [
+    join(ROOT, "features", "seller", "components", "seller-order-detail.tsx"),
+    "seller order transition",
+  ],
+  [join(ROOT, "features", "complaints", "components", "complaint-detail.tsx"), "complaint reply"],
+  [
+    join(ROOT, "features", "admin", "components", "complaint-detail.tsx"),
+    "admin complaint reply",
+  ],
+  [join(ROOT, "features", "qa", "components", "product-engagement.tsx"), "review reply"],
+  [
+    join(ROOT, "features", "admin", "components", "courier-claims-panel.tsx"),
+    "courier claim notes",
+  ],
+]);
+
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -51,6 +73,16 @@ describe("required-form guard", () => {
       if (!text.includes("RequiredMark") && !text.includes("FormField")) {
         missing.push(file);
       }
+    }
+    expect(missing, missing.join("\n")).toEqual([]);
+  });
+
+  it("mini-forms keep the legend and the shared required marker", () => {
+    const missing: string[] = [];
+    for (const [file, label] of MINI_FORMS) {
+      const text = readFileSync(file, "utf8");
+      if (!text.includes("RequiredLegend")) missing.push(`${file} (${label}): legend`);
+      if (!text.includes("RequiredMark")) missing.push(`${file} (${label}): marker`);
     }
     expect(missing, missing.join("\n")).toEqual([]);
   });

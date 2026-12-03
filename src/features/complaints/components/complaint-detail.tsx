@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { complaintsApi } from "../api";
@@ -163,11 +165,18 @@ export function ComplaintDetail({ id }: { id: string }) {
         )}
 
         <div className="grid gap-2">
+          <RequiredLegend />
+          <Label htmlFor="complaintComment">
+            {t("commentLabel")}
+            <RequiredMark />
+          </Label>
           <Textarea
+            id="complaintComment"
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={3}
             placeholder={t("commentPlaceholder")}
+            aria-required
           />
           <Button
             variant="cta"

@@ -1,6 +1,16 @@
 ﻿import { expect, test } from "@playwright/test";
 
-import { ADMIN, BASE, BUYER, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
+import {
+  ADMIN,
+  BASE,
+  BUYER,
+  SELLER,
+  SHOP,
+  loginApi,
+  loginBrowser,
+  placeOrder,
+  requireStack,
+} from "./part4-helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(300_000);
@@ -107,6 +117,71 @@ test("admin add dialogs survive reload, close on Back and clear the URL", async 
   await expect(page).toHaveURL(/holiday=new/);
   await page.getByRole("button", { name: /cancel/i }).click();
   await expect(page).toHaveURL(/\/admin\/calendar$/);
+});
+
+test("commission edit dialog is URL-backed, reloads and closes on Back", async ({
+  page,
+  playwright,
+}) => {
+  const api = await loginApi(playwright, ADMIN);
+  await loginBrowser(page.context(), ADMIN);
+  const created = await api.post("/api/v1/admin/commission-rules", {
+    data: { scope: "GLOBAL", ratePercent: 9.87 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const rule = (await created.json()).data as { id: string; ratePercent: string };
+
+  await page.goto(`${BASE}/admin/commission-rules`, { waitUntil: "domcontentloaded" });
+  const row = page.locator(`[data-rule-id="${rule.id}"]`);
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.getByTestId("commission-edit").click();
+  await expect(page).toHaveURL(new RegExp(`commissionRule=${rule.id}`));
+  const dialog = page.getByTestId("commission-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#editRatePercent")).toHaveValue(String(rule.ratePercent));
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeVisible();
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeHidden();
+  await expect(page).not.toHaveURL(/commissionRule=/);
+
+  await api.delete(`/api/v1/admin/commission-rules/${rule.id}`);
+  await api.dispose();
+});
+
+test("courier claim notes dialog is URL-backed and reopens on reload", async ({
+  page,
+  playwright,
+}) => {
+  const api = await loginApi(playwright, ADMIN);
+  const buyer = await loginApi(playwright, BUYER);
+  const order = await placeOrder(buyer, "COD", SHOP);
+  const created = await api.post("/api/v1/admin/courier/claims", {
+    data: {
+      shopOrderId: order.shopOrders[0].id,
+      type: "OTHER",
+      claimedAmount: "10",
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const claim = (await created.json()).data as { id: string };
+
+  await loginBrowser(page.context(), ADMIN);
+  await page.goto(`${BASE}/admin/courier?courierClaim=${claim.id}`, {
+    waitUntil: "domcontentloaded",
+  });
+  const dialog = page.getByTestId("courier-claim-dialog");
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#claimSellerNote")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole("button", { name: /cancel/i }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).not.toHaveURL(/courierClaim=/);
+
+  await api.dispose();
+  await buyer.dispose();
 });
 
 test("login returnTo lands on the page and Back does not trap the form", async ({ page }) => {

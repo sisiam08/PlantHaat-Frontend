@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatDateTime } from "@/lib/format/date";
@@ -431,6 +432,7 @@ export function SellerOrderDetail({ id }: { id: string }) {
 
             {pending ? (
               <div className="grid gap-3 rounded-xl border border-border p-3">
+                <RequiredLegend />
                 {pending === "SHIPPED" ? (
                   data.courierBookingStatus === "BOOKED" ? (
                     <p className="text-sm text-muted-foreground">{t("courierBookedNote")}</p>
@@ -512,7 +514,10 @@ export function SellerOrderDetail({ id }: { id: string }) {
                 ) : null}
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="transitionNote">{t("note")}</Label>
+                  <Label htmlFor="transitionNote">
+                    {t("note")}
+                    {pending === "CANCELLED" ? <RequiredMark /> : null}
+                  </Label>
                   <Input
                     id="transitionNote"
                     value={note}

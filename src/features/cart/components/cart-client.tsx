@@ -391,6 +391,10 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
   });
   const districtInfo = districts.data?.find((district) => district.id === districtId);
   const requiresThana = Boolean(districtInfo?.requiresThana);
+  // Reserve the thana row while the address/district context resolves so a
+  // Dhaka address does not push the cart grid down when the second select
+  // appears.
+  const thanaRowPending = addresses.isLoading || (districtId !== "" && districts.isLoading);
   const defaultThana =
     defaultAddress && defaultAddress.districtId === districtId
       ? (defaultAddress.thanaId ?? "")
@@ -558,6 +562,11 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
   const notDelivering = view.shops.filter((shop) => shop.deliverable === false);
   const hasIssues = view.shops.some((shop) => shop.items.some((item) => item.issues.length > 0));
   const blocked = hasIssues || notDelivering.length > 0;
+  // While the first district-scoped cart request is in flight, the previous
+  // undeliverable view can flash a warning and then disappear. Treat it as
+  // pending context so the card keeps its reserved geometry.
+  const deliveryRefreshing =
+    cart.isFetching && view.shops.some((shop) => shop.deliverable === false);
 
   const checkoutActions = (
     <Button
@@ -594,7 +603,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
             ))}
           </select>
         </div>
-        {requiresThana ? (
+        {requiresThana || thanaRowPending ? (
           <div className="grid gap-1.5">
             <Label htmlFor="cart-thana">{t("deliveryThana")}</Label>
             <select
@@ -602,7 +611,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
               value={thanaId}
               onChange={(event) => onThanaChange(event.target.value)}
               className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm"
-              disabled={thanas.isLoading}
+              disabled={thanaRowPending || thanas.isLoading}
             >
               <option value="">{t("selectThana")}</option>
               {selectableThanas(thanas.data ?? []).map((thana) => (
@@ -641,7 +650,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
               locale={locale}
               pending={update.isPending || removeShop.isPending || cart.isFetching}
               noDistrictSelected={districtId === ""}
-              awaitingDeliveryContext={!deliveryContextReady}
+              awaitingDeliveryContext={!deliveryContextReady || deliveryRefreshing}
               requiresThana={requiresThana}
               onQuantity={(variantId, next) => scheduleQuantity(variantId, next)}
               onRemove={removeNow}

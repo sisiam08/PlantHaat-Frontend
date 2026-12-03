@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +51,15 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
   const page = Math.max(1, initialPage);
   const [form, setForm] = useState<FormState>(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const dialog = useUrlDialog("announcement");
+
+  useEffect(() => {
+    if (!dialog.value) return;
+    const raf = window.requestAnimationFrame(() => setReadyKey(dialog.value));
+    return () => window.cancelAnimationFrame(raf);
+  }, [dialog.value]);
+  const formReady = Boolean(dialog.value) && readyKey === dialog.value;
 
   const query = useQuery({
     queryKey: queryKeys.admin.announcements({ page }),
@@ -79,6 +87,7 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
       setForm(empty);
       setEditingId(null);
       dialog.close();
+      setReadyKey(null);
       await invalidate();
       toast.success(t("saved"));
     },
@@ -187,14 +196,19 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
             dialog.close();
             setEditingId(null);
             setForm(empty);
+            setReadyKey(null);
           }
         }}
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+        <DialogContent
+          data-testid="announcement-dialog"
+          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+        >
           <DialogHeader>
             <DialogTitle>{editingId ? t("editTitle") : t("add")}</DialogTitle>
           </DialogHeader>
           <DialogBody className="px-1 pb-1">
+          {formReady ? (
           <div className="grid gap-4">
             <RequiredLegend />
             <div className="grid gap-1.5">
@@ -278,12 +292,16 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
                   dialog.close();
                   setEditingId(null);
                   setForm(empty);
+                  setReadyKey(null);
                 }}
               >
                 {tCommon("cancel")}
               </Button>
             </div>
           </div>
+          ) : (
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          )}
           </DialogBody>
         </DialogContent>
       </Dialog>

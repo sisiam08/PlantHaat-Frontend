@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -54,9 +54,16 @@ export function CommissionRulesClient({
   const [ratePercent, setRatePercent] = useState("");
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [isActive, setIsActive] = useState(true);
-  const [editFor, setEditFor] = useState<string | null>(null);
   const [editRate, setEditRate] = useState("");
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const dialog = useUrlDialog("commissionRule");
+
+  useEffect(() => {
+    if (!dialog.value) return;
+    const raf = window.requestAnimationFrame(() => setReadyKey(dialog.value));
+    return () => window.cancelAnimationFrame(raf);
+  }, [dialog.value]);
+  const formReady = Boolean(dialog.value) && readyKey === dialog.value;
 
   const activeScope = SCOPES.includes(initialScope as "ALL" | CommissionScope)
     ? (initialScope as "ALL" | CommissionScope)
@@ -110,6 +117,7 @@ export function CommissionRulesClient({
       setEffectiveFrom("");
       setIsActive(true);
       dialog.close();
+      setReadyKey(null);
       await invalidate();
       toast.success(t("created"));
     },
@@ -119,8 +127,9 @@ export function CommissionRulesClient({
   const update = useMutation({
     mutationFn: (id: string) => adminApi.updateCommissionRule(id, { ratePercent: Number(editRate) }),
     onSuccess: async () => {
-      setEditFor(null);
       setEditRate("");
+      dialog.close();
+      setReadyKey(null);
       await invalidate();
       toast.success(t("updated"));
     },
@@ -138,6 +147,7 @@ export function CommissionRulesClient({
 
   const items = query.data?.data ?? [];
   const meta = query.data?.meta;
+  const editingRule = items.find((rule) => rule.id === dialog.value);
 
   return (
     <div className="grid gap-6">
@@ -198,7 +208,7 @@ export function CommissionRulesClient({
 
       <div className="grid gap-3">
         {items.map((rule) => (
-          <Card key={rule.id} className="rounded-2xl">
+          <Card key={rule.id} data-rule-id={rule.id} className="rounded-2xl">
             <CardContent className="grid gap-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid gap-1">
@@ -220,9 +230,10 @@ export function CommissionRulesClient({
                     type="button"
                     variant="outline"
                     size="sm"
+                    data-testid="commission-edit"
                     onClick={() => {
                       setEditRate(String(rule.ratePercent));
-                      setEditFor(rule.id);
+                      dialog.open(rule.id);
                     }}
                   >
                     {tCommon("edit")}
@@ -240,30 +251,6 @@ export function CommissionRulesClient({
                   </Button>
                 </div>
               </div>
-              {editFor === rule.id ? (
-                <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={`rate-${rule.id}`}>{t("ratePercent")}</Label>
-                    <Input
-                      id={`rate-${rule.id}`}
-                      inputMode="decimal"
-                      value={editRate}
-                      onChange={(event) => setEditRate(event.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="cta"
-                    disabled={update.isPending || editRate.trim() === ""}
-                    onClick={() => update.mutate(rule.id)}
-                  >
-                    {tCommon("save")}
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={() => setEditFor(null)}>
-                    {tCommon("cancel")}
-                  </Button>
-                </div>
-              ) : null}
             </CardContent>
           </Card>
         ))}
@@ -276,109 +263,182 @@ export function CommissionRulesClient({
       <Dialog
         open={Boolean(dialog.value)}
         onOpenChange={(next) => {
-          if (!next) dialog.close();
+          if (!next) {
+            dialog.close();
+            setEditRate("");
+            setReadyKey(null);
+          }
         }}
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+        <DialogContent
+          data-testid="commission-dialog"
+          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+        >
           <DialogHeader>
-            <DialogTitle>{t("add")}</DialogTitle>
+            <DialogTitle>{editingRule ? t("editTitle") : t("add")}</DialogTitle>
           </DialogHeader>
           <DialogBody className="px-1 pb-1">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <RequiredLegend className="sm:col-span-2" />
-            <div className="grid gap-1.5">
-              <Label htmlFor="scope">
-                {t("scope")}
-                <RequiredMark />
-              </Label>
-              <select
-                id="scope"
-                className="h-10 rounded-full border border-input bg-background px-4 text-sm"
-                value={scope}
-                onChange={(event) => setScope(event.target.value as CommissionScope)}
-              >
-                {(["GLOBAL", "CATEGORY", "SELLER"] as CommissionScope[]).map((value) => (
-                  <option key={value} value={value}>
-                    {tScope(value)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="ratePercent">
-                {t("ratePercent")}
-                <RequiredMark />
-              </Label>
-              <Input
-                id="ratePercent"
-                inputMode="decimal"
-                value={ratePercent}
-                onChange={(event) => setRatePercent(event.target.value)}
-              />
-            </div>
-            {scope === "CATEGORY" ? (
-              <div className="grid gap-1.5">
-                <Label htmlFor="categoryId">
-                  {t("categoryId")}
-                  <RequiredMark />
-                </Label>
-                <Input
-                  id="categoryId"
-                  value={categoryId}
-                  onChange={(event) => setCategoryId(event.target.value)}
-                />
+            {formReady ? (
+            editingRule ? (
+              <div className="grid gap-4">
+                <RequiredLegend />
+                <div className="grid gap-1 rounded-xl bg-secondary/30 p-3 text-sm">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">{tScope(editingRule.scope)}</Badge>
+                    <span>
+                      {editingRule.category?.name ??
+                        editingRule.sellerProfile?.businessName ??
+                        "-"}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("effectiveFrom")}: {editingRule.effectiveFrom?.slice(0, 10) ?? "-"}
+                  </span>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="editRatePercent">
+                    {t("ratePercent")}
+                    <RequiredMark />
+                  </Label>
+                  <Input
+                    id="editRatePercent"
+                    inputMode="decimal"
+                    value={editRate}
+                    onChange={(event) => setEditRate(event.target.value)}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="cta"
+                    disabled={
+                      update.isPending ||
+                      editRate.trim() === "" ||
+                      !(Number(editRate) >= 0)
+                    }
+                    onClick={() => update.mutate(editingRule.id)}
+                  >
+                    {tCommon("save")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      dialog.close();
+                      setEditRate("");
+                    }}
+                  >
+                    {tCommon("cancel")}
+                  </Button>
+                </div>
               </div>
-            ) : null}
-            {scope === "SELLER" ? (
-              <div className="grid gap-1.5">
-                <Label htmlFor="sellerProfileId">
-                  {t("sellerProfileId")}
-                  <RequiredMark />
-                </Label>
-                <Input
-                  id="sellerProfileId"
-                  value={sellerProfileId}
-                  onChange={(event) => setSellerProfileId(event.target.value)}
-                />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <RequiredLegend className="sm:col-span-2" />
+                <div className="grid gap-1.5">
+                  <Label htmlFor="scope">
+                    {t("scope")}
+                    <RequiredMark />
+                  </Label>
+                  <select
+                    id="scope"
+                    className="h-10 rounded-full border border-input bg-background px-4 text-sm"
+                    value={scope}
+                    onChange={(event) => setScope(event.target.value as CommissionScope)}
+                  >
+                    {(["GLOBAL", "CATEGORY", "SELLER"] as CommissionScope[]).map((value) => (
+                      <option key={value} value={value}>
+                        {tScope(value)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ratePercent">
+                    {t("ratePercent")}
+                    <RequiredMark />
+                  </Label>
+                  <Input
+                    id="ratePercent"
+                    inputMode="decimal"
+                    value={ratePercent}
+                    onChange={(event) => setRatePercent(event.target.value)}
+                  />
+                </div>
+                {scope === "CATEGORY" ? (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="categoryId">
+                      {t("categoryId")}
+                      <RequiredMark />
+                    </Label>
+                    <Input
+                      id="categoryId"
+                      value={categoryId}
+                      onChange={(event) => setCategoryId(event.target.value)}
+                    />
+                  </div>
+                ) : null}
+                {scope === "SELLER" ? (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="sellerProfileId">
+                      {t("sellerProfileId")}
+                      <RequiredMark />
+                    </Label>
+                    <Input
+                      id="sellerProfileId"
+                      value={sellerProfileId}
+                      onChange={(event) => setSellerProfileId(event.target.value)}
+                    />
+                  </div>
+                ) : null}
+                <div className="grid gap-1.5">
+                  <Label htmlFor="effectiveFrom">{t("effectiveFrom")}</Label>
+                  <Input
+                    id="effectiveFrom"
+                    type="date"
+                    value={effectiveFrom}
+                    onChange={(event) => setEffectiveFrom(event.target.value)}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="ruleActive"
+                    checked={isActive}
+                    onCheckedChange={(value) => setIsActive(value === true)}
+                  />
+                  <Label htmlFor="ruleActive">{t("active")}</Label>
+                </div>
+                <div className="sm:col-span-2">
+                  <Button
+                    type="button"
+                    variant="cta"
+                    disabled={
+                      create.isPending ||
+                      !(Number(ratePercent) >= 0) ||
+                      ratePercent.trim() === "" ||
+                      (scope === "CATEGORY" && categoryId.trim() === "") ||
+                      (scope === "SELLER" && sellerProfileId.trim() === "")
+                    }
+                    onClick={() => create.mutate()}
+                  >
+                    {tCommon("save")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      dialog.close();
+                      setReadyKey(null);
+                    }}
+                  >
+                    {tCommon("cancel")}
+                  </Button>
+                </div>
               </div>
-            ) : null}
-            <div className="grid gap-1.5">
-              <Label htmlFor="effectiveFrom">{t("effectiveFrom")}</Label>
-              <Input
-                id="effectiveFrom"
-                type="date"
-                value={effectiveFrom}
-                onChange={(event) => setEffectiveFrom(event.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="ruleActive"
-                checked={isActive}
-                onCheckedChange={(value) => setIsActive(value === true)}
-              />
-              <Label htmlFor="ruleActive">{t("active")}</Label>
-            </div>
-            <div className="sm:col-span-2">
-              <Button
-                type="button"
-                variant="cta"
-                disabled={
-                  create.isPending ||
-                  !(Number(ratePercent) >= 0) ||
-                  ratePercent.trim() === "" ||
-                  (scope === "CATEGORY" && categoryId.trim() === "") ||
-                  (scope === "SELLER" && sellerProfileId.trim() === "")
-                }
-                onClick={() => create.mutate()}
-              >
-                {tCommon("save")}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => dialog.close()}>
-                {tCommon("cancel")}
-              </Button>
-            </div>
-          </div>
+            )
+            ) : (
+              <Skeleton className="h-72 w-full rounded-2xl" />
+            )}
           </DialogBody>
         </DialogContent>
       </Dialog>
