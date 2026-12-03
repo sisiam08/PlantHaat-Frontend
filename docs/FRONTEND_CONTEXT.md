@@ -356,8 +356,8 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   URL-backed shell (`?commissionRule=`, `?courierClaim=`, `?courierPickup=`). The admin courier
   claims tab stays mounted for direct URLs; `useUrlDialog` defers the history push by 50 ms.
   Announcement/banner/holiday/commission dialogs paint the shell first and mount the form one frame
-  later. `dialog-performance` covers the four admin dialogs at 1280/360 and all are under 150 ms at
-  4x CPU.
+  later. `dialog-performance` covers the four admin add dialogs and the courier claim dialog at
+  1280/360 and all are under 150 ms at 4x CPU.
 - **Required markers.** Seller/admin order transitions, complaint and review reply mini-forms and
   courier claim notes now show the legend and `RequiredMark`; the guard test has a mini-form list.
 - **Cart CLS.** The cart reserves the Dhaka thana row while address/district data resolves and
@@ -365,7 +365,7 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **Specs.** `cls.spec.ts` uses the test-stack buyer; `seller-panel.spec.ts` uses the shared test
   stack base URL/account, so both run instead of failing on demo-only data.
 - **Run:** frontend typecheck green; lint 0 errors/12 warnings; Vitest 41 files/154 tests; `.next-test`
-  build and bundle green; Playwright `dialog-performance` 4/4, `navigation-dialogs` 9/9,
+  build and bundle green; Playwright `dialog-performance` 6/6, `navigation-dialogs` 9/9,
   `courier` 2/2, `cls` 4/4, `refund-workbench` 4/4, `seller-panel` 5/5, product regression 25/25.
   Backend e2e 32 suites/279 passed/3 skipped; backend unit 57/385. The focused `delivery-quote` case
   hit four pre-existing local-upload `/_next/image` 400s after the product editor uploaded images;

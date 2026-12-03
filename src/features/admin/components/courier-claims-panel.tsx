@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
@@ -28,6 +29,37 @@ import type { AdminCourierClaim } from "../types";
 
 const STATUSES = ["", "OPEN", "SUBMITTED", "SETTLED", "REJECTED"] as const;
 const TYPES = ["LOST", "DAMAGED", "OTHER"] as const;
+
+const ClaimRow = memo(function ClaimRow({
+  claim,
+  onOpen,
+}: {
+  claim: AdminCourierClaim;
+  onOpen: (id: string) => void;
+}) {
+  const t = useTranslations("admin.courier");
+  const locale = useLocale();
+  return (
+    <button
+      type="button"
+      data-testid="courier-claim-row"
+      data-claim-id={claim.id}
+      className="grid gap-1 rounded-xl border border-border p-3 text-start text-sm hover:bg-muted/40"
+      onClick={() => onOpen(claim.id)}
+    >
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{claim.shopOrder.shopOrderNumber}</span>
+        <Badge variant={claim.status === "REJECTED" ? "destructive" : "secondary"}>
+          {t(`claimStatus.${claim.status}`)}
+        </Badge>
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {t(`claimType.${claim.type}`)} · {formatBdt(claim.claimedAmount, locale)} ·{" "}
+        {formatLatinDateTime(claim.createdAt, locale)}
+      </span>
+    </button>
+  );
+});
 
 export function CourierClaimsPanel() {
   const t = useTranslations("admin.courier");
@@ -51,8 +83,16 @@ export function CourierClaimsPanel() {
     adminNote: string;
     sellerNote: string;
   } | null>(null);
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const dialog = useUrlDialog("courierClaim");
   const selected = dialog.value;
+  const detailReady = Boolean(selected) && readyKey === selected;
+
+  useEffect(() => {
+    if (!selected) return;
+    const raf = window.requestAnimationFrame(() => setReadyKey(selected));
+    return () => window.cancelAnimationFrame(raf);
+  }, [selected]);
 
   const claims = useQuery({
     queryKey: ["admin", "courier", "claims", status],
@@ -119,6 +159,14 @@ export function CourierClaimsPanel() {
   });
 
   const rows = claims.data?.data ?? [];
+  const openDialog = dialog.open;
+  const openClaim = useCallback(
+    (id: string) => {
+      setEdit(null);
+      openDialog(id);
+    },
+    [openDialog],
+  );
   const current = detail.data;
   const effective = edit ?? {
     type: current?.type ?? "OTHER",
@@ -268,26 +316,7 @@ export function CourierClaimsPanel() {
             <p className="text-sm text-muted-foreground">{t("noClaims")}</p>
           ) : null}
           {rows.map((claim) => (
-            <button
-              key={claim.id}
-              type="button"
-              className="grid gap-1 rounded-xl border border-border p-3 text-start text-sm hover:bg-muted/40"
-              onClick={() => {
-                setEdit(null);
-                dialog.open(claim.id);
-              }}
-            >
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium">{claim.shopOrder.shopOrderNumber}</span>
-                <Badge variant={claim.status === "REJECTED" ? "destructive" : "secondary"}>
-                  {t(`claimStatus.${claim.status}`)}
-                </Badge>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t(`claimType.${claim.type}`)} · {formatBdt(claim.claimedAmount, locale)} ·{" "}
-                {formatLatinDateTime(claim.createdAt, locale)}
-              </span>
-            </button>
+            <ClaimRow key={claim.id} claim={claim} onOpen={openClaim} />
           ))}
         </CardContent>
       </Card>
@@ -298,12 +327,23 @@ export function CourierClaimsPanel() {
           if (!next) {
             dialog.close();
             setEdit(null);
+            setReadyKey(null);
           }
         }}
       >
         <DialogContent
           data-testid="courier-claim-dialog"
-          className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          className="flex max-h-[92dvh] flex-col overflow-hidden data-open:animate-none data-closed:animate-none sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            window.requestAnimationFrame(() => {
+              document
+                .querySelector<HTMLElement>(
+                  '[data-testid="courier-claim-dialog"] [data-slot="dialog-close"]',
+                )
+                ?.focus();
+            });
+          }}
         >
           <DialogHeader>
             <DialogTitle>
@@ -313,7 +353,8 @@ export function CourierClaimsPanel() {
             </DialogTitle>
           </DialogHeader>
           <DialogBody className="px-1 pb-1">
-            {current ? (
+            {detailReady ? (
+            current ? (
               <div className="grid gap-3 text-sm">
                 <RequiredLegend />
                 <div className="grid gap-1 rounded-xl border border-border p-3">
@@ -433,6 +474,7 @@ export function CourierClaimsPanel() {
                     onClick={() => {
                       dialog.close();
                       setEdit(null);
+                      setReadyKey(null);
                     }}
                   >
                     {tCommon("cancel")}
@@ -519,7 +561,10 @@ export function CourierClaimsPanel() {
                   </div>
                 ) : null}
               </div>
-            ) : null}
+            ) : null
+            ) : (
+              <Skeleton className="h-72 w-full rounded-2xl" />
+            )}
           </DialogBody>
         </DialogContent>
       </Dialog>

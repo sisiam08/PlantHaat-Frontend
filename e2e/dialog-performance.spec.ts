@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN, BASE, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
+import {
+  ADMIN,
+  BASE,
+  BUYER,
+  SELLER,
+  SHOP,
+  loginApi,
+  loginBrowser,
+  placeOrder,
+  requireStack,
+} from "./part4-helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
@@ -166,6 +176,49 @@ for (const viewport of [
       expect(measured.open, `${target.path} open ${measured.open}ms`).toBeLessThan(150);
       expect(measured.close, `${target.path} close ${measured.close}ms`).toBeLessThan(150);
     }
+  });
+
+  test(`courier claim dialog opens and closes within 150 ms at ${viewport.label} (4x CPU)`, async ({
+    page,
+    playwright,
+  }) => {
+    const admin = await loginApi(playwright, ADMIN);
+    const buyer = await loginApi(playwright, BUYER);
+    const order = await placeOrder(buyer, "COD", SHOP);
+    const created = await admin.post("/api/v1/admin/courier/claims", {
+      data: {
+        shopOrderId: order.shopOrders[0].id,
+        type: "OTHER",
+        claimedAmount: "10",
+      },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const claim = (await created.json()).data as {
+      id: string;
+      shopOrder: { shopOrderNumber: string };
+    };
+
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await loginBrowser(page.context(), ADMIN);
+    await page.goto(`${BASE}/admin/courier`, { waitUntil: "networkidle" });
+    await page.getByRole("tab", { name: /courier claims/i }).click();
+    await page
+      .getByTestId("courier-claim-row")
+      .filter({ hasText: claim.shopOrder.shopOrderNumber })
+      .first()
+      .waitFor();
+    const pattern = new RegExp(
+      claim.shopOrder.shopOrderNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    );
+    const selector = '[data-testid="courier-claim-dialog"]';
+    await warmUp(page, pattern, selector);
+    await throttle(page, 4);
+    const measured = await measureDialog(page, pattern, selector);
+    expect(measured.open, `courier claim open ${measured.open}ms`).toBeLessThan(150);
+    expect(measured.close, `courier claim close ${measured.close}ms`).toBeLessThan(150);
+
+    await admin.dispose();
+    await buyer.dispose();
   });
 
   test(`close button stays visible after scrolling the long product form at ${viewport.label}`, async ({
