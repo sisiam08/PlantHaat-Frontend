@@ -29,10 +29,14 @@ import { RelatedProducts } from "@/features/catalog/components/related-products"
 import { ProductEngagement } from "@/features/qa/components/product-engagement";
 import { VariantPicker, type VariantView } from "@/features/catalog/components/variant-picker";
 import { ProductViewBeacon } from "@/features/catalog/components/product-view-beacon";
-import { getProduct } from "@/features/catalog/server";
+import { getProduct, getProductKinds } from "@/features/catalog/server";
 import type { ProductDetail } from "@/lib/api/types";
 import { formatBdt } from "@/lib/format/money";
 import { formatCount } from "@/lib/format/number";
+import {
+  buildSpecGroups,
+  type SpecLabels,
+} from "@/lib/format/product-specs";
 import { getPublicSettings } from "@/server/public-settings";
 
 interface DetailImage {
@@ -123,34 +127,46 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   const isPlant = productKind === "PLANT";
   const attributes = (product.attributes ?? {}) as Record<string, unknown>;
 
-  const humanize = (key: string): string =>
-    key
-      .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .replace(/[_-]+/g, " ")
-      .replace(/^\w/, (letter) => letter.toUpperCase());
-  const kindText = (key: string, fallback: string): string => {
+  const translator = (key: string): string | null => {
     try {
+      if (!tKinds.has(key)) return null;
       const value = tKinds(key);
-      // next-intl returns the namespaced key for a missing message in
-      // production, so treat that (and a thrown error) as "use the fallback".
-      return value.startsWith("productKinds.") ? fallback : value;
+      return value.startsWith("productKinds.") ? null : value;
     } catch {
-      return fallback;
+      return null;
     }
   };
-  const displayValue = (key: string, value: unknown): string => {
-    if (Array.isArray(value)) {
-      return value
-        .map((entry) => kindText(`${productKind}.options.${String(entry)}`, humanize(String(entry))))
-        .join(", ");
-    }
-    if (typeof value === "boolean") return value ? t("yes") : t("no");
-    if (typeof value === "string" && value !== "") {
-      return kindText(`${productKind}.options.${value}`, value);
-    }
-    const unit = attributes[`${key}Unit`];
-    return `${String(value)}${typeof unit === "string" ? ` ${unit}` : ""}`;
+  const labels: SpecLabels = {
+    yes: t("yes"),
+    no: t("no"),
+    varies: t("specsVaries"),
+    rangeJoin: t("specsRangeJoin"),
+    variantFallback: t("standardOption"),
+    groups: {
+      details: t("specsGroups.details"),
+      dimensions: t("specsGroups.dimensions"),
+      pack: t("specsGroups.pack"),
+    },
+    unit: (code) => {
+      const key = `units.${code}`;
+      return t.has(key) ? t(key) : code;
+    },
   };
+  const registry = await getProductKinds();
+  const definition = registry.kinds.find((entry) => entry.kind === productKind);
+  const variantAttributes = variants.map(
+    (variant) => (variant.attributes ?? {}) as Record<string, unknown>,
+  );
+  const specGroups = buildSpecGroups({
+    definition,
+    productAttributes: attributes,
+    variantAttributes,
+    locale,
+    labels,
+    translateLabel: translator,
+    translateOption: (fieldKey, option) =>
+      translator(`${productKind}.options.${option}`) ?? translator(`${productKind}.${fieldKey}`),
+  });
 
   const careLabel = (value: string | null | undefined): string =>
     value ? t(`care.${value}`) : "—";
@@ -169,23 +185,6 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         },
       ]
     : [];
-
-  const specItems = isPlant
-    ? []
-    : Object.entries(attributes)
-        .filter(
-          ([key, value]) =>
-            !/(Unit|Cm|Grams|Ml)$/.test(key) &&
-            value !== undefined &&
-            value !== null &&
-            value !== "" &&
-            !(Array.isArray(value) && value.length === 0),
-        )
-        .map(([key, value]) => ({
-          key,
-          label: kindText(`${productKind}.${key}`, humanize(key)),
-          value: displayValue(key, value),
-        }));
 
   const deliveryPanel = (
     <div className="grid gap-4">
@@ -307,6 +306,9 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
           <div className="lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
             <VariantPicker
               variants={variants}
+              kind={productKind}
+              definition={definition}
+              productAttributes={attributes}
               product={{
                 productId: product.id,
                 productName: product.name,
@@ -323,19 +325,22 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               {t("shopOnVacation")}
             </Badge>
           ) : null}
+
+          <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--shadow-soft)]">
+            {sellerCard}
+          </div>
         </div>
       </div>
 
-      <div className="mt-12">
+      <div className="mt-10">
         <ProductInfoSections
           description={product.description}
           kind={productKind}
           careItems={careItems}
-          specItems={specItems}
+          specGroups={specGroups}
           instructions={isPlant ? product.careInstructions : null}
           delivery={deliveryPanel}
           returns={returnsPanel}
-          seller={sellerCard}
         />
       </div>
 

@@ -22,6 +22,7 @@ import type { ProductDetail } from "@/lib/api/types";
 import { Price } from "@/components/product/price";
 import { discountPercent } from "@/lib/format/discount";
 import { formatBdt } from "@/lib/format/money";
+import { formatVariantName, type SpecKindDefinition } from "@/lib/format/product-specs";
 import { cn } from "cn";
 
 const MAX_QTY = 20;
@@ -48,15 +49,22 @@ export interface ProductSnapshot {
 export function VariantPicker({
   variants,
   product,
+  kind,
+  definition,
+  productAttributes,
   embedded = false,
 }: {
   variants: VariantView[];
   product: ProductSnapshot;
+  kind?: string;
+  definition?: SpecKindDefinition;
+  productAttributes?: Record<string, unknown>;
   embedded?: boolean;
 }) {
   const t = useTranslations("product");
   const tCart = useTranslations("cart");
   const tErrors = useTranslations("errors");
+  const tKinds = useTranslations("productKinds");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -82,6 +90,20 @@ export function VariantPicker({
   const source = liveVariants && liveVariants.length > 0 ? liveVariants : variants;
 
   const selected = source.find((variant) => variant.id === selectedId) ?? source[0];
+  const displayVariantName = (variant: VariantView): string =>
+    formatVariantName({
+      name: variant.name,
+      definition,
+      attributes: variant.attributes,
+      productAttributes,
+      labels: { variantFallback: t("standardOption") },
+      translateLabel: (key) => (tKinds.has(key) ? tKinds(key) : null),
+      translateOption: (_fieldKey, option) => {
+        if (!kind) return null;
+        const key = `${kind}.options.${option}`;
+        return tKinds.has(key) ? tKinds(key) : null;
+      },
+    });
 
   const wishlist = useQuery({
     queryKey: queryKeys.wishlist(),
@@ -125,7 +147,7 @@ export function VariantPicker({
           quantity: clampedQty,
           snapshot: {
             productName: product.productName,
-            variantName: selected.name || selected.sizeLabel || "",
+            variantName: displayVariantName(selected) || selected.sizeLabel || "",
             slug: product.slug,
             priceDisplay: formatBdt(selected.price, locale),
             unitPrice: selected.price,
@@ -214,7 +236,7 @@ export function VariantPicker({
                     : "border-input bg-background hover:border-primary/40 hover:bg-muted",
                 )}
               >
-                {variant.name || variant.sizeLabel}
+                {displayVariantName(variant) || variant.sizeLabel}
               </button>
             );
           })}
@@ -312,7 +334,7 @@ export function VariantPicker({
               className="truncate text-primary"
             />
             <p className="truncate text-xs text-muted-foreground">
-              {selected.name || selected.sizeLabel}
+              {displayVariantName(selected) || selected.sizeLabel}
             </p>
           </div>
           <Button variant="cta" disabled={adding || outOfStock} onClick={() => void addToCart()}>

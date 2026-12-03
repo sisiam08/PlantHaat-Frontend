@@ -1,0 +1,664 @@
+{
+  "kinds": [
+    {
+      "kind": "PLANT",
+      "fields": [
+        {
+          "key": "scientificName",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "variety",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "plantType",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "FOLIAGE",
+            "FLOWERING",
+            "SUCCULENT_CACTUS",
+            "HERB",
+            "VEGETABLE",
+            "FRUIT_TREE",
+            "PALM",
+            "BONSAI",
+            "CLIMBER",
+            "WATER_PLANT",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "light",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "FULL_SUN",
+            "PARTIAL_SHADE",
+            "SHADE",
+            "BRIGHT_INDIRECT",
+            "LOW_LIGHT"
+          ]
+        },
+        {
+          "key": "watering",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "DAILY",
+            "EVERY_2_3_DAYS",
+            "WEEKLY",
+            "FORTNIGHTLY",
+            "MINIMAL"
+          ]
+        },
+        {
+          "key": "difficulty",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "EASY",
+            "MODERATE",
+            "HARD"
+          ]
+        },
+        {
+          "key": "careInstructions",
+          "type": "textarea",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "petSafe",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "YES",
+            "NO",
+            "UNKNOWN"
+          ]
+        },
+        {
+          "key": "flowerColour",
+          "type": "multiselect",
+          "scope": "product",
+          "options": [
+            "RED",
+            "PINK",
+            "WHITE",
+            "YELLOW",
+            "PURPLE",
+            "ORANGE",
+            "BLUE",
+            "GREEN",
+            "MULTI"
+          ]
+        },
+        {
+          "key": "fruitColour",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "bloomSeason",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "soldWithPot",
+          "type": "boolean",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "sizeLabel",
+          "type": "select",
+          "scope": "variant",
+          "options": [
+            "SMALL",
+            "MEDIUM",
+            "LARGE",
+            "CUSTOM"
+          ]
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "potMaterial",
+          "type": "select",
+          "scope": "variant",
+          "options": [
+            "PLASTIC",
+            "CLAY_TERRACOTTA",
+            "CERAMIC",
+            "FIBRE",
+            "CEMENT",
+            "METAL",
+            "WOOD",
+            "GLASS",
+            "OTHER"
+          ],
+          "when": {
+            "field": "soldWithPot",
+            "equals": true
+          }
+        },
+        {
+          "key": "potColour",
+          "type": "colour",
+          "scope": "variant",
+          "when": {
+            "field": "soldWithPot",
+            "equals": true
+          }
+        },
+        {
+          "key": "potSize",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length",
+          "when": {
+            "field": "soldWithPot",
+            "equals": true
+          }
+        }
+      ]
+    },
+    {
+      "kind": "SEED",
+      "fields": [
+        {
+          "key": "variety",
+          "type": "text",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "seedType",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "VEGETABLE",
+            "FLOWER",
+            "HERB",
+            "FRUIT",
+            "TREE",
+            "MICROGREEN",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "flowerOrFruitColour",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "type",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "HYBRID_F1",
+            "OPEN_POLLINATED",
+            "HEIRLOOM"
+          ]
+        },
+        {
+          "key": "sowingSeason",
+          "type": "text",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "daysToGerminate",
+          "type": "text",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "daysToHarvest",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "sunlight",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "FULL_SUN",
+            "PARTIAL_SHADE",
+            "SHADE"
+          ]
+        },
+        {
+          "key": "sowingInstructions",
+          "type": "textarea",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "bestBefore",
+          "type": "date",
+          "scope": "product"
+        },
+        {
+          "key": "petSafe",
+          "type": "select",
+          "scope": "product",
+          "options": [
+            "YES",
+            "NO",
+            "UNKNOWN"
+          ]
+        },
+        {
+          "key": "packSize",
+          "type": "number",
+          "scope": "variant",
+          "required": true,
+          "unit": "pack"
+        }
+      ]
+    },
+    {
+      "kind": "CONTAINER",
+      "fields": [
+        {
+          "key": "containerType",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "POT",
+            "TUB",
+            "PLANTER",
+            "HANGING_BASKET",
+            "TRAY",
+            "SAUCER",
+            "SEED_TRAY",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "shape",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "ROUND",
+            "SQUARE",
+            "RECTANGULAR",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "drainageHoles",
+          "type": "boolean",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "saucerIncluded",
+          "type": "boolean",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "indoorOutdoor",
+          "type": "select",
+          "scope": "product",
+          "options": [
+            "INDOOR",
+            "OUTDOOR",
+            "BOTH"
+          ]
+        },
+        {
+          "key": "material",
+          "type": "select",
+          "scope": "variant",
+          "required": true,
+          "options": [
+            "PLASTIC",
+            "CLAY_TERRACOTTA",
+            "CERAMIC",
+            "FIBRE",
+            "CEMENT",
+            "METAL",
+            "WOOD",
+            "GLASS",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "colour",
+          "type": "colour",
+          "scope": "variant",
+          "required": true
+        },
+        {
+          "key": "colourSwatch",
+          "type": "colour",
+          "scope": "variant"
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "topDiameter",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length",
+          "when": {
+            "field": "shape",
+            "equals": "ROUND"
+          }
+        },
+        {
+          "key": "length",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length",
+          "when": {
+            "field": "shape",
+            "equals": "RECTANGULAR"
+          }
+        },
+        {
+          "key": "width",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length",
+          "when": {
+            "field": "shape",
+            "equals": "RECTANGULAR"
+          }
+        },
+        {
+          "key": "capacityLitres",
+          "type": "number",
+          "scope": "variant",
+          "unit": "volume"
+        }
+      ]
+    },
+    {
+      "kind": "SOIL",
+      "fields": [
+        {
+          "key": "mediaType",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "POTTING_MIX",
+            "GARDEN_SOIL",
+            "COCO_PEAT",
+            "COMPOST",
+            "VERMICOMPOST",
+            "SAND",
+            "PERLITE_VERMICULITE",
+            "PEAT_MOSS",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "suitableFor",
+          "type": "multiselect",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "INDOOR_PLANTS",
+            "SUCCULENTS",
+            "VEGETABLES",
+            "FLOWERS",
+            "GENERAL"
+          ]
+        },
+        {
+          "key": "organic",
+          "type": "boolean",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "ingredients",
+          "type": "textarea",
+          "scope": "product"
+        },
+        {
+          "key": "phRange",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "usageInstructions",
+          "type": "textarea",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "expandsWhenWet",
+          "type": "number",
+          "scope": "product",
+          "unit": "volume"
+        },
+        {
+          "key": "netWeight",
+          "type": "number",
+          "scope": "variant",
+          "required": true,
+          "unit": "weight"
+        }
+      ]
+    },
+    {
+      "kind": "FERTILIZER",
+      "fields": [
+        {
+          "key": "type",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "ORGANIC",
+            "CHEMICAL",
+            "BIO"
+          ]
+        },
+        {
+          "key": "form",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "GRANULAR",
+            "POWDER",
+            "LIQUID",
+            "TABLET",
+            "SPIKE",
+            "PELLETS"
+          ]
+        },
+        {
+          "key": "npk",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "suitableFor",
+          "type": "multiselect",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "FOLIAGE",
+            "FLOWERING",
+            "FRUITING",
+            "LAWN",
+            "ALL"
+          ]
+        },
+        {
+          "key": "applicationMethod",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "SOIL",
+            "FOLIAR_SPRAY",
+            "MIXED_IN_WATER"
+          ]
+        },
+        {
+          "key": "frequencyDosage",
+          "type": "textarea",
+          "scope": "product",
+          "required": true
+        },
+        {
+          "key": "bestBefore",
+          "type": "date",
+          "scope": "product"
+        },
+        {
+          "key": "petSafe",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "YES",
+            "NO",
+            "UNKNOWN"
+          ]
+        },
+        {
+          "key": "netWeight",
+          "type": "number",
+          "scope": "variant",
+          "required": true,
+          "unit": "weight"
+        }
+      ]
+    },
+    {
+      "kind": "TOOL",
+      "fields": [
+        {
+          "key": "toolType",
+          "type": "select",
+          "scope": "product",
+          "required": true,
+          "options": [
+            "PRUNER",
+            "TROWEL",
+            "SPADE",
+            "WATERING_CAN",
+            "SPRAYER",
+            "GLOVES",
+            "SHEARS",
+            "MOISTURE_METER",
+            "STAND",
+            "OTHER"
+          ]
+        },
+        {
+          "key": "material",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "powerType",
+          "type": "select",
+          "scope": "product",
+          "options": [
+            "MANUAL",
+            "ELECTRIC",
+            "BATTERY"
+          ]
+        },
+        {
+          "key": "piecesInSet",
+          "type": "number",
+          "scope": "product"
+        },
+        {
+          "key": "usageNotes",
+          "type": "textarea",
+          "scope": "product"
+        },
+        {
+          "key": "sizeLength",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "colour",
+          "type": "colour",
+          "scope": "variant"
+        }
+      ]
+    },
+    {
+      "kind": "GENERIC",
+      "fields": [
+        {
+          "key": "material",
+          "type": "text",
+          "scope": "product"
+        },
+        {
+          "key": "usageNotes",
+          "type": "textarea",
+          "scope": "product"
+        },
+        {
+          "key": "colour",
+          "type": "colour",
+          "scope": "variant"
+        },
+        {
+          "key": "length",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "width",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "scope": "variant",
+          "unit": "length"
+        }
+      ]
+    }
+  ]
+}

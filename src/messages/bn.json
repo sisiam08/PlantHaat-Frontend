@@ -308,6 +308,24 @@
   "height": "উচ্চতা",
   "description": "বিবরণ",
   "variants": "সাইজ / ভেরিয়েন্ট",
+  "standardOption": "স্ট্যান্ডার্ড",
+  "specsVaries": "অপশনভেদে ভিন্ন",
+  "specsRangeJoin": "থেকে",
+  "specsGroups": {
+   "details": "বিস্তারিত",
+   "dimensions": "মাপ",
+   "pack": "প্যাক"
+  },
+  "units": {
+   "cm": "সেমি",
+   "inch": "ইঞ্চি",
+   "kg": "কেজি",
+   "g": "গ্রাম",
+   "L": "লিটার",
+   "ml": "মিলি",
+   "SEEDS": "বীজ",
+   "GRAMS": "গ্রাম"
+  },
   "shop": "বিক্রেতা",
   "viewShop": "দোকান দেখুন",
   "reviews": "রিভিউ",

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ function LazyRailBlock({
   title,
   query,
   products,
+  active,
   loading,
   isError,
   retry,
@@ -39,6 +40,7 @@ function LazyRailBlock({
   title: string;
   query: ProductQuery;
   products: ReturnType<typeof toProductCardData>[];
+  active: boolean;
   loading: boolean;
   isError: boolean;
   retry: () => void;
@@ -48,6 +50,9 @@ function LazyRailBlock({
   const tp = useTranslations("product");
   const locale = useLocale();
 
+  // Never reserve a skeleton rail the user has not reached: it creates a large
+  // empty band below the fold. The sentinel starts the fetch just before view.
+  if (!active) return null;
   if (!loading && !isError && products.length < HOME_RAIL_MIN) return null;
 
   return (
@@ -148,6 +153,7 @@ export function LazyRails({ excludeIds = [] }: { excludeIds?: readonly string[] 
         title={tc("lightOption.LOW_LIGHT")}
         query={LOW_LIGHT_QUERY}
         products={lowLightProducts.map(toProductCardData)}
+        active={visible}
         loading={!visible || lowLight.isPending}
         isError={lowLight.isError}
         retry={() => void lowLight.refetch()}
@@ -157,6 +163,7 @@ export function LazyRails({ excludeIds = [] }: { excludeIds?: readonly string[] 
         title={tc("petSafe")}
         query={PET_SAFE_QUERY}
         products={petSafeProducts.map(toProductCardData)}
+        active={visible}
         loading={!visible || petSafe.isPending}
         isError={petSafe.isError}
         retry={() => void petSafe.refetch()}
@@ -164,4 +171,5 @@ export function LazyRails({ excludeIds = [] }: { excludeIds?: readonly string[] 
     </>
   );
 }
+
 

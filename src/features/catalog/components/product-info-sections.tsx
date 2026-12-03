@@ -21,15 +21,10 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
+import type { SpecGroupView } from "@/lib/format/product-specs";
 
 export interface CareItem {
   key: "light" | "watering" | "difficulty" | "indoor" | "petSafe" | "height";
-  label: string;
-  value: string;
-}
-
-export interface SpecItem {
-  key: string;
   label: string;
   value: string;
 }
@@ -116,20 +111,18 @@ export function ProductInfoSections({
   description,
   kind = "PLANT",
   careItems,
-  specItems = [],
+  specGroups = [],
   instructions,
   delivery,
   returns,
-  seller,
 }: {
   description: string;
   kind?: string;
   careItems: CareItem[];
-  specItems?: SpecItem[];
+  specGroups?: SpecGroupView[];
   instructions?: string | null;
   delivery: React.ReactNode;
   returns: React.ReactNode;
-  seller: React.ReactNode;
 }) {
   const t = useTranslations("content");
   const tProduct = useTranslations("product");
@@ -138,6 +131,8 @@ export function ProductInfoSections({
     searchParams.get("tab") === "qa" ? "qa" : "overview",
   );
   const navRef = useRef<HTMLDivElement | null>(null);
+  const showSpecs = kind === "PLANT" || specGroups.length > 0;
+  const sections = SECTIONS.filter((section) => section.id !== "care" || showSpecs);
 
   // Scroll-spy over the actual rendered sections (including Reviews/Q&A).
   useEffect(() => {
@@ -204,7 +199,7 @@ export function ProductInfoSections({
           aria-label={t("sectionNav")}
           className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {SECTIONS.map((section) => (
+          {sections.map((section) => (
             <button
               key={section.id}
               type="button"
@@ -227,61 +222,68 @@ export function ProductInfoSections({
         <CollapsibleText text={description} />
       </SectionCard>
 
-      <SectionCard
-        id="care"
-        icon={kind === "PLANT" ? Droplets : Package}
-        title={kind === "PLANT" ? tProduct("careTitle") : t("specsTitle")}
-      >
-        {kind === "PLANT" ? (
-          <div className="grid gap-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {careItems.map((item) => {
-                const Icon = CARE_ICONS[item.key];
-                return (
-                  <div
-                    key={item.key}
-                    className="grid gap-1 rounded-2xl border border-border/60 bg-secondary/30 p-3"
-                  >
-                    <Icon aria-hidden className="size-4 text-primary" />
-                    <p className="text-xs text-muted-foreground">{item.label}</p>
-                    <p className="text-sm font-medium">{item.value}</p>
-                  </div>
-                );
-              })}
+      {showSpecs ? (
+        <SectionCard
+          id="care"
+          icon={kind === "PLANT" ? Droplets : Package}
+          title={kind === "PLANT" ? tProduct("careTitle") : t("specsTitle")}
+        >
+          {kind === "PLANT" ? (
+            <div className="grid gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {careItems.map((item) => {
+                  const Icon = CARE_ICONS[item.key];
+                  return (
+                    <div
+                      key={item.key}
+                      className="grid gap-1 rounded-2xl border border-border/60 bg-secondary/30 p-3"
+                    >
+                      <Icon aria-hidden className="size-4 text-primary" />
+                      <p className="text-xs text-muted-foreground">{item.label}</p>
+                      <p className="text-sm font-medium">{item.value}</p>
+                    </div>
+                  );
+                })}
+              </div>
+              {instructions ? (
+                <div className="grid gap-1.5 rounded-2xl border border-border/60 p-4">
+                  <p className="text-sm font-medium">{tProduct("careInstructions")}</p>
+                  <CollapsibleText text={instructions} />
+                </div>
+              ) : null}
             </div>
-            {instructions ? (
-              <div className="grid gap-1.5 rounded-2xl border border-border/60 p-4">
-                <p className="text-sm font-medium">{tProduct("careInstructions")}</p>
-                <CollapsibleText text={instructions} />
-              </div>
-            ) : null}
-          </div>
-        ) : specItems.length > 0 ? (
-          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {specItems.map((item) => (
-              <div
-                key={item.key}
-                className="flex items-baseline justify-between gap-3 border-b border-border/50 py-1.5 text-sm"
-              >
-                <dt className="text-muted-foreground">{item.label}</dt>
-                <dd className="text-end font-medium">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("specsEmpty")}</p>
-        )}
-      </SectionCard>
+          ) : (
+            <div className="grid gap-5">
+              {specGroups.map((group) => (
+                <div key={group.key} className="grid gap-1.5">
+                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {group.label}
+                  </h3>
+                  <dl className="grid">
+                    {group.items.map((item) => (
+                      <div
+                        key={`${group.key}-${item.key}`}
+                        className="grid gap-0.5 border-b border-border/50 py-2 last:border-0 sm:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
+                      >
+                        <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                        <dd className="min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]">
+                          {item.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          )}
+        </SectionCard>
+      ) : null}
 
       <SectionCard id="delivery" icon={Truck} title={t("deliveryTitle")}>
         <div className="grid gap-5">
           {delivery}
           {returns}
         </div>
-      </SectionCard>
-
-      <SectionCard id="seller" icon={Store} title={t("sellerTitle")}>
-        {seller}
       </SectionCard>
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">

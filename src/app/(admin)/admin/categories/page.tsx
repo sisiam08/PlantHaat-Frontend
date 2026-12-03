@@ -5,6 +5,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 
 import { CategoriesClient } from "@/features/admin/components/categories-client";
+import { CategoryDialogHost } from "@/features/admin/components/category-dialog-host";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("admin.categories");
@@ -19,6 +20,7 @@ export default async function AdminCategoriesPage() {
       <PageHeader title={t("title")} />
       <Suspense fallback={null}>
         <CategoriesClient />
+        <CategoryDialogHost />
       </Suspense>
       </PageContainer>
     </main>

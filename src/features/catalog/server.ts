@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { Paginated, PaginationMeta } from "@/lib/api/common";
+import type { ProductKindsResponse } from "@/features/seller/types";
 import type {
   CategoryNode,
   District,
@@ -35,6 +36,17 @@ export async function getHome(): Promise<HomeResponse> {
   cacheTag(CACHE_TAGS.home, CACHE_TAGS.banners, CACHE_TAGS.categories);
   cacheLife("minutes");
   const { data } = await serverRequest<HomeResponse>({ method: "GET", url: "/home" });
+  return data;
+}
+
+export async function getProductKinds(): Promise<ProductKindsResponse> {
+  "use cache";
+  cacheTag(CACHE_TAGS.products);
+  cacheLife("hours");
+  const { data } = await serverRequest<ProductKindsResponse>({
+    method: "GET",
+    url: "/product-kinds",
+  });
   return data;
 }
 

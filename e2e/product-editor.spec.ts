@@ -132,6 +132,23 @@ test("Escape asks before discarding an unsaved edit", async ({ page, playwright 
   await page.getByRole("button", { name: "Discard changes" }).click();
 });
 
+test("browser Back asks before discarding an unsaved edit", async ({ page, playwright }) => {
+  await boot(page);
+  const products = await sellerProducts(await loginApi(playwright, SELLER));
+  const target = products[0];
+  await page.getByText(target.name, { exact: true }).first().click();
+  await expect(page.getByTestId("product-dialog")).toBeVisible();
+  await expect(page).toHaveURL(/product=/);
+
+  await page.locator("#name").fill(`${target.name} back-edited`);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.history.back());
+  await expect(page.getByText("Discard unsaved changes?")).toBeVisible();
+  await expect(page).toHaveURL(/product=/);
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page.getByTestId("product-dialog")).toHaveCount(0);
+});
+
 test("deactivate and activate from the list asks for confirmation", async ({ page }) => {
   await boot(page);
   await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();

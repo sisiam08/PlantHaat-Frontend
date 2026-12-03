@@ -308,6 +308,24 @@
   "height": "Height",
   "description": "Description",
   "variants": "Size / variant",
+  "standardOption": "Standard",
+  "specsVaries": "Varies by option",
+  "specsRangeJoin": "to",
+  "specsGroups": {
+   "details": "Details",
+   "dimensions": "Dimensions",
+   "pack": "Pack"
+  },
+  "units": {
+   "cm": "cm",
+   "inch": "inch",
+   "kg": "kg",
+   "g": "g",
+   "L": "L",
+   "ml": "ml",
+   "SEEDS": "seeds",
+   "GRAMS": "g"
+  },
   "shop": "Seller",
   "viewShop": "View shop",
   "reviews": "Reviews",

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PlantImage } from "@/components/plant-image";
+import { VariantName } from "@/components/product/variant-name";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryError } from "@/components/feedback/query-error";
 import { Button } from "@/components/ui/button";
@@ -862,7 +863,7 @@ function CartLine({
             {item.productName}
           </Link>
           <p className="mt-0.5 truncate text-xs text-muted-foreground" title={item.variantName}>
-            {item.variantName}
+            <VariantName name={item.variantName} />
           </p>
           <div data-cart-unit className="mt-1">
             <QuantityLine quantity={item.quantity} unitPrice={item.unitPrice} locale={locale} />

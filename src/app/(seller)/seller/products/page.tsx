@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 
 import { SellerHealthStripServer } from "@/features/seller/components/seller-health-strip-server";
+import { ProductDialogHost } from "@/features/seller/components/product-dialog-host";
 import { ProductsList } from "@/features/seller/components/products-list";
 import { getSellerProductsServer } from "@/features/seller/server";
 
@@ -44,6 +45,7 @@ async function SellerProductsPageBody({
         <PageHeader title={t("title")} />
         <SellerHealthStripServer section="inventory" />
         <ProductsList initialStatus={status} initialPage={page} initialData={initialData} />
+        <ProductDialogHost />
       </PageContainer>
     </main>
   );

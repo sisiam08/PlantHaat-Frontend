@@ -6,6 +6,7 @@ import { formatCount } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 
 import { Price } from "./price";
+import { VariantName } from "./variant-name";
 
 /**
  * The single way the app explains a line quantity and unit price. The product
@@ -76,7 +77,7 @@ export function ProductLine({
         <p className="line-clamp-2 font-medium leading-snug" title={name}>
           {name}
           {variantName ? (
-            <span className="font-normal text-muted-foreground"> · {variantName}</span>
+            <span className="font-normal text-muted-foreground"> · <VariantName name={variantName} /></span>
           ) : null}
         </p>
         <QuantityLine

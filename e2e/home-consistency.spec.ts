@@ -88,7 +88,9 @@ for (const locale of ["bn", "en"] as const) {
       expect(audit.gaps.every((gap) => gap !== null && Math.abs(gap - RHYTHM[width]) <= 1)).toBe(
         true,
       );
-      expect(audit.headings.length).toBeGreaterThanOrEqual(7);
+      // Sparse lazy rails are no longer rendered as empty skeleton bands, so
+      // the seeded home may legitimately have fewer than seven headings.
+      expect(audit.headings.length).toBeGreaterThanOrEqual(5);
       expect(new Set(audit.headings.map((heading) => heading.fontSize))).toEqual(
         new Set([width === 390 ? "24px" : "30px"]),
       );
