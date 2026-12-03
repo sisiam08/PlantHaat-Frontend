@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { authApi } from "../api";
 import { toastApiError } from "./error-toast";
-import { FormField } from "./form-field";
+import { FormField, RequiredLegend } from "./form-field";
 
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
@@ -78,8 +78,10 @@ export function ResetPasswordForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
+      <RequiredLegend />
       <FormField
         label={t("password")}
+        required
         type="password"
         autoComplete="new-password"
         passwordPolicy
@@ -89,6 +91,7 @@ export function ResetPasswordForm() {
       />
       <FormField
         label={t("confirmPassword")}
+        required
         type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
@@ -111,3 +114,5 @@ export function ResetPasswordForm() {
     </form>
   );
 }
+
+

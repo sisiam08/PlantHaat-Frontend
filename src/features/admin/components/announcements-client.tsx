@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -9,11 +9,20 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -42,6 +51,7 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
   const page = Math.max(1, initialPage);
   const [form, setForm] = useState<FormState>(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const dialog = useUrlDialog("announcement");
 
   const query = useQuery({
     queryKey: queryKeys.admin.announcements({ page }),
@@ -68,6 +78,7 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
     onSuccess: async () => {
       setForm(empty);
       setEditingId(null);
+      dialog.close();
       await invalidate();
       toast.success(t("saved"));
     },
@@ -84,6 +95,7 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
   });
 
   const startEdit = (announcement: AdminAnnouncement) => {
+    dialog.open(announcement.id);
     setEditingId(announcement.id);
     setForm({
       title: announcement.title,
@@ -99,6 +111,20 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
 
   return (
     <div className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Button
+          type="button"
+          variant="cta"
+          onClick={() => {
+            setEditingId(null);
+            setForm(empty);
+            dialog.open("new");
+          }}
+          data-testid="announcement-add"
+        >
+          {t("add")}
+        </Button>
+      </div>
       <div className="grid gap-3">
         {query.isLoading ? <Skeleton className="h-20 w-full" /> : null}
         {query.isError ? <p className="text-sm text-muted-foreground">{t("loadError")}</p> : null}
@@ -154,14 +180,28 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
         />
       ) : null}
 
-      <Card className="rounded-2xl">
-        <CardContent>
-          <h2 className="mb-4 text-lg font-semibold">
-            {editingId ? t("editTitle") : t("add")}
-          </h2>
+      <Dialog
+        open={Boolean(dialog.value)}
+        onOpenChange={(next) => {
+          if (!next) {
+            dialog.close();
+            setEditingId(null);
+            setForm(empty);
+          }
+        }}
+      >
+        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogHeader>
+            <DialogTitle>{editingId ? t("editTitle") : t("add")}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="px-1 pb-1">
           <div className="grid gap-4">
+            <RequiredLegend />
             <div className="grid gap-1.5">
-              <Label htmlFor="announcementTitle">{t("title")}</Label>
+              <Label htmlFor="announcementTitle">
+                {t("title")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="announcementTitle"
                 value={form.title}
@@ -169,7 +209,10 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="announcementBody">{t("body")}</Label>
+              <Label htmlFor="announcementBody">
+                {t("body")}
+                <RequiredMark />
+              </Label>
               <Textarea
                 id="announcementBody"
                 rows={3}
@@ -179,7 +222,10 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="announcementAudience">{t("audience")}</Label>
+                <Label htmlFor="announcementAudience">
+                  {t("audience")}
+                  <RequiredMark />
+                </Label>
                 <select
                   id="announcementAudience"
                   className="h-10 rounded-full border border-input bg-background px-4 text-sm"
@@ -225,22 +271,25 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
               >
                 {tCommon("save")}
               </Button>
-              {editingId ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setEditingId(null);
-                    setForm(empty);
-                  }}
-                >
-                  {tCommon("cancel")}
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  dialog.close();
+                  setEditingId(null);
+                  setForm(empty);
+                }}
+              >
+                {tCommon("cancel")}
+              </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+
+

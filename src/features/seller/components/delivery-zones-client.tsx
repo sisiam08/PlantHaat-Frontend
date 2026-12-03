@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import { sellerApi } from "../api";
@@ -98,6 +99,7 @@ function ConditionCard({
           })}
           noValidate
         >
+          <RequiredLegend />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-3 sm:col-span-2">
               <Switch
@@ -126,7 +128,10 @@ function ConditionCard({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor={`${item.condition}-eta-min`}>{t("etaMin")}</Label>
+              <Label htmlFor={`${item.condition}-eta-min`}>
+                {t("etaMin")}
+                <RequiredMark />
+              </Label>
               <Input
                 id={`${item.condition}-eta-min`}
                 inputMode="numeric"
@@ -134,7 +139,10 @@ function ConditionCard({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor={`${item.condition}-eta-max`}>{t("etaMax")}</Label>
+              <Label htmlFor={`${item.condition}-eta-max`}>
+                {t("etaMax")}
+                <RequiredMark />
+              </Label>
               <Input
                 id={`${item.condition}-eta-max`}
                 inputMode="numeric"
@@ -144,7 +152,10 @@ function ConditionCard({
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor={`${item.condition}-payment`}>{t("paymentMode")}</Label>
+            <Label htmlFor={`${item.condition}-payment`}>
+              {t("paymentMode")}
+              <RequiredMark />
+            </Label>
             <select
               id={`${item.condition}-payment`}
               className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
@@ -245,6 +256,7 @@ export function DeliveryZonesClient() {
     </div>
   );
 }
+
 
 
 

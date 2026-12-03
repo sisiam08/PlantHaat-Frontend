@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { sanitizeReturnTo } from "@/lib/navigation";
 import { roleHome, useAuth } from "../auth-provider";
 import { toastApiError } from "./error-toast";
-import { FormField } from "./form-field";
+import { FormField, RequiredLegend } from "./form-field";
 
 export function LoginForm() {
   const t = useTranslations("auth");
@@ -68,8 +68,10 @@ export function LoginForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
+      <RequiredLegend />
       <FormField
         label={t("email")}
+        required
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -78,6 +80,7 @@ export function LoginForm() {
       />
       <FormField
         label={t("password")}
+        required
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
@@ -106,3 +109,5 @@ export function LoginForm() {
     </form>
   );
 }
+
+

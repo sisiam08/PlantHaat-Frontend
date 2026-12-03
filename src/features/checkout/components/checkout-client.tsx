@@ -26,7 +26,11 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type AddressView, type CreateAddressInput } from "@/features/addresses/api";
-import { FormField } from "@/features/auth/components/form-field";
+import {
+  FormField,
+  RequiredLegend,
+  RequiredMark,
+} from "@/features/auth/components/form-field";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { cartApi } from "@/features/cart/api";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
@@ -385,14 +389,17 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
             <Card data-section-card className="rounded-2xl [--card-spacing:0px]">
               <CardContent className="p-4">
                 <form onSubmit={onSubmitAddress} className="grid gap-3" noValidate>
+                  <RequiredLegend />
                   <FormField
                     label={t("recipientName")}
+                    required
                     autoComplete="name"
                     error={form.formState.errors.recipientName?.message}
                     {...form.register("recipientName")}
                   />
                   <FormField
                     label={t("phone")}
+                    required
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -401,9 +408,13 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                     {...form.register("phone")}
                   />
                   <div className="grid gap-1.5">
-                    <Label htmlFor="districtId">{t("district")}</Label>
+                    <Label htmlFor="districtId">
+                      {t("district")}
+                      <RequiredMark />
+                    </Label>
                     <select
                       id="districtId"
+                      aria-required
                       aria-invalid={form.formState.errors.districtId ? true : undefined}
                       aria-describedby={
                         form.formState.errors.districtId ? "districtId-error" : undefined
@@ -433,9 +444,13 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
 
                   {formRequiresThana ? (
                     <div className="grid gap-1.5">
-                      <Label htmlFor="thanaId">{t("thana")}</Label>
+                      <Label htmlFor="thanaId">
+                        {t("thana")}
+                        <RequiredMark />
+                      </Label>
                       <select
                         id="thanaId"
+                        aria-required
                         aria-invalid={form.formState.errors.thanaId ? true : undefined}
                         aria-describedby={
                           form.formState.errors.thanaId ? "thanaId-error" : undefined
@@ -460,12 +475,14 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
 
                   <FormField
                     label={t("area")}
+                    required
                     autoComplete="address-level2"
                     error={form.formState.errors.area?.message}
                     {...form.register("area")}
                   />
                   <FormField
                     label={t("addressLine")}
+                    required
                     autoComplete="street-address"
                     error={form.formState.errors.addressLine?.message}
                     {...form.register("addressLine")}

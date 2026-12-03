@@ -20,7 +20,11 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import {
+  FormField,
+  RequiredLegend,
+  RequiredMark,
+} from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { apiGet } from "@/lib/api/client";
 import type { District } from "@/lib/api/types";
@@ -188,8 +192,10 @@ function ShopForm({ shop }: { shop: SellerShop }) {
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+            <RequiredLegend />
             <FormField
               label={t("name")}
+              required
               error={form.formState.errors.name?.message}
               {...form.register("name")}
             />
@@ -200,9 +206,13 @@ function ShopForm({ shop }: { shop: SellerShop }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label={t("phone")} inputMode="tel" {...form.register("phone")} />
               <div className="grid gap-1.5">
-                <Label htmlFor="pickupDistrictId">{t("district")}</Label>
+                <Label htmlFor="pickupDistrictId">
+                  {t("district")}
+                  <RequiredMark />
+                </Label>
                 <select
                   id="pickupDistrictId"
+                  aria-required
                   className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
                   value={pickupDistrictId}
                   onChange={(event) => {
@@ -226,9 +236,13 @@ function ShopForm({ shop }: { shop: SellerShop }) {
             </div>
             {requiresThana ? (
               <div className="grid gap-1.5">
-                <Label htmlFor="pickupThanaId">{t("pickupThana")}</Label>
+                <Label htmlFor="pickupThanaId">
+                  {t("pickupThana")}
+                  <RequiredMark />
+                </Label>
                 <select
                   id="pickupThanaId"
+                  aria-required
                   className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
                   {...form.register("pickupThanaId")}
                 >

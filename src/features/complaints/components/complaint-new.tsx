@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { complaintsApi, type ComplaintType } from "../api";
 
@@ -113,8 +114,12 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+      <RequiredLegend />
       <div className="grid gap-1.5">
-        <Label htmlFor="type">{t("type")}</Label>
+        <Label htmlFor="type">
+          {t("type")}
+          <RequiredMark />
+        </Label>
         <select
           id="type"
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -133,7 +138,10 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="description">{t("description")}</Label>
+        <Label htmlFor="description">
+          {t("description")}
+          <RequiredMark />
+        </Label>
         <Textarea id="description" rows={5} {...form.register("description")} />
         {form.formState.errors.description ? (
           <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>
@@ -143,7 +151,7 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
       <div className="grid gap-2">
         <Label htmlFor="attachments">
           {t("attachments")}
-          {requiresAttachment ? <span className="text-destructive"> *</span> : null}
+          {requiresAttachment ? <RequiredMark /> : null}
         </Label>
         <p className="text-xs text-muted-foreground">{t("attachmentsHint")}</p>
 
@@ -213,3 +221,4 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
     </form>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -8,11 +8,20 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { adminApi } from "../api";
 import type { AdminHomepageSection, HomepageSectionType } from "../types";
@@ -53,6 +62,7 @@ export function HomepageSectionsClient() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const dialog = useUrlDialog("homeSection");
 
   const query = useQuery({
     queryKey: queryKeys.admin.homepageSections,
@@ -84,6 +94,7 @@ export function HomepageSectionsClient() {
     onSuccess: async () => {
       setForm(empty);
       setEditingId(null);
+      dialog.close();
       await invalidate();
       toast.success(t("saved"));
     },
@@ -100,6 +111,7 @@ export function HomepageSectionsClient() {
   });
 
   const startEdit = (section: AdminHomepageSection) => {
+    dialog.open(section.id);
     setEditingId(section.id);
     setForm({
       key: section.key,
@@ -116,6 +128,20 @@ export function HomepageSectionsClient() {
 
   return (
     <div className="grid gap-6">
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="cta"
+          onClick={() => {
+            setEditingId(null);
+            setForm(empty);
+            dialog.open("new");
+          }}
+          data-testid="home-section-add"
+        >
+          {t("addSection")}
+        </Button>
+      </div>
       <div className="grid gap-3">
         {query.isLoading ? <Skeleton className="h-20 w-full" /> : null}
         {query.isError ? <p className="text-sm text-muted-foreground">{t("loadError")}</p> : null}
@@ -166,14 +192,28 @@ export function HomepageSectionsClient() {
         ))}
       </div>
 
-      <Card className="rounded-2xl">
-        <CardContent>
-          <h2 className="mb-4 text-lg font-semibold">
-            {editingId ? t("editSection") : t("addSection")}
-          </h2>
+      <Dialog
+        open={Boolean(dialog.value)}
+        onOpenChange={(next) => {
+          if (!next) {
+            dialog.close();
+            setEditingId(null);
+            setForm(empty);
+          }
+        }}
+      >
+        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogHeader>
+            <DialogTitle>{editingId ? t("editSection") : t("addSection")}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="px-1 pb-1">
           <div className="grid gap-4 sm:grid-cols-2">
+            <RequiredLegend className="sm:col-span-2" />
             <div className="grid gap-1.5">
-              <Label htmlFor="sectionKey">{t("key")}</Label>
+              <Label htmlFor="sectionKey">
+                {t("key")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="sectionKey"
                 value={form.key}
@@ -181,7 +221,10 @@ export function HomepageSectionsClient() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="sectionType">{t("type")}</Label>
+              <Label htmlFor="sectionType">
+                {t("type")}
+                <RequiredMark />
+              </Label>
               <select
                 id="sectionType"
                 className="h-10 rounded-full border border-input bg-background px-4 text-sm"
@@ -198,7 +241,10 @@ export function HomepageSectionsClient() {
               </select>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="sectionTitle">{t("title")}</Label>
+              <Label htmlFor="sectionTitle">
+                {t("title")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="sectionTitle"
                 value={form.title}
@@ -253,6 +299,7 @@ export function HomepageSectionsClient() {
                   type="button"
                   variant="ghost"
                   onClick={() => {
+                    dialog.close();
                     setEditingId(null);
                     setForm(empty);
                   }}
@@ -262,8 +309,13 @@ export function HomepageSectionsClient() {
               ) : null}
             </div>
           </div>
-        </CardContent>
-      </Card>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+
+
+

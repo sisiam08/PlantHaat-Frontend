@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -10,11 +10,20 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatCount } from "@/lib/format/number";
 import { adminApi } from "../api";
@@ -47,6 +56,7 @@ export function CommissionRulesClient({
   const [isActive, setIsActive] = useState(true);
   const [editFor, setEditFor] = useState<string | null>(null);
   const [editRate, setEditRate] = useState("");
+  const dialog = useUrlDialog("commissionRule");
 
   const activeScope = SCOPES.includes(initialScope as "ALL" | CommissionScope)
     ? (initialScope as "ALL" | CommissionScope)
@@ -99,6 +109,7 @@ export function CommissionRulesClient({
       setSellerProfileId("");
       setEffectiveFrom("");
       setIsActive(true);
+      dialog.close();
       await invalidate();
       toast.success(t("created"));
     },
@@ -130,7 +141,8 @@ export function CommissionRulesClient({
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
         {SCOPES.map((filter) => (
           <Button
             key={filter}
@@ -142,6 +154,16 @@ export function CommissionRulesClient({
             {filter === "ALL" ? tCommon("all") : tScope(filter)}
           </Button>
         ))}
+        </div>
+        <Button
+          type="button"
+          variant="cta"
+          size="sm"
+          onClick={() => dialog.open("new")}
+          data-testid="commission-add"
+        >
+          {t("add")}
+        </Button>
       </div>
 
       <Card data-effective-commission className="rounded-2xl">
@@ -251,12 +273,24 @@ export function CommissionRulesClient({
         <Pager page={meta.page} totalPages={meta.totalPages} onPage={(p) => go(activeScope, p)} />
       ) : null}
 
-      <Card className="rounded-2xl">
-        <CardContent>
-          <h2 className="mb-4 text-lg font-semibold">{t("add")}</h2>
+      <Dialog
+        open={Boolean(dialog.value)}
+        onOpenChange={(next) => {
+          if (!next) dialog.close();
+        }}
+      >
+        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogHeader>
+            <DialogTitle>{t("add")}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="px-1 pb-1">
           <div className="grid gap-4 sm:grid-cols-2">
+            <RequiredLegend className="sm:col-span-2" />
             <div className="grid gap-1.5">
-              <Label htmlFor="scope">{t("scope")}</Label>
+              <Label htmlFor="scope">
+                {t("scope")}
+                <RequiredMark />
+              </Label>
               <select
                 id="scope"
                 className="h-10 rounded-full border border-input bg-background px-4 text-sm"
@@ -271,7 +305,10 @@ export function CommissionRulesClient({
               </select>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="ratePercent">{t("ratePercent")}</Label>
+              <Label htmlFor="ratePercent">
+                {t("ratePercent")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="ratePercent"
                 inputMode="decimal"
@@ -281,7 +318,10 @@ export function CommissionRulesClient({
             </div>
             {scope === "CATEGORY" ? (
               <div className="grid gap-1.5">
-                <Label htmlFor="categoryId">{t("categoryId")}</Label>
+                <Label htmlFor="categoryId">
+                  {t("categoryId")}
+                  <RequiredMark />
+                </Label>
                 <Input
                   id="categoryId"
                   value={categoryId}
@@ -291,7 +331,10 @@ export function CommissionRulesClient({
             ) : null}
             {scope === "SELLER" ? (
               <div className="grid gap-1.5">
-                <Label htmlFor="sellerProfileId">{t("sellerProfileId")}</Label>
+                <Label htmlFor="sellerProfileId">
+                  {t("sellerProfileId")}
+                  <RequiredMark />
+                </Label>
                 <Input
                   id="sellerProfileId"
                   value={sellerProfileId}
@@ -331,10 +374,16 @@ export function CommissionRulesClient({
               >
                 {tCommon("save")}
               </Button>
+              <Button type="button" variant="ghost" onClick={() => dialog.close()}>
+                {tCommon("cancel")}
+              </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+

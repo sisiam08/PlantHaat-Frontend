@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-provider";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import { FormField, RequiredLegend } from "@/features/auth/components/form-field";
 import { accountApi } from "../api";
 import { NotificationPrefsCard } from "./notification-prefs-card";
 
@@ -81,8 +81,10 @@ export function AccountClient() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onProfile} className="grid gap-4" noValidate>
+            <RequiredLegend />
             <FormField
               label={t("name")}
+              required
               error={profile.formState.errors.name?.message}
               {...profile.register("name")}
             />
@@ -110,8 +112,10 @@ export function AccountClient() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onPassword} className="grid gap-4" noValidate>
+            <RequiredLegend />
             <FormField
               label={t("currentPassword")}
+              required
               type="password"
               autoComplete="current-password"
               error={password.formState.errors.currentPassword?.message}
@@ -119,6 +123,7 @@ export function AccountClient() {
             />
             <FormField
               label={t("newPassword")}
+              required
               type="password"
               autoComplete="new-password"
               passwordPolicy
@@ -137,3 +142,5 @@ export function AccountClient() {
     </div>
   );
 }
+
+

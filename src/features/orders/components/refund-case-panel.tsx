@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { refundsApi, type CustomerRefundCase } from "../refund-case-api";
 import type { ShopOrderView } from "../types";
@@ -145,8 +146,10 @@ export function RefundCasePanel({
     <section className="grid gap-2" data-refund-request>
       {open ? (
         <div className="grid gap-2 rounded-xl border border-border p-3">
+          <RequiredLegend />
           <label className="grid gap-1 text-sm font-medium">
             {t("reason")}
+            <RequiredMark />
             <select
               className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
               value={reasonCode}
@@ -162,6 +165,7 @@ export function RefundCasePanel({
           </label>
           <label className="grid gap-1 text-sm font-medium">
             {t("details")}
+            <RequiredMark />
             <Textarea
               value={reasonText}
               onChange={(event) => setReasonText(event.target.value)}
@@ -198,3 +202,4 @@ export function RefundCasePanel({
     </section>
   );
 }
+

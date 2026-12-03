@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { roleHome, useAuth } from "../auth-provider";
 import { toastApiError } from "./error-toast";
-import { FormField } from "./form-field";
+import { FormField, RequiredLegend } from "./form-field";
 
 export function RegisterForm() {
   const t = useTranslations("auth");
@@ -79,9 +79,17 @@ export function RegisterForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <FormField label={t("name")} autoComplete="name" error={errors.name?.message} {...register("name")} />
+      <RequiredLegend />
+      <FormField
+        label={t("name")}
+        required
+        autoComplete="name"
+        error={errors.name?.message}
+        {...register("name")}
+      />
       <FormField
         label={t("email")}
+        required
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -98,6 +106,7 @@ export function RegisterForm() {
       />
       <FormField
         label={t("password")}
+        required
         type="password"
         autoComplete="new-password"
         passwordPolicy
@@ -107,6 +116,7 @@ export function RegisterForm() {
       />
       <FormField
         label={t("confirmPassword")}
+        required
         type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
@@ -130,3 +140,6 @@ export function RegisterForm() {
     </form>
   );
 }
+
+
+

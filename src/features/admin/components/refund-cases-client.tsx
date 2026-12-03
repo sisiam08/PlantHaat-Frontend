@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Search } from "lucide-react";
@@ -23,6 +23,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -369,6 +370,7 @@ function RefundCaseDialog({
           <DialogTitle>{row?.shopOrder.shopOrderNumber ?? t("detail")}</DialogTitle>
           <DialogDescription>{t("detailHint")}</DialogDescription>
         </DialogHeader>
+        <RequiredLegend />
         {detail.isLoading ? (
           <Skeleton className="h-48 w-full rounded-2xl" />
         ) : detail.isError || !row ? (
@@ -494,7 +496,10 @@ function RefundCaseDialog({
                 <p className="text-muted-foreground">{t("confirmHint")}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="grid gap-1">
-                    <Label htmlFor="refund-cause">{t("causeLabel")}</Label>
+                    <Label htmlFor="refund-cause">
+                      {t("causeLabel")}
+                      <RequiredMark />
+                    </Label>
                     <select
                       id="refund-cause"
                       className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
@@ -554,7 +559,10 @@ function RefundCaseDialog({
                 </div>
                 {override.trim() ? (
                   <div className="grid gap-1">
-                    <Label htmlFor="refund-password">{t("reauthPassword")}</Label>
+                    <Label htmlFor="refund-password">
+                      {t("reauthPassword")}
+                      <RequiredMark />
+                    </Label>
                     <PasswordInput
                       id="refund-password"
                       value={password}
@@ -628,7 +636,10 @@ function RefundCaseDialog({
                 <h3 className="font-semibold">{t("payTitle")}</h3>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="grid gap-1">
-                    <Label htmlFor="refund-trx">{t("trxId")}</Label>
+                    <Label htmlFor="refund-trx">
+                      {t("trxId")}
+                      <RequiredMark />
+                    </Label>
                     <Input
                       id="refund-trx"
                       value={trxId}
@@ -637,7 +648,10 @@ function RefundCaseDialog({
                   </div>
                   {Number(row.customerRefund) > 0 ? (
                     <div className="grid gap-1">
-                      <Label htmlFor="refund-pay-password">{t("reauthPassword")}</Label>
+                      <Label htmlFor="refund-pay-password">
+                        {t("reauthPassword")}
+                        <RequiredMark />
+                      </Label>
                       <PasswordInput
                         id="refund-pay-password"
                         value={payPassword}
@@ -695,3 +709,5 @@ function RefundCaseDialog({
     </Dialog>
   );
 }
+
+

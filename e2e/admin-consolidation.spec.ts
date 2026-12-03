@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+﻿import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
@@ -42,6 +42,7 @@ test("commission: the rules page is the editor and Settings is read-only", async
     .not.toBe("0%");
   const before = await effectiveValue(page);
 
+  await page.getByTestId("commission-add").click();
   await page.locator("#ratePercent").fill("12.34");
   await page.getByRole("button", { name: /^save$/i }).last().click();
   await expect(page.locator("[data-effective-value]:visible")).toHaveText("12.34%", { timeout: 30_000 });
@@ -91,6 +92,7 @@ test("banners: managed placements are hidden and cannot be created", async ({ pa
     timeout: 30_000,
   });
   await expect(page.getByText("HOME_HIGHLIGHTS", { exact: true })).toHaveCount(0);
+  await page.getByTestId("banner-add").click();
   await page.locator("#bannerPlacement").fill("HOME_HIGHLIGHTS");
   await expect(page.locator("[data-managed-placement]")).toBeVisible();
   await expect(page.getByRole("button", { name: /save/i }).first()).toBeDisabled();
@@ -119,3 +121,5 @@ test("admin consolidated pages are axe clean at 1280 and 360", async ({ page }) 
     }
   }
 });
+
+

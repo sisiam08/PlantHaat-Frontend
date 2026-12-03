@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 
 import { ADMIN, BASE, BUYER, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
 
@@ -80,6 +80,35 @@ test("seller wallet tabs use replace so Back leaves the wallet", async ({ page, 
   await expect(page).toHaveURL(/\/seller\/products(\?|$)/);
 });
 
+test("admin add dialogs survive reload, close on Back and clear the URL", async ({
+  page,
+  playwright,
+}) => {
+  await loginApi(playwright, ADMIN);
+  await loginBrowser(page.context(), ADMIN);
+
+  await page.goto(`${BASE}/admin/announcements`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("announcement-add").click();
+  await expect(page).toHaveURL(/announcement=new/);
+  await expect(page.locator("#announcementTitle")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#announcementTitle")).toBeVisible();
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/admin\/announcements$/);
+
+  await page.goto(`${BASE}/admin/banners`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("banner-add").click();
+  await expect(page).toHaveURL(/banner=new/);
+  await page.getByRole("button", { name: /cancel/i }).click();
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+
+  await page.goto(`${BASE}/admin/calendar`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("calendar-add").click();
+  await expect(page).toHaveURL(/holiday=new/);
+  await page.getByRole("button", { name: /cancel/i }).click();
+  await expect(page).toHaveURL(/\/admin\/calendar$/);
+});
+
 test("login returnTo lands on the page and Back does not trap the form", async ({ page }) => {
   await page.goto(`${BASE}/products`, { waitUntil: "domcontentloaded" });
   await page.goto(`${BASE}/wishlist`, { waitUntil: "domcontentloaded" });
@@ -93,3 +122,4 @@ test("login returnTo lands on the page and Back does not trap the form", async (
   await expect(page).not.toHaveURL(/\/login/);
   await expect(page.locator('input[name="password"]')).toHaveCount(0);
 });
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Info, Loader2, MessageCircle, ShieldCheck, TriangleAlert } from "lucide-react";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { apiGet } from "@/lib/api/client";
 import { PAYMENT_PROVIDER_LABEL, paymentsApi, type PaymentProvider } from "../api";
 import { formatDateTime } from "@/lib/format/date";
@@ -386,8 +387,12 @@ export function PaymentPage({ orderId }: { orderId: string }) {
             ) : (
               <form onSubmit={onSubmit} className="grid gap-3" noValidate>
                 <h2 className="font-heading text-lg font-semibold">{t("formTitle")}</h2>
+                <RequiredLegend />
                 <label className="grid gap-1.5 text-sm">
-                  <span className="font-medium">{t("senderNumber")}</span>
+                  <span className="font-medium">
+                    {t("senderNumber")}
+                    <RequiredMark />
+                  </span>
                   <input
                     value={senderNumber}
                     onChange={(event) => setSenderNumber(event.target.value)}
@@ -402,7 +407,10 @@ export function PaymentPage({ orderId }: { orderId: string }) {
                   </span>
                 </label>
                 <label className="grid gap-1.5 text-sm">
-                  <span className="font-medium">{t("trxId")}</span>
+                  <span className="font-medium">
+                    {t("trxId")}
+                    <RequiredMark />
+                  </span>
                   <input
                     value={trxId}
                     onChange={(event) => setTrxId(event.target.value)}
@@ -531,3 +539,4 @@ function StatusPanel({
     </div>
   );
 }
+

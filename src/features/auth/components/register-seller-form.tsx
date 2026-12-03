@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useAuth } from "../auth-provider";
 import { toastApiError } from "./error-toast";
-import { FormField } from "./form-field";
+import { FormField, RequiredLegend, RequiredMark } from "./form-field";
 
 const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 
@@ -74,9 +74,17 @@ export function RegisterSellerForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <FormField label={t("name")} autoComplete="name" error={errors.name?.message} {...register("name")} />
+      <RequiredLegend />
+      <FormField
+        label={t("name")}
+        required
+        autoComplete="name"
+        error={errors.name?.message}
+        {...register("name")}
+      />
       <FormField
         label={t("email")}
+        required
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -85,12 +93,14 @@ export function RegisterSellerForm() {
       />
       <FormField
         label={t("businessName")}
+        required
         autoComplete="organization"
         error={errors.businessName?.message}
         {...register("businessName")}
       />
       <FormField
         label={t("contactPhone")}
+        required
         type="tel"
         inputMode="tel"
         error={errors.contactPhone?.message}
@@ -99,9 +109,11 @@ export function RegisterSellerForm() {
       <div className="grid gap-1.5">
         <label htmlFor="sellerType" className="text-sm font-medium">
           {t("sellerType")}
+          <RequiredMark />
         </label>
         <select
           id="sellerType"
+          aria-required
           className="h-10 rounded-full border border-input bg-background px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           {...register("sellerType")}
         >
@@ -112,6 +124,7 @@ export function RegisterSellerForm() {
       </div>
       <FormField
         label={t("password")}
+        required
         type="password"
         autoComplete="new-password"
         passwordPolicy
@@ -137,3 +150,4 @@ export function RegisterSellerForm() {
     </form>
   );
 }
+

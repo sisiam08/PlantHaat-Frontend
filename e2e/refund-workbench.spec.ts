@@ -223,6 +223,8 @@ for (const [locale, width] of [
 
     await loginBrowser(page.context(), browserAdmin, locale);
     await page.goto(`${BASE}/admin/calendar`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("calendar-add")).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("calendar-add").click();
     await expect(page.locator("#holiday-date").last()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -247,6 +249,7 @@ for (const [locale, width] of [
     ).find((holiday) => holiday.name === name);
     expect(storedHoliday?.date.slice(0, 10)).toBe(holidayDate);
     await row.getByTestId("calendar-edit").click();
+    await expect(page.locator("#holiday-name").last()).toBeVisible({ timeout: 30_000 });
     await page.locator("#holiday-name").last().fill(edited);
     await page.getByTestId("calendar-save").last().click();
     await expect(page.getByTestId("calendar-row").filter({ hasText: edited })).toBeVisible({

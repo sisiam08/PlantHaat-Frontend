@@ -14,7 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type CreateAddressInput } from "@/features/addresses/api";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import {
+  FormField,
+  RequiredLegend,
+  RequiredMark,
+} from "@/features/auth/components/form-field";
 import { apiGet } from "@/lib/api/client";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -173,21 +177,28 @@ export function AddressesClient() {
         <CardContent>
           <h2 className="mb-4 text-lg font-semibold">{t("addNew")}</h2>
           <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2" noValidate>
+            <RequiredLegend className="sm:col-span-2" />
             <FormField
               label={t("recipientName")}
+              required
               error={form.formState.errors.recipientName?.message}
               {...form.register("recipientName")}
             />
             <FormField
               label={t("phone")}
+              required
               inputMode="tel"
               error={form.formState.errors.phone?.message}
               {...form.register("phone")}
             />
             <div className="grid gap-1.5">
-              <Label htmlFor="districtId">{t("district")}</Label>
+              <Label htmlFor="districtId">
+                {t("district")}
+                <RequiredMark />
+              </Label>
               <select
                 id="districtId"
+                aria-required
                 className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                 value={form.watch("districtId")}
                 onChange={(event) => {
@@ -210,9 +221,13 @@ export function AddressesClient() {
             </div>
             {requiresThana ? (
               <div className="grid gap-1.5">
-                <Label htmlFor="thanaId">{t("thana")}</Label>
+                <Label htmlFor="thanaId">
+                  {t("thana")}
+                  <RequiredMark />
+                </Label>
                 <select
                   id="thanaId"
+                  aria-required
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                   {...form.register("thanaId")}
                 >
@@ -245,11 +260,13 @@ export function AddressesClient() {
             ) : null}
             <FormField
               label={t("area")}
+              required
               error={form.formState.errors.area?.message}
               {...form.register("area")}
             />
             <FormField
               label={t("addressLine")}
+              required
               className="sm:col-span-2"
               error={form.formState.errors.addressLine?.message}
               {...form.register("addressLine")}

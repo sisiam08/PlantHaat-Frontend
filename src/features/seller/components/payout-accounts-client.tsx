@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,6 +35,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { FormField } from "@/features/auth/components/form-field";
 import { toApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -216,8 +217,12 @@ export function PayoutAccountsClient() {
             <DialogDescription>{t("dialogHint")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2" noValidate>
+            <RequiredLegend className="sm:col-span-2" />
             <div className="grid gap-1.5">
-              <Label htmlFor="payoutMethod">{t("method")}</Label>
+              <Label htmlFor="payoutMethod">
+                {t("method")}
+                <RequiredMark />
+              </Label>
               <select
                 id="payoutMethod"
                 className="h-10 rounded-full border border-input bg-background px-4 text-sm"
@@ -232,11 +237,13 @@ export function PayoutAccountsClient() {
             </div>
             <FormField
               label={t("accountName")}
+              required
               error={form.formState.errors.accountName?.message}
               {...form.register("accountName")}
             />
             <FormField
               label={t("accountNumber")}
+              required
               inputMode="numeric"
               error={form.formState.errors.accountNumber?.message}
               {...form.register("accountNumber")}
@@ -269,3 +276,4 @@ export function PayoutAccountsClient() {
     </div>
   );
 }
+

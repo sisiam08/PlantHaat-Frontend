@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2 } from "lucide-react";
@@ -9,6 +9,13 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +23,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { adminApi } from "../api";
 import type { AdminBanner } from "../types";
@@ -53,6 +62,7 @@ export function BannersClient() {
   const [form, setForm] = useState<FormState>(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const dialog = useUrlDialog("banner");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const uploadImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,6 +109,7 @@ export function BannersClient() {
     onSuccess: async () => {
       setForm(empty);
       setEditingId(null);
+      dialog.close();
       await invalidate();
       toast.success(t("saved"));
     },
@@ -115,6 +126,7 @@ export function BannersClient() {
   });
 
   const startEdit = (banner: AdminBanner) => {
+    dialog.open(banner.id);
     setEditingId(banner.id);
     setForm({
       title: banner.title ?? "",
@@ -135,6 +147,20 @@ export function BannersClient() {
 
   return (
     <div className="grid gap-6">
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="cta"
+          onClick={() => {
+            setEditingId(null);
+            setForm(empty);
+            dialog.open("new");
+          }}
+          data-testid="banner-add"
+        >
+          {t("addBanner")}
+        </Button>
+      </div>
       {managedCount > 0 ? (
         <p role="note" className="rounded-lg border border-border/60 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground">
           {managedCount} managed banner(s) (home hero / highlights) are hidden here so there is one editor.{" "}
@@ -194,12 +220,23 @@ export function BannersClient() {
         ))}
       </div>
 
-      <Card className="rounded-2xl">
-        <CardContent>
-          <h2 className="mb-4 text-lg font-semibold">
-            {editingId ? t("editBanner") : t("addBanner")}
-          </h2>
+      <Dialog
+        open={Boolean(dialog.value)}
+        onOpenChange={(next) => {
+          if (!next) {
+            dialog.close();
+            setEditingId(null);
+            setForm(empty);
+          }
+        }}
+      >
+        <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-2xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+          <DialogHeader>
+            <DialogTitle>{editingId ? t("editBanner") : t("addBanner")}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="px-1 pb-1">
           <div className="grid gap-4 sm:grid-cols-2">
+            <RequiredLegend className="sm:col-span-2" />
             <div className="grid gap-1.5">
               <Label htmlFor="bannerTitle">{t("title")}</Label>
               <Input
@@ -209,7 +246,10 @@ export function BannersClient() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="bannerImage">{t("imageUrl")}</Label>
+              <Label htmlFor="bannerImage">
+                {t("imageUrl")}
+                <RequiredMark />
+              </Label>
               <div className="flex gap-2">
                 <Input
                   id="bannerImage"
@@ -247,7 +287,10 @@ export function BannersClient() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="bannerPlacement">{t("placement")}</Label>
+              <Label htmlFor="bannerPlacement">
+                {t("placement")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="bannerPlacement"
                 value={form.placement}
@@ -306,22 +349,25 @@ export function BannersClient() {
               >
                 {tCommon("save")}
               </Button>
-              {editingId ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setEditingId(null);
-                    setForm(empty);
-                  }}
-                >
-                  {tCommon("cancel")}
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  dialog.close();
+                  setEditingId(null);
+                  setForm(empty);
+                }}
+              >
+                {tCommon("cancel")}
+              </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+
+

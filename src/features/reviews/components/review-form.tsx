@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { reviewsApi } from "../api";
 import { MultiImageUpload } from "./image-upload";
 
@@ -65,8 +66,12 @@ export function ReviewForm({
           <DialogTitle>{productName}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4">
+          <RequiredLegend />
           <div className="grid gap-1.5">
-            <Label htmlFor="rating">{t("rating")}</Label>
+            <Label htmlFor="rating">
+              {t("rating")}
+              <RequiredMark />
+            </Label>
             <select
               id="rating"
               value={rating}
@@ -75,7 +80,7 @@ export function ReviewForm({
             >
               {[5, 4, 3, 2, 1].map((value) => (
                 <option key={value} value={value}>
-                  {"★".repeat(value)}
+                  {"â˜…".repeat(value)}
                 </option>
               ))}
             </select>
@@ -111,3 +116,4 @@ export function ReviewForm({
     </Dialog>
   );
 }
+

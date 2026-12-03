@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
@@ -10,11 +10,20 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -45,6 +54,7 @@ export function CalendarClient() {
   const [editing, setEditing] = useState<AdminHoliday | null>(null);
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<HolidayImportPreview | null>(null);
+  const dialog = useUrlDialog("holiday");
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.calendar });
 
@@ -63,6 +73,7 @@ export function CalendarClient() {
     onSuccess: async () => {
       await invalidate();
       reset();
+      dialog.close();
       toast.success(editing ? t("updated") : t("created"));
     },
     onError: (error) => toastApiError(error, tErrors),
@@ -109,6 +120,18 @@ export function CalendarClient() {
                 days: (settings.data?.weeklyOffDays ?? []).join(", ") || "—",
               })}
             </Badge>
+            <Button
+              type="button"
+              variant="cta"
+              size="sm"
+              onClick={() => {
+                reset();
+                dialog.open("new");
+              }}
+              data-testid="calendar-add"
+            >
+              {t("addTitle")}
+            </Button>
           </div>
 
           {settings.isLoading ? (
@@ -152,6 +175,7 @@ export function CalendarClient() {
                             aria-label={`${t("edit")}: ${holiday.name}`}
                             data-testid="calendar-edit"
                             onClick={() => {
+                              dialog.open(holiday.id);
                               setEditing(holiday);
                               setDate(dateKey(holiday.date));
                               setName(holiday.name);
@@ -189,11 +213,26 @@ export function CalendarClient() {
       </Card>
 
       <div className="grid gap-4">
-        <Card className="rounded-2xl">
-          <CardContent className="grid gap-3 p-4">
-            <h2 className="font-semibold">{editing ? t("editTitle") : t("addTitle")}</h2>
+        <Dialog
+          open={Boolean(dialog.value)}
+          onOpenChange={(next) => {
+            if (!next) {
+              dialog.close();
+              reset();
+            }
+          }}
+        >
+          <DialogContent className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-xl max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none">
+            <DialogHeader>
+              <DialogTitle>{editing ? t("editTitle") : t("addTitle")}</DialogTitle>
+            </DialogHeader>
+            <DialogBody className="px-1 pb-1">
+            <RequiredLegend />
             <div className="grid gap-1">
-              <Label htmlFor="holiday-date">{t("date")}</Label>
+              <Label htmlFor="holiday-date">
+                {t("date")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="holiday-date"
                 type="date"
@@ -203,7 +242,10 @@ export function CalendarClient() {
               />
             </div>
             <div className="grid gap-1">
-              <Label htmlFor="holiday-name">{t("name")}</Label>
+              <Label htmlFor="holiday-name">
+                {t("name")}
+                <RequiredMark />
+              </Label>
               <Input
                 id="holiday-name"
                 value={name}
@@ -229,14 +271,20 @@ export function CalendarClient() {
               >
                 {editing ? t("save") : t("add")}
               </Button>
-              {editing ? (
-                <Button type="button" variant="outline" onClick={reset}>
-                  {t("cancel")}
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  dialog.close();
+                  reset();
+                }}
+              >
+                {t("cancel")}
+              </Button>
             </div>
-          </CardContent>
-        </Card>
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
 
         <Card className="rounded-2xl">
           <CardContent className="grid gap-3 p-4">
@@ -309,3 +357,5 @@ export function CalendarClient() {
     </div>
   );
 }
+
+

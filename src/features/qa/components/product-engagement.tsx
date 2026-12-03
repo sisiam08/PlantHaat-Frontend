@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { RequiredLegend } from "@/features/auth/components/form-field";
 import { useAuth } from "@/features/auth/auth-provider";
 import { ProductLightbox } from "@/features/catalog/components/product-lightbox";
 import { StarRating } from "@/features/catalog/components/product-card";
@@ -200,6 +201,8 @@ export function ReviewReplies({
             value={body}
             onChange={(event) => setBody(event.target.value)}
             placeholder={t("replyPlaceholder")}
+            aria-label={t("replyPlaceholder")}
+            aria-required
             rows={1}
             className="min-h-9 flex-1"
           />
@@ -694,10 +697,13 @@ function QaPanel({ slug, productId }: { slug: string; productId: string }) {
         <div className="grid gap-2 rounded-2xl border border-border/60 bg-secondary/30 p-4">
           <p className="font-medium">{t("askTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("askHint")}</p>
+          <RequiredLegend />
           <Textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
             placeholder={t("askPlaceholder")}
+            aria-label={t("askTitle")}
+            aria-required
             rows={3}
             maxLength={1000}
           />
@@ -873,3 +879,4 @@ export function ProductEngagement({
     </section>
   );
 }
+

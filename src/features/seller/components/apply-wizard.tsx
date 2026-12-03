@@ -19,7 +19,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/auth/auth-provider";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField } from "@/features/auth/components/form-field";
+import {
+  FormField,
+  RequiredLegend,
+  RequiredMark,
+} from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { cn } from "@/lib/utils";
@@ -235,15 +239,21 @@ function BusinessStep({ application }: { application: SellerApplication }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <RequiredLegend className="sm:col-span-2" />
       <FormField
         label={t("apply.business.businessName")}
+        required
         error={form.formState.errors.businessName?.message}
         {...form.register("businessName")}
       />
       <div className="grid gap-1.5">
-        <Label htmlFor="sellerType">{t("apply.business.sellerType")}</Label>
+        <Label htmlFor="sellerType">
+          {t("apply.business.sellerType")}
+          <RequiredMark />
+        </Label>
         <select
           id="sellerType"
+          aria-required
           className="h-10 rounded-full border border-input bg-background px-4 text-sm"
           {...form.register("sellerType")}
         >
@@ -256,6 +266,7 @@ function BusinessStep({ application }: { application: SellerApplication }) {
       </div>
       <FormField
         label={t("apply.business.contactPhone")}
+        required
         inputMode="tel"
         error={form.formState.errors.contactPhone?.message}
         {...form.register("contactPhone")}
@@ -266,10 +277,14 @@ function BusinessStep({ application }: { application: SellerApplication }) {
         {...form.register("tradeLicenseNo")}
       />
       <div className="grid gap-1.5 sm:col-span-2">
-        <Label htmlFor="businessAddress">{t("apply.business.businessAddress")}</Label>
+        <Label htmlFor="businessAddress">
+          {t("apply.business.businessAddress")}
+          <RequiredMark />
+        </Label>
         <Textarea
           id="businessAddress"
           rows={3}
+          aria-required
           aria-invalid={form.formState.errors.businessAddress ? true : undefined}
           {...form.register("businessAddress")}
         />
@@ -329,12 +344,17 @@ function DocumentsStep({ application }: { application: SellerApplication }) {
   return (
     <div className="grid gap-5">
       <p className="text-sm text-muted-foreground">{t("hint")}</p>
+      <RequiredLegend />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="docType">{t("type")}</Label>
+          <Label htmlFor="docType">
+            {t("type")}
+            <RequiredMark />
+          </Label>
           <select
             id="docType"
+            aria-required
             value={type}
             onChange={(event) => setType(event.target.value as SellerDocumentType)}
             className="h-10 rounded-full border border-input bg-background px-4 text-sm"
@@ -347,10 +367,14 @@ function DocumentsStep({ application }: { application: SellerApplication }) {
           </select>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="docFile">{t("file")}</Label>
+          <Label htmlFor="docFile">
+            {t("file")}
+            <RequiredMark />
+          </Label>
           <input
             ref={fileRef}
             id="docFile"
+            aria-required
             type="file"
             accept="application/pdf,image/jpeg,image/png,image/webp"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -471,8 +495,10 @@ function ShopStep({ application }: { application: SellerApplication }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+      <RequiredLegend />
       <FormField
         label={t("name")}
+        required
         error={form.formState.errors.name?.message}
         {...form.register("name")}
       />
