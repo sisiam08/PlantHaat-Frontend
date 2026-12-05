@@ -414,3 +414,17 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   57/385 unit; full e2e 32 suites / 285 passed / 3 skipped.
 - **Gaps:** PENDING/REJECTED/SUSPENDED browser cases and approval-refresh, admin review/Q&A/complaint
   form disabling (server still blocks), and seller-panel was not rerun after the shell change.
+
+### 2026-12-05 Seller onboarding Part 3 (E): payout providers
+
+- **Four providers.** bKash, Nagad, Rocket and Upay replace the old bKash/Nagad/Bank selectors on
+  seller payout accounts, wallet withdrawal/profile, admin manual payouts and labels. A shared
+  `src/lib/payout-methods.ts` mirrors the backend list.
+- **Legacy bank.** Bank accounts still render as “Bank (no longer supported)”, remain deletable and
+  cannot be selected for new accounts/withdrawals. Historical rows are not rewritten.
+- **Validation.** bKash/Nagad/Upay use the BD mobile rule; Rocket accepts 11 or 12 digits (flagged
+  for owner confirmation). Admin `payout.methods` toggles are honoured by wallet profile/withdrawal.
+- **Run:** frontend typecheck; lint 0 errors/15 warnings; full Vitest in two slices; encoding and
+  message coverage; `.next-test` build and bundle. Real Chrome payout regressions: destination
+  reveal, withdrawal reject and withdrawal validation all pass. Backend payout unit 4/4 and
+  settlement e2e 15/15. Full backend e2e was not rerun after Part 3 (last full: 285 passed/3 skipped).

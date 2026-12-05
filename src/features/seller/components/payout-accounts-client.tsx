@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,11 +40,10 @@ import { FormField } from "@/features/auth/components/form-field";
 import { toApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { sellerApi } from "../api";
+import { PAYOUT_METHODS } from "@/lib/payout-methods";
 import type { PayoutMethod } from "../types";
 
-// ROCKET is not in the canonical payout.methods setting, so it must not be
-// offered for new destinations (existing rows still render).
-const METHODS: PayoutMethod[] = ["BKASH", "NAGAD", "BANK"];
+const METHODS: PayoutMethod[] = [...PAYOUT_METHODS];
 
 export function PayoutAccountsClient() {
   const t = useTranslations("seller.payouts");
@@ -65,7 +64,7 @@ export function PayoutAccountsClient() {
   });
 
   const schema = z.object({
-    method: z.enum(["BKASH", "NAGAD", "BANK"]),
+    method: z.enum(["BKASH", "NAGAD", "ROCKET", "UPAY"]),
     accountName: z.string().min(1, t("validation.accountName")),
     accountNumber: z.string().min(4, t("validation.accountNumber")),
     isDefault: z.boolean(),

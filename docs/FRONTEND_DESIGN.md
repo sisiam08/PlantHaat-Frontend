@@ -23,7 +23,7 @@ Principles:
 - Single Next.js App Router app, TypeScript strict, Bangla default locale with English toggle. The plan assumes **Next.js 16** (Cache Components / `"use cache"`, `proxy.ts` replacing `middleware.ts`, Turbopack, React 19.2). If the installed major differs, use the equivalent mechanisms and log it. Read the installed version's official docs before using caching/proxy/parallel-route APIs; do not guess signatures.
 - **BFF architecture (developer decision): client → Next.js server → backend.** The browser never calls the backend API. Client Components call Next.js Route Handlers; Server Components and Route Handlers call the backend from the Next.js server. The single exception is the realtime socket (§3.6).
 - The Next.js server owns the browser cookies; the backend stays unaware of the browser (it receives `Authorization: Bearer` from the BFF).
-- Payments: **Cash on Delivery** and manual **Advance** (bKash/Nagad TrxID verification, feature-flagged in Settings) are implemented. There is no gateway SDK.
+- Payments: **Cash on Delivery** and manual **Advance** (bKash/Nagad/Rocket/Upay TrxID verification, feature-flagged in Settings) are implemented. There is no gateway SDK.
 - Notifications are **realtime over a WebSocket** (ticket-authenticated, direct to the backend) with a polling fallback; the same socket will carry messaging later.
 - Guests may browse and fill a cart locally; login is required to check out.
 
@@ -361,7 +361,7 @@ Legend: 🌐 public, 🔑 any logged-in, C customer, S seller, A admin.
 | `/seller/delivery-zones` | Redirects to `/seller/shop`; delivery is nationwide and shop-level | - |
 | `/seller/reviews`, `/seller/complaints(/[id])` | Reply/report reviews; respond to complaints | `/seller/reviews…`, `/seller/complaints…` |
 | `/seller/earnings` | Balance, ledger, payouts (see §8.6) | `GET /seller/earnings` |
-| `/seller/analytics`, `/seller/payout-accounts` | Charts; payout accounts (masked, canonical editor) | respective |
+| `/seller/analytics`, `/seller/payout-accounts` | Charts; payout accounts (bKash/Nagad/Rocket/Upay, masked, canonical editor) | respective |
 
 ### 7.4 Admin (A) — `/admin/*`
 Dashboard (`/admin/analytics/overview`); Sellers queue + detail with documents viewer and approve/reject/suspend/reactivate; Shops; Products moderation; Categories CRUD; Orders (+ status override, cancellation requests); Complaints (+ resolve, internal notes); Refunds; Review reports; Commission rules; Payouts, ledger, dues, adjustments; Users (suspend/reactivate, create admin); Content (banners, homepage sections); Announcements; Settings; Audit logs; Analytics. All lists are server-paginated with filters in the URL; sensitive actions use confirm dialogs and show the resulting audit entry or toast.

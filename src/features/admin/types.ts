@@ -13,7 +13,7 @@ export type SellerStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "SUSP
 export type SellerType = "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
 export type SellerDocumentType =
   "NID_FRONT" | "NID_BACK" | "TRADE_LICENSE" | "NURSERY_PHOTO" | "OTHER";
-export type PayoutMethod = "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+export type PayoutMethod = "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
 export type PayoutStatus = "PENDING" | "PROCESSING" | "PAID" | "FAILED";
 export type ShopStatus = "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
 export type ProductStatus =

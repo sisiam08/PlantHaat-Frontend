@@ -30,13 +30,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/lib/api/query-keys";
+import { PAYOUT_METHODS } from "@/lib/payout-methods";
 import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
 import { sellerWalletApi } from "../api";
 import type { PayoutMethod, SellerWallet, SellerWalletTransaction } from "../types";
 const PAGE_SIZE = 12;
-const METHODS: PayoutMethod[] = ["BKASH", "NAGAD", "BANK"];
+const METHODS: PayoutMethod[] = [...PAYOUT_METHODS];
 export function WalletClient({
   windowHours,
   initialWallet,
@@ -766,6 +767,7 @@ function WithdrawDialog({
   expectedBy: string | null;
 }) {
   const t = useTranslations("part4.wallet");
+  const tPayoutMethods = useTranslations("part4.payoutMethods");
   const tErrors = useTranslations("errors");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PayoutMethod>(
@@ -871,8 +873,7 @@ function WithdrawDialog({
                 .filter((value) => METHODS.includes(value))
                 .map((value) => (
                   <option key={value} value={value}>
-                    {" "}
-                    {value}{" "}
+                    {tPayoutMethods(value)}
                   </option>
                 ))}{" "}
             </select>{" "}

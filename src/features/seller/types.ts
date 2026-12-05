@@ -13,7 +13,7 @@ type Schemas = components["schemas"];
 export type SellerStatus = Schemas["SellerApplicationDto"]["status"];
 export type SellerType = Schemas["SellerApplicationDto"]["sellerType"];
 export type SellerDocumentType = Schemas["SellerDocumentDto"]["type"];
-export type PayoutMethod = Schemas["SellerPayoutAccountDto"]["method"];
+export type PayoutMethod = "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
 export type ShopStatus = Schemas["SellerShopRefDto"]["status"];
 export type ProductStatus = Schemas["SellerProductListItemDto"]["status"];
 export type ProductKind = Schemas["SellerProductDetailDto"]["kind"];
@@ -160,7 +160,9 @@ export type PayoutAccount = Schemas["SellerPayoutAccountDto"] & {
   /** Legacy destination that no longer passes validation; replace before withdrawing. */
   needsUpdate?: boolean;
 };
-export type CreatePayoutAccountInput = Schemas["CreatePayoutAccountDto"];
+export type CreatePayoutAccountInput = Omit<Schemas["CreatePayoutAccountDto"], "method"> & {
+  method: PayoutMethod;
+};
 
 export type SellerDashboardCounters = Schemas["SellerDashboardDto"];
 

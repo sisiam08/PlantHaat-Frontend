@@ -65,6 +65,8 @@ test("withdrawal and payout-profile validation messages in the UI", async ({ pag
   // Invalid BD number in the canonical add-account form (cooldown disabled).
   await reauthSetting(adminApi, "payout.cooldownHours", 0);
   await seller.goto(`${BASE}/seller/payout-accounts`, { waitUntil: "domcontentloaded" });
+  await seller.getByRole("button", { name: /add account/i }).click();
+  await expect(seller).toHaveURL(/payout=new/);
   await seller.getByLabel("Account number").fill("123456");
   await seller.getByLabel("Account holder name").fill("Bad Number");
   await seller.getByRole("button", { name: "Save account", exact: true }).click();

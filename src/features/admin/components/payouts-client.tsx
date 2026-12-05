@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { queryKeys } from "@/lib/api/query-keys";
+import { PAYOUT_METHODS } from "@/lib/payout-methods";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { Price } from "@/components/product/price";
 import { adminApi } from "../api";
@@ -23,7 +24,7 @@ import { Pager } from "./pager";
 
 const PAGE_SIZE = 20;
 const FILTERS: ("ALL" | PayoutStatus)[] = ["ALL", "PENDING", "PROCESSING", "PAID", "FAILED"];
-const METHODS = ["BKASH", "NAGAD", "ROCKET", "BANK"] as const;
+const METHODS = PAYOUT_METHODS;
 
 export function PayoutsClient({
   initialStatus,

@@ -1000,7 +1000,8 @@
    "BKASH": "bKash",
    "NAGAD": "Nagad",
    "ROCKET": "Rocket",
-   "BANK": "Bank"
+   "UPAY": "Upay",
+   "BANK": "Bank (no longer supported)"
   },
   "adminWithdrawals": {
    "title": "Withdrawals",
@@ -1417,7 +1418,8 @@
     "BKASH": "bKash",
     "NAGAD": "Nagad",
     "ROCKET": "Rocket",
-    "BANK": "Bank"
+    "UPAY": "Upay",
+    "BANK": "Bank (no longer supported)"
    },
    "validation": {
     "accountName": "Enter the account holder name",
@@ -2214,7 +2216,8 @@
    "BKASH": "bKash",
    "NAGAD": "Nagad",
    "ROCKET": "Rocket",
-   "BANK": "Bank"
+   "UPAY": "Upay",
+   "BANK": "Bank (no longer supported)"
   },
   "userRole": {
    "CUSTOMER": "Customer",
