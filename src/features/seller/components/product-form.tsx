@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import {
   AlertCircle,
   ArrowLeft,
@@ -1426,10 +1427,10 @@ function ProductEditorForm({
         <SectionHeading title={t("sectionImages")} />
         <p className="text-sm text-muted-foreground">{t("imagesSectionHint")}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <FileInput
             ref={imageInputRef}
             id="image-upload"
-            type="file"
+
             accept="image/*"
             multiple
             aria-label={t("uploadImages")}

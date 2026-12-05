@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -270,9 +271,9 @@ export function BannersClient() {
                   value={form.imageUrl}
                   onChange={(event) => setForm({ ...form, imageUrl: event.target.value })}
                 />
-                <input
+                <FileInput
                   ref={fileRef}
-                  type="file"
+
                   accept="image/*"
                   className="hidden"
                   onChange={uploadImage}

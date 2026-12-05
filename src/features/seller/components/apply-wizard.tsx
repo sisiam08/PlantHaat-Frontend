@@ -9,6 +9,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { FileUpload } from "@/components/forms/file-upload";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,9 @@ import {
 } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
+import { apiGet } from "@/lib/api/client";
+import type { District } from "@/lib/api/types";
+import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { cn } from "@/lib/utils";
 import { sellerApi } from "../api";
 import type { SellerApplication, SellerDocumentType, SellerType } from "../types";
@@ -162,12 +166,7 @@ export function ApplyWizard() {
           <CardTitle>{t(`steps.${current}`)}</CardTitle>
         </CardHeader>
         <CardContent>
-          {current === "you" ? (
-            <div className="grid gap-6">
-              <BusinessStep application={app} />
-              <ShopStep application={app} />
-            </div>
-          ) : null}
+          {current === "you" ? <YouStep application={app} /> : null}
           {current === "documents" ? <DocumentsStep application={app} /> : null}
           {current === "payouts" ? <PayoutAccountsClient /> : null}
           {current === "review" ? <ReviewStep application={app} /> : null}
@@ -193,6 +192,210 @@ export function ApplyWizard() {
         </Button>
       </div>
     </div>
+  );
+}
+
+
+function YouStep({ application }: { application: SellerApplication }) {
+  const t = useTranslations("seller.apply.shop");
+  const tBusiness = useTranslations("seller.apply.business");
+  const tShop = useTranslations("seller.shop");
+  const tCommon = useTranslations("seller");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const shop = useQuery({
+    queryKey: queryKeys.seller.shop,
+    queryFn: sellerApi.getShop,
+    retry: false,
+  });
+  const districts = useQuery({
+    queryKey: queryKeys.catalog.districts,
+    queryFn: () =>
+      apiGet<(District & { requiresThana?: boolean })[]>("/locations/districts").then(
+        (result) => result.data,
+      ),
+    staleTime: 60 * 60 * 1000,
+  });
+  const shopData = shop.data;
+  const schema = z.object({
+    sellerType: z.enum(["NURSERY", "INDIVIDUAL_GROWER", "RESELLER"]),
+    contactPhone: z.string().regex(BD_PHONE, tCommon("validation.phone")),
+    businessAddress: z.string().min(1, tCommon("validation.required")),
+    tradeLicenseNo: z.string().optional(),
+    name: z.string().min(2, t("validation.name")),
+    description: z.string().optional(),
+    phone: z.string().optional(),
+    pickupDistrictId: z.string().min(1, tCommon("validation.required")),
+    pickupThanaId: z.string(),
+    address: z.string().min(1, tCommon("validation.required")),
+    logoUrl: z.string().optional(),
+    bannerUrl: z.string().optional(),
+  });
+  type Values = z.infer<typeof schema>;
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    values: {
+      sellerType: application.sellerType,
+      contactPhone: application.personalPhone ?? "",
+      businessAddress: application.personalAddress ?? "",
+      tradeLicenseNo: application.tradeLicenseNo ?? "",
+      name: shopData?.name ?? application.shop?.name ?? "",
+      description: shopData?.description ?? "",
+      phone: shopData?.phone ?? application.shop?.phone ?? "",
+      pickupDistrictId: shopData?.pickupDistrictId
+        ? String(shopData.pickupDistrictId)
+        : application.shop?.pickupDistrictId
+          ? String(application.shop.pickupDistrictId)
+          : "",
+      pickupThanaId: shopData?.pickupThanaId ?? application.shop?.pickupThanaId ?? "",
+      address: shopData?.address ?? application.shop?.address ?? "",
+      logoUrl: shopData?.logoUrl ?? "",
+      bannerUrl: shopData?.bannerUrl ?? "",
+    },
+  });
+  const pickupDistrictId = useWatch({ control: form.control, name: "pickupDistrictId" });
+  const selectedDistrict = districts.data?.find(
+    (district) => String(district.id) === pickupDistrictId,
+  );
+  const requiresThana = Boolean(selectedDistrict?.requiresThana);
+  const thanas = useQuery({
+    queryKey: ["locations", "thanas", "onboarding", pickupDistrictId],
+    queryFn: () => locationsApi.thanas(Number(pickupDistrictId)),
+    enabled: requiresThana && pickupDistrictId !== "",
+    staleTime: 60 * 60 * 1000,
+  });
+  const logoUrl = useWatch({ control: form.control, name: "logoUrl" });
+  const bannerUrl = useWatch({ control: form.control, name: "bannerUrl" });
+  const [uploading, setUploading] = useState<"logo" | "banner" | null>(null);
+
+  const upload = async (file: File, purpose: "shop-logo" | "shop-banner") => {
+    setUploading(purpose === "shop-logo" ? "logo" : "banner");
+    try {
+      const stored = await uploadsApi.image(file, purpose);
+      form.setValue(purpose === "shop-logo" ? "logoUrl" : "bannerUrl", stored.url, {
+        shouldDirty: true,
+      });
+    } catch (error) {
+      toastApiError(error, tErrors);
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const save = useMutation({
+    mutationFn: (values: Values) =>
+      sellerApi.updateOnboarding({
+        sellerType: values.sellerType,
+        contactPhone: values.contactPhone,
+        businessAddress: values.businessAddress,
+        tradeLicenseNo: values.tradeLicenseNo || undefined,
+        shopName: values.name,
+        shopDescription: values.description || undefined,
+        shopPhone: values.phone || undefined,
+        shopDistrict: selectedDistrict?.name ?? undefined,
+        pickupDistrictId: Number(values.pickupDistrictId),
+        pickupThanaId: values.pickupThanaId || undefined,
+        shopAddress: values.address,
+        logoUrl: values.logoUrl || undefined,
+        bannerUrl: values.bannerUrl || undefined,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.seller.shop });
+      invalidateApplication(queryClient);
+      toast.success(tCommon("apply.saved"));
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
+  if (shop.isLoading) return <Skeleton className="h-72 w-full rounded-2xl" />;
+
+  return (
+    <form onSubmit={form.handleSubmit((values) => save.mutate(values))} className="grid gap-4" noValidate>
+      <RequiredLegend />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="youSellerType">{tBusiness("sellerType")}<RequiredMark /></Label>
+          <select id="youSellerType" className="h-11 rounded-lg border border-input bg-background px-3 text-sm" {...form.register("sellerType")}>
+            {(["NURSERY", "INDIVIDUAL_GROWER", "RESELLER"] as SellerType[]).map((type) => (
+              <option key={type} value={type}>{tCommon(`apply.types.${type}`)}</option>
+            ))}
+          </select>
+        </div>
+        <FormField label={tBusiness("contactPhone")} required inputMode="tel" error={form.formState.errors.contactPhone?.message} {...form.register("contactPhone")} />
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="youPersonalAddress">{tBusiness("businessAddress")}<RequiredMark /></Label>
+          <Textarea id="youPersonalAddress" rows={2} {...form.register("businessAddress")} />
+          {form.formState.errors.businessAddress ? <p className="text-sm text-destructive">{form.formState.errors.businessAddress.message}</p> : null}
+        </div>
+        <FormField label={tBusiness("tradeLicenseNo")} {...form.register("tradeLicenseNo")} />
+        <FormField label={t("name")} required error={form.formState.errors.name?.message} {...form.register("name")} />
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="youDescription">{t("description")}</Label>
+          <Textarea id="youDescription" rows={3} {...form.register("description")} />
+        </div>
+        <FormField label={t("phone")} inputMode="tel" {...form.register("phone")} />
+        <div className="grid gap-1.5">
+          <Label htmlFor="youDistrict">{t("district")}<RequiredMark /></Label>
+          <select
+            id="youDistrict"
+            className="h-11 rounded-lg border border-input bg-background px-3 text-sm"
+            {...form.register("pickupDistrictId")}
+            onChange={(event) => {
+              form.setValue("pickupDistrictId", event.target.value);
+              form.setValue("pickupThanaId", "");
+            }}
+          >
+            <option value="">{tShop("selectDistrict")}</option>
+            {(districts.data ?? []).map((district) => (
+              <option key={district.id} value={district.id}>{district.name}</option>
+            ))}
+          </select>
+        </div>
+        {requiresThana ? (
+          <div className="grid gap-1.5">
+            <Label htmlFor="youThana">{tShop("pickupThana")}<RequiredMark /></Label>
+            <select id="youThana" className="h-11 rounded-lg border border-input bg-background px-3 text-sm" {...form.register("pickupThanaId")}>
+              <option value="">{tShop("selectThana")}</option>
+              {selectableThanas(thanas.data ?? []).map((thana) => (
+                <option key={thana.id} value={thana.id}>{thana.name}</option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="youShopAddress">{t("address")}<RequiredMark /></Label>
+          <Textarea id="youShopAddress" rows={2} {...form.register("address")} />
+          {form.formState.errors.address ? <p className="text-sm text-destructive">{form.formState.errors.address.message}</p> : null}
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FileUpload
+          label={t("logoUrl")}
+          buttonLabel={tShop("uploadLogo")}
+          accept="image/*"
+          value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
+          uploading={uploading === "logo"}
+          onFiles={(files) => { const f = files[0]; if (f) void upload(f, "shop-logo"); }}
+          onReplace={() => undefined}
+          onRemove={() => form.setValue("logoUrl", "")}
+        />
+        <FileUpload
+          label={t("bannerUrl")}
+          buttonLabel={tShop("uploadBanner")}
+          accept="image/*"
+          value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
+          uploading={uploading === "banner"}
+          onFiles={(files) => { const f = files[0]; if (f) void upload(f, "shop-banner"); }}
+          onReplace={() => undefined}
+          onRemove={() => form.setValue("bannerUrl", "")}
+        />
+      </div>
+      <div>
+        <Button type="submit" disabled={save.isPending || uploading !== null}>
+          {tCommon("apply.save")}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -359,21 +562,21 @@ function DocumentsStep({ application }: { application: SellerApplication }) {
             ))}
           </select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="docFile">
-            {t("file")}
-            <RequiredMark />
-          </Label>
-          <input
-            ref={fileRef}
-            id="docFile"
-            aria-required
-            type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            className="text-sm"
-          />
-        </div>
+        <FileUpload
+          id="docFile"
+          label={t("file")}
+          required
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          maxSizeMb={10}
+          help={t("hint")}
+          value={
+            file
+              ? { name: file.name, size: file.size, type: file.type }
+              : null
+          }
+          onFiles={(files) => setFile(files[0] ?? null)}
+          onRemove={() => setFile(null)}
+        />
         <div className="sm:col-span-2">
           <Button
             type="button"
@@ -417,6 +620,7 @@ function DocumentsStep({ application }: { application: SellerApplication }) {
 
 function ShopStep({ application }: { application: SellerApplication }) {
   const t = useTranslations("seller.apply.shop");
+  const tShop = useTranslations("seller.shop");
   const tCommon = useTranslations("seller");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -507,46 +711,34 @@ function ShopStep({ application }: { application: SellerApplication }) {
       <p className="text-sm text-muted-foreground">{t("slugHint")}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor="shopLogo">{t("logoUrl")}</Label>
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
-          ) : null}
-          <input
-            ref={logoRef}
-            id="shopLogo"
-            type="file"
-            accept="image/*"
-            className="text-sm"
-            onChange={(event) => {
-              const selected = event.target.files?.[0];
-              if (selected) {
-                uploadImage.mutate({ file: selected, purpose: "shop-logo" });
-              }
-            }}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="shopBanner">{t("bannerUrl")}</Label>
-          {bannerUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerUrl} alt="" className="h-16 w-full rounded-xl object-cover" />
-          ) : null}
-          <input
-            ref={bannerRef}
-            id="shopBanner"
-            type="file"
-            accept="image/*"
-            className="text-sm"
-            onChange={(event) => {
-              const selected = event.target.files?.[0];
-              if (selected) {
-                uploadImage.mutate({ file: selected, purpose: "shop-banner" });
-              }
-            }}
-          />
-        </div>
+        <FileUpload
+          id="shopLogo"
+          label={t("logoUrl")}
+          buttonLabel={tShop("uploadLogo")}
+          accept="image/*"
+          value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
+          uploading={uploadImage.isPending}
+          onFiles={(files) => {
+            const selected = files[0];
+            if (selected) uploadImage.mutate({ file: selected, purpose: "shop-logo" });
+          }}
+          onReplace={() => undefined}
+          onRemove={() => form.setValue("logoUrl", "")}
+        />
+        <FileUpload
+          id="shopBanner"
+          label={t("bannerUrl")}
+          buttonLabel={tShop("uploadBanner")}
+          accept="image/*"
+          value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
+          uploading={uploadImage.isPending}
+          onFiles={(files) => {
+            const selected = files[0];
+            if (selected) uploadImage.mutate({ file: selected, purpose: "shop-banner" });
+          }}
+          onReplace={() => undefined}
+          onRemove={() => form.setValue("bannerUrl", "")}
+        />
       </div>
 
       <div>

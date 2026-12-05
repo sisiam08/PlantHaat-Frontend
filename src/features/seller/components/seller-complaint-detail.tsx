@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -174,9 +175,9 @@ export function SellerComplaintDetail({ id }: { id: string }) {
           <div className="grid gap-1.5">
             <Label htmlFor="responsePhotos">{t("responsePhotos")}</Label>
             <p className="text-xs text-muted-foreground">{t("responsePhotosHelp")}</p>
-            <Input
+            <FileInput
               id="responsePhotos"
-              type="file"
+
               accept="image/*"
               multiple
               disabled={uploading || attachments.length >= 5}

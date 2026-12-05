@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -156,6 +157,7 @@ export function ReviewReplies({
 }) {
   const t = useTranslations("engagement");
   const { user } = useAuth();
+  const isAdminPreview = useIsAdminPreview();
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
@@ -197,7 +199,9 @@ export function ReviewReplies({
           <p className="mt-1 whitespace-pre-wrap">{item.body}</p>
         </div>
       ))}
-      {user ? (
+      {isAdminPreview ? (
+        <AdminWriteNotice className="rounded-lg bg-muted/40 p-2 text-xs" />
+      ) : user ? (
         <div className="grid gap-1">
           <Label htmlFor={replyInputId} className="text-xs">
             {t("replyPlaceholder")}
@@ -444,8 +448,10 @@ function ReplyBox({
   onSubmit: (body: string) => Promise<void>;
 }) {
   const t = useTranslations("engagement");
+  const isAdminPreview = useIsAdminPreview();
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
+  if (isAdminPreview) return <AdminWriteNotice className="rounded-lg bg-muted/40 p-2 text-xs" />;
   return (
     <div className="flex items-end gap-2">
       <Textarea
@@ -669,6 +675,7 @@ function QaPanel({ slug, productId }: { slug: string; productId: string }) {
   const t = useTranslations("engagement");
   const tErrors = useTranslations("errors");
   const { user } = useAuth();
+  const isAdminPreview = useIsAdminPreview();
   const queryClient = useQueryClient();
   const locale = useLocale();
   const [body, setBody] = useState("");
@@ -703,7 +710,9 @@ function QaPanel({ slug, productId }: { slug: string; productId: string }) {
 
   return (
     <div className="grid gap-5">
-      {user ? (
+      {isAdminPreview ? (
+        <AdminWriteNotice />
+      ) : user ? (
         <div className="grid gap-2 rounded-2xl border border-border/60 bg-secondary/30 p-4">
           <p className="font-medium">{t("askTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("askHint")}</p>

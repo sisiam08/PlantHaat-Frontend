@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FileInput } from "@/components/forms/file-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Trash2 } from "lucide-react";
 import Image from "next/image";
@@ -309,8 +310,7 @@ export function CategoryDialogHost() {
                           : imageUrl
                             ? t("replaceImage")
                             : t("uploadImage")}
-                        <input
-                          type="file"
+                        <FileInput
                           accept="image/png,image/jpeg,image/webp"
                           className="sr-only"
                           onChange={(event) => void uploadImage(event)}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -26,14 +28,20 @@ import { sellerApi } from "../api";
  */
 export function SellerUnverified() {
   const t = useTranslations("seller.gate");
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
+  const router = useRouter();
   const application = useQuery({
     queryKey: queryKeys.seller.application,
     queryFn: sellerApi.getApplication,
     retry: false,
+    refetchInterval: 15_000,
   });
 
-  const status = user?.sellerStatus ?? application.data?.status ?? "DRAFT";
+  const status = application.data?.status ?? user?.sellerStatus ?? "DRAFT";
+  useEffect(() => {
+    if (application.data?.status !== "APPROVED") return;
+    void refreshUser().then(() => router.refresh());
+  }, [application.data?.status, refreshUser, router]);
   const rejected = status === "REJECTED";
   const suspended = status === "SUSPENDED";
   const pending = status === "PENDING";

@@ -79,6 +79,10 @@ export interface AdminSellerShopSummary {
   name: string;
   slug: string;
   status: ShopStatus;
+  phone?: string | null;
+  district?: string | null;
+  address?: string | null;
+  pickupThanaId?: string | null;
 }
 
 export interface AdminSellerDocument {

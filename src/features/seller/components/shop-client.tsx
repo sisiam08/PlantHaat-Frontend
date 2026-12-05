@@ -11,6 +11,7 @@ import { z } from "zod";
 import Link from "next/link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { FileUpload } from "@/components/forms/file-upload";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,13 +123,7 @@ function ShopForm({ shop }: { shop: SellerShop }) {
     },
   });
 
-  const upload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-    purpose: "shop-logo" | "shop-banner",
-  ) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  const upload = async (file: File, purpose: "shop-logo" | "shop-banner") => {
     setUploading(purpose === "shop-logo" ? "logo" : "banner");
     try {
       const stored = await uploadsApi.image(file, purpose);
@@ -341,63 +336,33 @@ function ShopForm({ shop }: { shop: SellerShop }) {
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <FormField label={t("logoUrl")} {...form.register("logoUrl")} />
-                <input
-                  ref={logoRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => upload(event, "shop-logo")}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading !== null}
-                  onClick={() => logoRef.current?.click()}
-                >
-                  {uploading === "logo" ? (
-                    <Loader2 aria-hidden className="size-4 animate-spin" />
-                  ) : (
-                    <ImagePlus aria-hidden className="size-4" />
-                  )}
-                  {uploading === "logo" ? t("uploading") : t("uploadLogo")}
-                </Button>
-              </div>
-              <div className="grid gap-1.5">
-                <FormField label={t("bannerUrl")} {...form.register("bannerUrl")} />
-                <input
-                  ref={bannerRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => upload(event, "shop-banner")}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading !== null}
-                  onClick={() => bannerRef.current?.click()}
-                >
-                  {uploading === "banner" ? (
-                    <Loader2 aria-hidden className="size-4 animate-spin" />
-                  ) : (
-                    <ImagePlus aria-hidden className="size-4" />
-                  )}
-                  {uploading === "banner" ? t("uploading") : t("uploadBanner")}
-                </Button>
-              </div>
+              <FileUpload
+                label={t("logoUrl")}
+                buttonLabel={t("uploadLogo")}
+                accept="image/*"
+                value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
+                uploading={uploading === "logo"}
+                onFiles={(files) => {
+                  const file = files[0];
+                  if (file) void upload(file, "shop-logo");
+                }}
+                onReplace={() => undefined}
+                onRemove={() => form.setValue("logoUrl", "")}
+              />
+              <FileUpload
+                label={t("bannerUrl")}
+                buttonLabel={t("uploadBanner")}
+                accept="image/*"
+                value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
+                uploading={uploading === "banner"}
+                onFiles={(files) => {
+                  const file = files[0];
+                  if (file) void upload(file, "shop-banner");
+                }}
+                onReplace={() => undefined}
+                onRemove={() => form.setValue("bannerUrl", "")}
+              />
             </div>
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
-            ) : null}
-            {bannerUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={bannerUrl} alt="" className="h-20 w-full rounded-xl object-cover" />
-            ) : null}
             <div>
               <Button type="submit" disabled={save.isPending}>
                 {t("save")}

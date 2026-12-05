@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import { ImagePlus, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -785,9 +786,9 @@ function HeroImageEditor({
                 No image
               </div>
             )}
-            <input
+            <FileInput
               ref={item.ref}
-              type="file"
+
               accept="image/*"
               className="hidden"
               onChange={(event) => upload(event.target.files?.[0], item.slot)}

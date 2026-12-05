@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FileInput } from "@/components/forms/file-upload";
 import { useMutation } from "@tanstack/react-query";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
@@ -35,6 +37,7 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
   const t = useTranslations("complaints");
   const tErrors = useTranslations("errors");
   const router = useRouter();
+  const isAdminPreview = useIsAdminPreview();
 
   const [attachments, setAttachments] = useState<{ url: string }[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -112,6 +115,8 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
     create.mutate(values);
   });
 
+  if (isAdminPreview) return <AdminWriteNotice />;
+
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <RequiredLegend />
@@ -188,10 +193,10 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
           </div>
         ) : null}
 
-        <input
+        <FileInput
           id="attachments"
           ref={inputRef}
-          type="file"
+
           accept="image/*"
           multiple
           className="hidden"

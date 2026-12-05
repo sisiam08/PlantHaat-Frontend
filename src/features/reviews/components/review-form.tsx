@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
 import { reviewsApi } from "../api";
 import { MultiImageUpload } from "./image-upload";
@@ -29,6 +30,7 @@ export function ReviewForm({
   productName: string;
 }) {
   const t = useTranslations("reviews");
+  const isAdminPreview = useIsAdminPreview();
   const tErrors = useTranslations("errors");
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -53,6 +55,8 @@ export function ReviewForm({
     },
     onError: (error) => toastApiError(error, tErrors),
   });
+
+  if (isAdminPreview) return <AdminWriteNotice className="rounded-xl bg-secondary/50 p-3 text-sm" />;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

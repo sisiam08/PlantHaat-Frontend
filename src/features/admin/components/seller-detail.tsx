@@ -292,8 +292,14 @@ export function SellerDetail({ id }: { id: string }) {
                 ) : (
                   data.shops.map((shop) => (
                     <div key={shop.id} className="flex items-center justify-between gap-3">
-                      <span>
-                        {shop.name} <span className="text-muted-foreground">/{shop.slug}</span>
+                      <span className="grid gap-0.5">
+                        <span>
+                          {shop.name} <span className="text-muted-foreground">/{shop.slug}</span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {t("shopPhone")}: {shop.phone ?? "-"} · {t("shopAddress")}:{" "}
+                          {[shop.address, shop.district].filter(Boolean).join(", ") || "-"}
+                        </span>
                       </span>
                       <Badge variant="outline">{shop.status}</Badge>
                     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import {
   ArrowDown,
   ArrowUp,
@@ -777,9 +778,9 @@ export function HighlightsClient() {
                       {t("noImage")}
                     </div>
                   )}
-                  <input
+                  <FileInput
                     ref={desktopFile}
-                    type="file"
+
                     accept="image/*"
                     className="hidden"
                     onChange={(event) => upload(event.target.files?.[0], "desktop")}
@@ -826,9 +827,9 @@ export function HighlightsClient() {
                       {t("optional")}
                     </div>
                   )}
-                  <input
+                  <FileInput
                     ref={mobileFile}
-                    type="file"
+
                     accept="image/*"
                     className="hidden"
                     onChange={(event) => upload(event.target.files?.[0], "mobile")}

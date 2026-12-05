@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
@@ -459,9 +460,9 @@ export function SellerOrderDetail({ id }: { id: string }) {
                     <div className="grid gap-1.5">
                       <Label htmlFor="deliveryProof">{t("deliveryProof")}</Label>
                       <p className="text-xs text-muted-foreground">{t("deliveryProofHelp")}</p>
-                      <Input
+                      <FileInput
                         id="deliveryProof"
-                        type="file"
+
                         accept="image/*"
                         multiple
                         disabled={proofUploading || deliveryProofUrls.length >= 3}

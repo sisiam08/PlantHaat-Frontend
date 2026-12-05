@@ -428,3 +428,20 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   message coverage; `.next-test` build and bundle. Real Chrome payout regressions: destination
   reveal, withdrawal reject and withdrawal validation all pass. Backend payout unit 4/4 and
   settlement e2e 15/15. Full backend e2e was not rerun after Part 3 (last full: 285 passed/3 skipped).
+
+### 2026-12-05 Seller onboarding closing pass
+
+- **Shared uploads.** `src/components/forms/file-upload.tsx` is now the single file input/upload
+  surface (drag/drop, progress, preview, replace/remove, local type/size errors). All wizard, shop,
+  product, review, complaint, payment, banner, category, highlight and settings inputs use it; a
+  guard test rejects raw `type="file"` elsewhere.
+- **Atomic Save.** The seller wizard's You step saves personal, shop and upload fields through one
+  `PATCH /seller/application/you` call. Old step components/endpoints remain for compatibility.
+- **Admin review + preview.** Admin seller detail shows shop phone/address; `AdminWriteNotice`
+  marks admin-preview review, complaint and Q&A write controls as blocked.
+- **Approval refresh.** The seller-unverified gate polls the application, prefers server application
+  status, and refreshes the session when it becomes APPROVED so the seller panel unlocks without a
+  manual reload.
+- **Run:** frontend typecheck; lint 0 errors/24 warnings; full Vitest 44 files/160 tests; encoding,
+  message coverage and upload-guard tests; `.next-test` build and bundle budgets. Browser coverage
+  for the new wizard/status/admin cases was not added in this pass.

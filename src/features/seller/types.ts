@@ -49,6 +49,21 @@ export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & 
     | null;
 };
 export type UpdateApplicationInput = Schemas["UpdateApplicationDto"];
+export interface UpdateOnboardingInput {
+  sellerType?: SellerType;
+  contactPhone?: string;
+  businessAddress?: string;
+  tradeLicenseNo?: string;
+  shopName?: string;
+  shopDescription?: string;
+  shopPhone?: string;
+  shopDistrict?: string;
+  pickupDistrictId?: number;
+  pickupThanaId?: string;
+  shopAddress?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+}
 export type AddDocumentInput = Schemas["AddDocumentDto"];
 
 export type SellerShop = Schemas["SellerShopDto"] & {

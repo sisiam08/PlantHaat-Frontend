@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import { Check, Copy, Info, Loader2, MessageCircle, ShieldCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -425,9 +426,9 @@ export function PaymentPage({ orderId }: { orderId: string }) {
                 </label>
                 <div className="grid gap-1.5 text-sm">
                   <span className="font-medium">{t("proof")}</span>
-                  <input
+                  <FileInput
                     ref={fileInput}
-                    type="file"
+
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
                     onChange={(event) => void onFile(event.target.files?.[0])}

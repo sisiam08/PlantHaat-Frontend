@@ -17,7 +17,17 @@
   "backHome": "হোমে ফিরে যান",
   "errorBody": "একটি অপ্রত্যাশিত সমস্যা হয়েছে। আবার চেষ্টা করুন।",
   "required": "আবশ্যক",
-  "requiredLegend": "আবশ্যক"
+  "requiredLegend": "আবশ্যক",
+  "upload": {
+   "choose": "ফাইল বেছে নিন",
+   "dragHint": "অথবা এখানে টেনে আনুন",
+   "uploading": "আপলোড হচ্ছে…",
+   "remove": "সরান",
+   "replace": "পরিবর্তন",
+   "tooLarge": "সর্বোচ্চ {size} এমবি ফাইল বেছে নিন।",
+   "wrongType": "এই ফাইলের ধরন অনুমোদিত নয়।",
+   "defaultHelp": "পিডিএফ বা ছবি, সর্বোচ্চ {size} এমবি।"
+  }
  },
  "nav": {
   "home": "হোম",
@@ -2156,6 +2166,8 @@
    "submittedAt": "জমা",
    "shopsTitle": "দোকান",
    "noShops": "কোনো দোকান নেই।",
+   "shopPhone": "দোকানের ফোন",
+   "shopAddress": "দোকানের ঠিকানা",
    "payoutAccounts": "পেআউট অ্যাকাউন্ট",
    "noPayoutAccounts": "কোনো পেআউট অ্যাকাউন্ট নেই।",
    "documentError": "ডকুমেন্ট লোড করা যায়নি।",

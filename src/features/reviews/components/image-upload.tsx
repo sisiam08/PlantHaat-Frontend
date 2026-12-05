@@ -1,6 +1,7 @@
 "use client";
 
 import { ImagePlus, Loader2, X } from "lucide-react";
+import { FileInput } from "@/components/forms/file-upload";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -137,9 +138,9 @@ export function MultiImageUpload({
           </Button>
         ) : null}
       </div>
-      <input
+      <FileInput
         ref={inputRef}
-        type="file"
+
         accept={ACCEPTED.join(",")}
         multiple
         hidden

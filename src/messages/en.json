@@ -17,7 +17,17 @@
   "backHome": "Back to home",
   "errorBody": "An unexpected error occurred. Please try again.",
   "required": "required",
-  "requiredLegend": "required"
+  "requiredLegend": "required",
+  "upload": {
+   "choose": "Choose file",
+   "dragHint": "or drag and drop",
+   "uploading": "Uploading…",
+   "remove": "Remove",
+   "replace": "Replace",
+   "tooLarge": "Choose a file up to {size} MB.",
+   "wrongType": "This file type is not allowed.",
+   "defaultHelp": "PDF or image, up to {size} MB."
+  }
  },
  "nav": {
   "home": "Home",
@@ -2156,6 +2166,8 @@
    "submittedAt": "Submitted",
    "shopsTitle": "Shops",
    "noShops": "No shops.",
+   "shopPhone": "Shop phone",
+   "shopAddress": "Shop address",
    "payoutAccounts": "Payout accounts",
    "noPayoutAccounts": "No payout accounts.",
    "documentError": "Could not load the document.",

@@ -39,6 +39,7 @@ import type {
   UpdateApplicationInput,
   UpdateProductInput,
   UpdateShopInput,
+  UpdateOnboardingInput,
   UpdateVariantInput,
 } from "./types";
 
@@ -87,6 +88,8 @@ export const sellerApi = {
     apiGet<SellerApplication>("/seller/application").then((result) => result.data),
   updateApplication: (input: UpdateApplicationInput) =>
     apiPatch<SellerApplication>("/seller/application", input).then((result) => result.data),
+  updateOnboarding: (input: UpdateOnboardingInput) =>
+    apiPatch<SellerApplication>("/seller/application/you", input).then((result) => result.data),
   addDocument: (input: AddDocumentInput) =>
     apiPost<SellerDocumentView>("/seller/application/documents", input).then(
       (result) => result.data,

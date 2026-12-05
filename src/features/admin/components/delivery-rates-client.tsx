@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileInput } from "@/components/forms/file-upload";
 import { Download, RefreshCw, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
@@ -642,8 +643,7 @@ export function DeliveryRatesClient() {
                 {t("export")}
               </Button>
               <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
-                <input
-                  type="file"
+                <FileInput
                   accept=".csv,text/csv"
                   className="sr-only"
                   onChange={(event) => void loadCsvFile(event.target.files?.[0])}
