@@ -29,11 +29,10 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { cn } from "@/lib/utils";
 import { sellerApi } from "../api";
 import type { SellerApplication, SellerDocumentType, SellerType } from "../types";
-import { DeliveryZonesClient } from "./delivery-zones-client";
 import { PayoutAccountsClient } from "./payout-accounts-client";
 
 const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
-const STEPS = ["business", "documents", "shop", "zones", "payouts", "review"] as const;
+const STEPS = ["you", "documents", "payouts", "review"] as const;
 const DOC_TYPES: SellerDocumentType[] = [
   "NID_FRONT",
   "NID_BACK",
@@ -134,7 +133,7 @@ export function ApplyWizard() {
           <AlertTitle>{t("rejectedTitle")}</AlertTitle>
           <AlertDescription>
             {t("rejectedBody")}
-            {app.rejectionReason ? ` — ${app.rejectionReason}` : ""}
+            {app.rejectionReason ? ` - ${app.rejectionReason}` : ""}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -163,10 +162,13 @@ export function ApplyWizard() {
           <CardTitle>{t(`steps.${current}`)}</CardTitle>
         </CardHeader>
         <CardContent>
-          {current === "business" ? <BusinessStep application={app} /> : null}
+          {current === "you" ? (
+            <div className="grid gap-6">
+              <BusinessStep application={app} />
+              <ShopStep application={app} />
+            </div>
+          ) : null}
           {current === "documents" ? <DocumentsStep application={app} /> : null}
-          {current === "shop" ? <ShopStep application={app} /> : null}
-          {current === "zones" ? <DeliveryZonesClient /> : null}
           {current === "payouts" ? <PayoutAccountsClient /> : null}
           {current === "review" ? <ReviewStep application={app} /> : null}
         </CardContent>
@@ -200,7 +202,6 @@ function BusinessStep({ application }: { application: SellerApplication }) {
   const queryClient = useQueryClient();
 
   const schema = z.object({
-    businessName: z.string().min(2, t("validation.businessName")),
     sellerType: z.enum(["NURSERY", "INDIVIDUAL_GROWER", "RESELLER"]),
     contactPhone: z.string().regex(BD_PHONE, t("validation.phone")),
     businessAddress: z.string().min(1, t("validation.required")),
@@ -211,7 +212,6 @@ function BusinessStep({ application }: { application: SellerApplication }) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     values: {
-      businessName: application.businessName ?? "",
       sellerType: application.sellerType,
       contactPhone: application.contactPhone ?? "",
       businessAddress: application.businessAddress ?? "",
@@ -222,7 +222,6 @@ function BusinessStep({ application }: { application: SellerApplication }) {
   const save = useMutation({
     mutationFn: (input: Values) =>
       sellerApi.updateApplication({
-        businessName: input.businessName,
         sellerType: input.sellerType,
         contactPhone: input.contactPhone,
         businessAddress: input.businessAddress,
@@ -240,12 +239,6 @@ function BusinessStep({ application }: { application: SellerApplication }) {
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <RequiredLegend className="sm:col-span-2" />
-      <FormField
-        label={t("apply.business.businessName")}
-        required
-        error={form.formState.errors.businessName?.message}
-        {...form.register("businessName")}
-      />
       <div className="grid gap-1.5">
         <Label htmlFor="sellerType">
           {t("apply.business.sellerType")}
@@ -571,20 +564,13 @@ function ReviewStep({ application }: { application: SellerApplication }) {
   const queryClient = useQueryClient();
   const { user, refreshUser } = useAuth();
 
-  const conditions = useQuery({
-    queryKey: queryKeys.seller.deliveryConditions,
-    queryFn: sellerApi.listDeliveryConditions,
-    retry: false,
-  });
-
+  const documentTypes = new Set(application.documents.map((document) => document.type));
   const missing: string[] = [];
-  if (!application.businessName?.trim()) missing.push("businessName");
-  if (!application.contactPhone?.trim()) missing.push("contactPhone");
-  if (!application.businessAddress?.trim()) missing.push("businessAddress");
-  if (application.documents.length === 0) missing.push("documents");
+  if (!application.personalPhone?.trim()) missing.push("personalPhone");
+  if (!application.personalAddress?.trim()) missing.push("personalAddress");
+  if (!documentTypes.has("NID_FRONT")) missing.push("nidFront");
+  if (!documentTypes.has("NID_BACK")) missing.push("nidBack");
   if (!application.shop) missing.push("shop");
-  if ((conditions.data?.filter((zone) => zone.configured && zone.isActive).length ?? 0) < 2)
-    missing.push("deliveryZone");
 
   const verified = Boolean(user?.emailVerifiedAt);
 
@@ -601,13 +587,18 @@ function ReviewStep({ application }: { application: SellerApplication }) {
   return (
     <div className="grid gap-4">
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <SummaryRow label={t("business")} value={application.businessName || "—"} />
-        <SummaryRow label={t("documents")} value={String(application.documents.length)} />
-        <SummaryRow label={t("shop")} value={application.shop?.name ?? "—"} />
+        <SummaryRow label={t("personalPhone")} value={application.personalPhone || "-"} />
+        <SummaryRow label={t("personalAddress")} value={application.personalAddress || "-"} />
+        <SummaryRow label={t("shop")} value={application.shop?.name ?? "-"} />
+        <SummaryRow label={t("shopPhone")} value={application.shop?.phone ?? "-"} />
         <SummaryRow
-          label={t("zones")}
-          value={String(conditions.data?.filter((zone) => zone.configured).length ?? 0)}
+          label={t("shopAddress")}
+          value={
+            [application.shop?.address, application.shop?.district].filter(Boolean).join(", ") ||
+            "-"
+          }
         />
+        <SummaryRow label={t("documents")} value={String(application.documents.length)} />
       </dl>
 
       <div className="flex items-center gap-2 text-sm">

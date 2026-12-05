@@ -12,7 +12,6 @@ import {
   ImageIcon,
   LayoutDashboard,
   LayoutTemplate,
-  MapPin,
   Megaphone,
   Menu,
   MessageCircleQuestion,
@@ -100,7 +99,6 @@ const SELLER_GROUPS: { key: string; items: NavItem[] }[] = [
     key: "groupShop",
     items: [
       { href: "/seller/shop", key: "shop", icon: Store },
-      { href: "/seller/delivery-zones", key: "zones", icon: MapPin },
       { href: "/seller/courier", key: "courier", icon: Truck },
       { href: "/seller/payout-accounts", key: "payouts", icon: CreditCard },
       { href: "/seller/apply", key: "apply", icon: FileText },

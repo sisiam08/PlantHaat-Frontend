@@ -267,7 +267,10 @@ export function SellerDetail({ id }: { id: string }) {
                 <CardTitle>{t("businessProfile")}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-1 text-sm">
-                <Row label={t("businessName")} value={data.businessName} />
+                <Row
+                  label={t("businessName")}
+                  value={data.shops[0]?.name ?? data.businessName}
+                />
                 <Row label={t("contactPhone")} value={data.contactPhone} />
                 <Row label={t("businessAddress")} value={data.businessAddress} />
                 <Row label={t("tradeLicense")} value={data.tradeLicenseNo ?? "-"} />

@@ -46,7 +46,6 @@ async function sellerRoutes(page: Page) {
     ["reviews", "/seller/reviews"],
     ["questions", "/seller/questions"],
     ["shop", "/seller/shop"],
-    ["delivery-zones", "/seller/delivery-zones"],
     ["analytics", "/seller/analytics"],
     ["cancellations", "/seller/cancellation-requests"],
     ["apply", "/seller/apply"],
@@ -122,4 +121,11 @@ test("earnings/payout and apply overlap are canonical", async ({ page }) => {
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: /cancel|বাতিল/i }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("the old delivery-zones URL redirects to shop settings", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`${BASE}/seller/delivery-zones`, { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/seller\/shop$/);
+  await expect(page.locator("#freeDeliveryEnabled")).toBeVisible();
 });

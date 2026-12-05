@@ -169,7 +169,7 @@ The backend's 10-second refresh grace window is the safety net for races (prefet
 ### 4.4 Guards and policies
 - `proxy.ts` is a performance/UX gate, **not the security boundary** (middleware-bypass advisories have existed in the ecosystem). Every private Server Component layout/data access re-verifies with `requireSession`, and the backend remains authoritative.
 - **Email verification gating:** customers can browse/cart without verifying, but checkout and seller-application submit require it. Persistent dismissible banner with "Resend email" (60 s cooldown countdown) and a `/verify-email?token=` page.
-- **Seller status gating** (`me.sellerStatus`): `DRAFT` → onboarding wizard; `PENDING` → "under review" screen; `REJECTED` → show `rejectionReason`, edit and resubmit; `SUSPENDED` → notice, operational pages disabled; `APPROVED` → dashboard. Onboarding endpoints (`/seller/application*`, `/seller/shop`, `/seller/delivery-zones`, payout accounts) work for any seller status; operational endpoints (products, orders, earnings, analytics, dashboard) need `APPROVED` + active shop.
+- **Seller status gating** (`me.sellerStatus`): `DRAFT` → onboarding wizard; `PENDING` → "under review" screen; `REJECTED` → show `rejectionReason`, edit and resubmit; `SUSPENDED` → notice, operational pages disabled; `APPROVED` → dashboard. Onboarding endpoints (`/seller/application*`, `/seller/shop`, payout accounts) work for any seller status; operational endpoints (products, orders, earnings, analytics, dashboard) need `APPROVED` + active shop.
 - Sessions page (`/account/sessions`): list devices from `GET /auth/sessions`, revoke one, "log out everywhere" (`POST /auth/logout-all`), mark the current one.
 - `423 ACCOUNT_LOCKED` → wait message; generic message for `INVALID_CREDENTIALS` (never hint whether the email exists).
 
@@ -353,12 +353,12 @@ Legend: 🌐 public, 🔑 any logged-in, C customer, S seller, A admin.
 ### 7.3 Seller (S) — `/seller/*`
 | Route | Purpose | API |
 |---|---|---|
-| `/seller/apply` | Onboarding wizard (see §8.4) | `/seller/application…`, `/seller/shop`, `/seller/delivery-zones`, `/seller/payout-accounts`, `/uploads/documents` |
+| `/seller/apply` | Onboarding wizard (see §8.4) | `/seller/application…`, `/seller/shop`, `/seller/payout-accounts`, `/uploads/documents` |
 | `/seller/dashboard` | KPIs, pending orders, low stock, unread notifications, rating | `GET /seller/dashboard`, `/seller/analytics/overview` |
 | `/seller/products`, `/new`, `/[id]` | Product list (status filters), editor with variants, images, care info, stock | `/seller/products…`, `/seller/variants/:id/stock` |
 | `/seller/orders`, `/[id]` | Incoming orders, status actions, tracking info, cancellation requests inbox | `/seller/orders…`, `/seller/cancellation-requests…` |
 | `/seller/shop` | Shop profile, logo/banner, vacation mode | `/seller/shop…` |
-| `/seller/delivery-zones` | Zones (districts or nationwide, charge, free-above, ETA) with overlap errors | `/seller/delivery-zones…` |
+| `/seller/delivery-zones` | Redirects to `/seller/shop`; delivery is nationwide and shop-level | - |
 | `/seller/reviews`, `/seller/complaints(/[id])` | Reply/report reviews; respond to complaints | `/seller/reviews…`, `/seller/complaints…` |
 | `/seller/earnings` | Balance, ledger, payouts (see §8.6) | `GET /seller/earnings` |
 | `/seller/analytics`, `/seller/payout-accounts` | Charts; payout accounts (masked, canonical editor) | respective |
@@ -385,7 +385,7 @@ Per shop order: status stepper (PENDING → CONFIRMED → PACKED → SHIPPED →
 Actions by status: `PENDING` → cancel; `CONFIRMED|PACKED` → request cancellation (reason; show pending/approved/rejected state); `SHIPPED` → no cancel, show "file a complaint" for non-delivery/late; `DELIVERED` → review each item (within the review window; rating 1–5, comment, up to 3 images) and complaint (within the 48 h window — show remaining time; photos required for damaged/not-as-described). Disable actions outside their windows with an explanation.
 
 ### 8.4 Seller onboarding wizard (`/seller/apply`)
-Steps with autosave per step: (1) business profile; (2) documents (NID front/back, trade license optional, nursery photo) uploaded via `/uploads/documents` then attached; (3) shop details (name, slug preview, description, logo/banner, location); (4) delivery zones (≥ 1 required; district multi-select or nationwide; overlap errors surfaced); (5) payout account (optional now; number is write-only — show masked values afterwards); (6) review & submit (requires verified email; completeness errors listed per step). After submit → "under review" state with polling/refresh of `me`; on rejection show reason and let the seller edit and resubmit. Approval triggers a notification and unlocks the dashboard.
+Steps with autosave per step: (1) you and your shop (personal phone/address, seller type; shop name, slug preview, description, logo/banner, pickup district/thana/address); (2) documents (NID front/back required, other documents optional) uploaded via `/uploads/documents` then attached; (3) payout account (optional now; number is write-only — show masked values afterwards); (4) review & submit (requires verified email; completeness errors listed per step). There is no delivery-zone step: delivery is nationwide, and accepted methods/free delivery are shop settings. After submit → "under review" state with polling/refresh of `me`; on rejection show reason and let the seller edit and resubmit. Approval triggers a notification and unlocks the dashboard.
 
 ### 8.5 Seller product editor
 Tabs/sections: basics (name, Bangla name, category, scientific name, description), care guide (light, watering, difficulty, indoor, pet-safe, height, instructions), **variants table** (name, size, pot, price, compare-at, stock, threshold, active; at least one), images (upload, reorder, primary; max 8; ≥ 1 to activate), status (draft/active/inactive; show "pending review" or rejection reason depending on settings). Stock adjust dialog (add/remove/set with reason). Warn on leaving with unsaved changes. Low-stock badges.
@@ -398,11 +398,11 @@ Earnings: the ledger balance is **signed — positive means PlantHaat owes the s
 - Every seller page uses `PageContainer` (reading/form/narrow) + `PageHeader` (one page `h1`, description and actions); the shell breadcrumb is not a heading. Detail pages use the same `PageHeader` with a back link.
 - The one payout destination editor is `/seller/payout-accounts`. `/seller/earnings` keeps withdrawal, ledger and balance, and links to the canonical payout page; it must not grow a second payout-profile editor. `/seller/shop` is the post-approval shop editor; the onboarding wizard only edits the application (and shows a read-only approved state).
 - Approved sellers do not see Apply in the seller nav; `/seller/apply` still works for DRAFT/REJECTED/history and has a back link.
-- Destructive seller actions (remove product, delete delivery zone, delete payout account) use `AlertDialog` with a consequence sentence; never `window.confirm` and never an immediate delete.
+- Destructive seller actions (remove product, delete payout account) use `AlertDialog` with a consequence sentence; never `window.confirm` and never an immediate delete.
 - Lists use `QueryError` for failures and `EmptyState` for empty results; skeletons reserve content size (CLS <= 0.1). Status badges, `Price`, `FormField`, `SectionHeader`, 44px primary actions and Latin digits use the shared components. No seller notifications page exists; the shared bell is the surface.
 
 ### 8.7 Admin seller review
-Queue filtered by status; detail page shows profile, shop, zones and documents. Documents come from an authenticated endpoint: fetch with credentials, render via blob URL (images inline, PDFs in viewer/new tab); never expose raw storage paths. Approve (one click + confirm) or reject (required reason) or suspend/reactivate; show audit trail entries for the seller.
+Queue filtered by status; detail page shows profile, shop contact/pickup details and documents. Documents come from an authenticated endpoint: fetch with credentials, render via blob URL (images inline, PDFs in viewer/new tab); never expose raw storage paths. Approve (one click + confirm) or reject (required reason) or suspend/reactivate; show audit trail entries for the seller.
 
 ### 8.8 Notifications
 Realtime via the socket (§3.6) with the polling fallback. Bell dropdown shows the latest items; the full list supports mark read / mark all read; toasts for new items while the tab is visible; deep-link by notification `type` and `data`. The unread count lives in one TanStack Query entry updated by socket events, mutations and the fallback poll.
@@ -480,7 +480,7 @@ The backend's `CORS_ORIGINS`/`APP_URL` must include the frontend origin (`http:/
 | F2 | Public catalog: home, product list with filters, product detail (live price/stock island), shop pages, quick-view parallel/intercepting route, caching + tags, SEO | Lighthouse targets met; filters sync with URL; tag invalidation verified |
 | F3 | Guest + server cart, cart issues, checkout (COD), orders list/detail, cancel/cancellation request | multi-shop checkout e2e green; idempotency retry verified |
 | F4 | Account (profile, addresses, sessions), wishlist, **notifications (polling fallback now; socket when the backend delivers it)**, reviews, complaints | windows/validation behave as the API dictates |
-| F5 | Seller onboarding wizard + status screens, shop, delivery zones, payout accounts | apply → admin approve → dashboard access works end-to-end |
+| F5 | Seller onboarding wizard + status screens, shop delivery settings, payout accounts | apply → admin approve → dashboard access works end-to-end |
 | F6 | Seller operations: products/variants/images/stock, orders & cancellations, reviews, complaints, earnings, analytics | seller flow e2e green |
 | F7 | Admin console: seller review (documents viewer), moderation, orders, complaints, refunds, finance, content, announcements, settings, audit logs, analytics | all admin areas guarded and usable on mobile |
 | F8 | Polish & hardening: a11y pass, performance budgets, error/empty states audit, CSP/security headers, README, Playwright suite, deployment notes | checklist in `FRONTEND_CONTEXT.md` fully ticked |

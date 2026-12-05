@@ -262,7 +262,7 @@ export function DashboardClient({
               <p className="text-sm text-destructive">
                 {t("rejectedNotice")}
                 {application.data?.rejectionReason
-                  ? ` — ${t("rejectionReason", { reason: application.data.rejectionReason })}`
+                  ? ` - ${t("rejectionReason", { reason: application.data.rejectionReason })}`
                   : ""}
               </p>
             ) : null}
@@ -304,7 +304,7 @@ export function DashboardClient({
                         </span>
                       </span>
                       <span className="mt-3 block font-heading text-xl font-bold tabular-nums">
-                        {dashboard.isLoading ? "…" : (tile.value ?? 0)}
+                        {dashboard.isLoading ? "-¦" : (tile.value ?? 0)}
                       </span>
                     </>
                   );
@@ -775,7 +775,7 @@ export function DashboardClient({
                         label={t("avgResolution")}
                         value={
                           data.disputes.avgResolutionHours === null
-                            ? "—"
+                            ? "-"
                             : `${formatCount(Math.round(data.disputes.avgResolutionHours * 10) / 10, locale)}h`
                         }
                       />
@@ -905,7 +905,7 @@ export function DashboardClient({
                         count: data.ratings.count,
                         avg: formatCount(toNumber(data.ratings.avg), locale),
                       })}
-                      labels={[1, 2, 3, 4, 5].map((rating) => `${rating}★`)}
+                      labels={[1, 2, 3, 4, 5].map((rating) => `${rating}â˜…`)}
                       series={[
                         {
                           key: "count",
@@ -996,9 +996,6 @@ export function DashboardClient({
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button asChild variant="outline" size="lg">
                   <Link href="/seller/shop">{t("manageShop")}</Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link href="/seller/delivery-zones">{t("manageZones")}</Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
                   <Link href="/seller/earnings">{tWallet("title")}</Link>

@@ -16,7 +16,6 @@ export interface RegisterInput {
 }
 
 export interface RegisterSellerInput extends RegisterInput {
-  businessName: string;
   contactPhone: string;
   sellerType?: SellerType;
   businessAddress?: string;

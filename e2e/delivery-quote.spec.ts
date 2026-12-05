@@ -250,9 +250,9 @@ test.describe("delivery quotes", () => {
     await expect(page.getByText("Add a pickup district to enable delivery quotes.")).toHaveCount(0);
 
     await page.goto("/seller/delivery-zones", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText("Delivery charge is set by the courier rate")).toBeVisible();
+    await expect(page).toHaveURL(/\/seller\/shop$/);
+    await expect(page.locator("#freeDeliveryEnabled")).toBeVisible();
     await expect(page.locator('input[id$="-charge"]')).toHaveCount(0);
-    await expect(page.getByText("Offer seller-funded free delivery").first()).toBeVisible();
     await assertAxe(page);
   });
 

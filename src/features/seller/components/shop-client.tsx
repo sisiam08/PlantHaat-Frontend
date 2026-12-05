@@ -14,10 +14,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import {
@@ -87,6 +89,17 @@ function ShopForm({ shop }: { shop: SellerShop }) {
     pickupDistrictId: z.string(),
     pickupThanaId: z.string(),
     address: z.string().optional(),
+    acceptsCod: z.boolean(),
+    acceptsAdvance: z.boolean(),
+    freeDeliveryEnabled: z.boolean(),
+    freeDeliveryAbove: z.string(),
+  }).superRefine((values, ctx) => {
+    if (!values.acceptsCod && !values.acceptsAdvance) {
+      ctx.addIssue({ code: "custom", path: ["acceptsCod"], message: t("validation.paymentMethod") });
+    }
+    if (values.freeDeliveryEnabled && !(Number(values.freeDeliveryAbove) > 0)) {
+      ctx.addIssue({ code: "custom", path: ["freeDeliveryAbove"], message: t("validation.freeDeliveryAbove") });
+    }
   });
   type Values = z.infer<typeof schema>;
 
@@ -102,6 +115,10 @@ function ShopForm({ shop }: { shop: SellerShop }) {
       pickupDistrictId: shop.pickupDistrictId ? String(shop.pickupDistrictId) : "",
       pickupThanaId: shop.pickupThanaId ?? "",
       address: shop.address ?? "",
+      acceptsCod: shop.acceptsCod ?? true,
+      acceptsAdvance: shop.acceptsAdvance ?? true,
+      freeDeliveryEnabled: shop.freeDeliveryEnabled ?? false,
+      freeDeliveryAbove: shop.freeDeliveryAbove ?? "",
     },
   });
 
@@ -141,6 +158,12 @@ function ShopForm({ shop }: { shop: SellerShop }) {
           : undefined,
         pickupThanaId: values.pickupThanaId || undefined,
         address: values.address || undefined,
+        acceptsCod: values.acceptsCod,
+        acceptsAdvance: values.acceptsAdvance,
+        freeDeliveryEnabled: values.freeDeliveryEnabled,
+        freeDeliveryAbove: values.freeDeliveryEnabled
+          ? Number(values.freeDeliveryAbove)
+          : undefined,
       }),
     onSuccess: async () => {
       await invalidate();
@@ -267,6 +290,56 @@ function ShopForm({ shop }: { shop: SellerShop }) {
               </Button>
             </div>
             <FormField label={t("address")} {...form.register("address")} />
+            <div className="grid gap-2">
+              <span className="text-sm font-medium">{t("paymentMethods")}</span>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <Checkbox
+                  checked={form.watch("acceptsCod")}
+                  onCheckedChange={(value) =>
+                    form.setValue("acceptsCod", value === true, { shouldValidate: true })
+                  }
+                />
+                {t("acceptCod")}
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <Checkbox
+                  checked={form.watch("acceptsAdvance")}
+                  onCheckedChange={(value) =>
+                    form.setValue("acceptsAdvance", value === true, { shouldValidate: true })
+                  }
+                />
+                {t("acceptAdvance")}
+              </label>
+              {form.formState.errors.acceptsCod ? (
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.acceptsCod.message}
+                </p>
+              ) : null}
+            </div>
+            <div className="grid gap-3 rounded-xl border border-border/60 p-3 sm:grid-cols-2">
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <Switch
+                  id="freeDeliveryEnabled"
+                  checked={form.watch("freeDeliveryEnabled")}
+                  onCheckedChange={(value) =>
+                    form.setValue("freeDeliveryEnabled", value === true, {
+                      shouldValidate: true,
+                    })
+                  }
+                />
+                <Label htmlFor="freeDeliveryEnabled">{t("freeDelivery")}</Label>
+              </div>
+              <FormField
+                label={t("freeDeliveryAbove")}
+                inputMode="decimal"
+                disabled={!form.watch("freeDeliveryEnabled")}
+                error={form.formState.errors.freeDeliveryAbove?.message}
+                {...form.register("freeDeliveryAbove")}
+              />
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                {t("freeDeliveryHint")}
+              </p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <FormField label={t("logoUrl")} {...form.register("logoUrl")} />

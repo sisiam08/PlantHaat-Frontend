@@ -8,7 +8,7 @@ import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];
 
-/* ───────────────────────── enums ───────────────────────── */
+/* ------------------------- enums ------------------------- */
 
 export type SellerStatus = Schemas["SellerApplicationDto"]["status"];
 export type SellerType = Schemas["SellerApplicationDto"]["sellerType"];
@@ -31,15 +31,31 @@ export type ComplaintType = Schemas["SellerComplaintDetailDto"]["type"];
 export type LedgerEntryType = Schemas["SellerLedgerEntryDto"]["type"];
 export type PayoutStatus = Schemas["SellerPayoutDto"]["status"];
 
-/* ───────────────────────── F5: onboarding & shop ───────────────────────── */
+/* ------------------------- F5: onboarding & shop ------------------------- */
 
 export type SellerDocumentView = Schemas["SellerDocumentDto"];
 export type SellerApplicationShopSummary = Schemas["SellerShopRefDto"];
-export type SellerApplication = Schemas["SellerApplicationDto"];
+export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & {
+  personalPhone: string;
+  personalAddress: string;
+  shop:
+    | (NonNullable<Schemas["SellerApplicationDto"]["shop"]> & {
+        phone?: string | null;
+        address?: string | null;
+        district?: string | null;
+        pickupDistrictId?: number | null;
+        pickupThanaId?: string | null;
+      })
+    | null;
+};
 export type UpdateApplicationInput = Schemas["UpdateApplicationDto"];
 export type AddDocumentInput = Schemas["AddDocumentDto"];
 
 export type SellerShop = Schemas["SellerShopDto"] & {
+  acceptsCod: boolean;
+  acceptsAdvance: boolean;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryAbove: string | null;
   pickupDistrictId?: number | null;
   pickupThanaId?: string | null;
   pickupThana?: {
@@ -51,6 +67,10 @@ export type SellerShop = Schemas["SellerShopDto"] & {
   pickupDistrict?: { id: number; name: string } | null;
 };
 export type UpdateShopInput = Schemas["UpdateShopDto"] & {
+  acceptsCod?: boolean;
+  acceptsAdvance?: boolean;
+  freeDeliveryEnabled?: boolean;
+  freeDeliveryAbove?: number;
   pickupDistrictId?: number;
   pickupThanaId?: string;
 };
@@ -144,7 +164,7 @@ export type CreatePayoutAccountInput = Schemas["CreatePayoutAccountDto"];
 
 export type SellerDashboardCounters = Schemas["SellerDashboardDto"];
 
-/* ───────────────────────── F6: products ───────────────────────── */
+/* ------------------------- F6: products ------------------------- */
 
 export type SellerCategorySummary = Schemas["SellerProductCategorySummaryDto"];
 export type SellerVariantView = Omit<Schemas["SellerVariantDto"], "attributes"> & {
@@ -229,7 +249,7 @@ export type SaveProductInput = Omit<CreateProductInput, "variants" | "images"> &
   expectedUpdatedAt?: string;
 };
 
-/* ───────────────────────── F6: orders ───────────────────────── */
+/* ------------------------- F6: orders ------------------------- */
 
 export type SellerOrderItemView = Schemas["SellerOrderItemDto"];
 export type SellerOrderStatusHistoryView = Schemas["SellerOrderStatusHistoryDto"];
@@ -254,22 +274,22 @@ export interface ManualCourierInput {
 export type SellerCancellationRequestView = Schemas["SellerCancellationRequestDto"];
 export type RespondCancellationInput = Schemas["RespondCancellationDto"];
 
-/* ───────────────────────── F6: reviews ───────────────────────── */
+/* ------------------------- F6: reviews ------------------------- */
 
 export type SellerReviewView = Schemas["SellerReviewListItemDto"];
 
-/* ───────────────────────── F6: complaints ───────────────────────── */
+/* ------------------------- F6: complaints ------------------------- */
 
 export type SellerComplaintCommentView = Schemas["ComplaintCommentResponseDto"];
 export type SellerComplaintView = Schemas["SellerComplaintDetailDto"];
 
-/* ───────────────────────── F6: earnings ───────────────────────── */
+/* ------------------------- F6: earnings ------------------------- */
 
 export type SellerLedgerEntry = Schemas["SellerLedgerEntryDto"];
 export type SellerPayout = Schemas["SellerPayoutDto"];
 export type SellerEarnings = Schemas["SellerEarningsDto"];
 
-/* ───────────────────────── F6: analytics ───────────────────────── */
+/* ------------------------- F6: analytics ------------------------- */
 
 export type SellerAnalyticsOverview = Schemas["AnalyticsOverviewDto"];
 export type SellerPanels = Schemas["SellerPanelsDto"];

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -26,7 +26,6 @@ export function RegisterSellerForm() {
   const schema = z.object({
     name: z.string().min(1, t("validation.required")),
     email: z.string().min(1, t("validation.required")).email(t("validation.email")),
-    businessName: z.string().min(1, t("validation.required")),
     contactPhone: z.string().regex(BD_PHONE, t("validation.phone")),
     sellerType: z.enum(["NURSERY", "INDIVIDUAL_GROWER", "RESELLER"]),
     password: z
@@ -47,7 +46,6 @@ export function RegisterSellerForm() {
     defaultValues: {
       name: "",
       email: "",
-      businessName: "",
       contactPhone: "",
       sellerType: "NURSERY",
       password: "",
@@ -90,13 +88,6 @@ export function RegisterSellerForm() {
         inputMode="email"
         error={errors.email?.message}
         {...register("email")}
-      />
-      <FormField
-        label={t("businessName")}
-        required
-        autoComplete="organization"
-        error={errors.businessName?.message}
-        {...register("businessName")}
       />
       <FormField
         label={t("contactPhone")}

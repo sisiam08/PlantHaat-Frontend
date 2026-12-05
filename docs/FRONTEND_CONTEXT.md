@@ -370,3 +370,24 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   Backend e2e 32 suites/279 passed/3 skipped; backend unit 57/385. The focused `delivery-quote` case
   hit four pre-existing local-upload `/_next/image` 400s after the product editor uploaded images;
   delivery zones were covered by `seller-panel` instead.
+
+### 2026-12-05 Seller onboarding Part 1 (A/B): zones removed, shop delivery, fewer questions
+
+- **No seller zones.** `/seller/delivery-zones` redirects to `/seller/shop`; the seller nav,
+  dashboard link, apply step and `seller.zones` message namespace are removed. A Vitest guard
+  (`tests/no-seller-zones.test.ts`) fails if seller copy mentions delivery zones/conditions or the
+  namespace returns.
+- **Shop-level delivery.** Shop settings now has accepted payment methods (COD/Advance, at least one)
+  and seller-funded free delivery above a minimum order in the existing single Save. Cart/checkout
+  already consume `codAllowed`/`advanceAllowed` and free-delivery fields, now sourced from the shop
+  fields. ETA comes from admin courier-lane settings (1-2 city, 2-3 neighbour, 3-5 other).
+- **Fewer questions.** Register-seller and application payloads no longer send `businessName`; the
+  shop name is the single name. The wizard is You and your shop / Documents / Payout / Review.
+  Personal phone/address and shop phone/address are separate and both shown in Review. NID front/back
+  are required; other documents optional.
+- **Gap.** The shared upload control and raw `type="file"` guard (B4) were not built; the two
+  sub-forms inside the merged step still have separate Save buttons. Parts 2-3 were not run.
+- **Run:** frontend typecheck; lint 0 errors; Vitest 41 files/154 plus the new zone guard; encoding
+  and message coverage; `.next-test` build and bundle; real Chrome `seller-panel` 5/5 (bn/en 360/1280,
+  axe/overflow) and the delivery-quote seller shop/redirect case. Backend 57/385 unit and full e2e
+  32 suites / 281 passed / 3 skipped effective (one courier flake passed on rerun).

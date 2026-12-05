@@ -101,7 +101,7 @@
   "CONFLICT": "Conflict; refresh the page and try again.",
   "SELLER_PROFILE_MISSING": "You do not have a seller profile.",
   "SELLER_NOT_APPROVED": "Your seller account is not approved yet.",
-  "SELLER_APPLICATION_INCOMPLETE": "Your application is incomplete — add your profile, documents, shop and delivery zone.",
+  "SELLER_APPLICATION_INCOMPLETE": "Your application is incomplete — add your profile, documents and shop.",
   "SELLER_APPLICATION_ALREADY_SUBMITTED": "Your application is already under review.",
   "SELLER_ALREADY_REGISTERED": "A seller profile already exists for this account.",
   "DELIVERY_ZONE_CONFLICT": "A selected district is already covered by another active zone.",
@@ -1195,7 +1195,6 @@
    "viewShop": "Manage shop",
    "quickLinks": "Quick links",
    "manageShop": "Manage shop",
-   "manageZones": "Delivery zones",
    "managePayouts": "Payout accounts",
    "onVacation": "On vacation",
    "unansweredQuestions": "Unanswered questions",
@@ -1248,10 +1247,8 @@
    "title": "Become a seller",
    "subtitle": "Complete the steps below and submit for review.",
    "steps": {
-    "business": "Business",
+    "you": "You and your shop",
     "documents": "Documents",
-    "shop": "Shop",
-    "zones": "Delivery zones",
     "payouts": "Payout",
     "review": "Review"
    },
@@ -1270,10 +1267,9 @@
    "rejectedTitle": "Application rejected",
    "rejectedBody": "Fix the details below and submit again.",
    "business": {
-    "businessName": "Business name",
     "sellerType": "Seller type",
-    "contactPhone": "Contact number",
-    "businessAddress": "Business address",
+    "contactPhone": "Personal phone number",
+    "businessAddress": "Personal address",
     "tradeLicenseNo": "Trade license no. (optional)"
    },
    "types": {
@@ -1282,7 +1278,7 @@
     "RESELLER": "Reseller"
    },
    "documents": {
-    "hint": "Upload your NID front and back (PDF or image, up to 10 MB).",
+    "hint": "NID front and NID back are required (PDF or image, up to 10 MB). Every other document is optional.",
     "type": "Document type",
     "file": "File",
     "upload": "Upload",
@@ -1310,20 +1306,21 @@
     "slugHint": "Your shop URL slug is generated automatically."
    },
    "review": {
-    "business": "Business",
     "documents": "Documents",
     "shop": "Shop",
-    "zones": "Delivery zones",
+    "personalPhone": "Personal phone",
+    "personalAddress": "Personal address",
+    "shopPhone": "Shop phone",
+    "shopAddress": "Shop address",
     "verified": "Email verified",
     "emailHint": "Verify your email before submitting.",
     "missingTitle": "Before you submit",
     "missingItems": {
-     "businessName": "Enter your business name",
-     "contactPhone": "Enter a contact number",
-     "businessAddress": "Enter a business address",
-     "documents": "Attach at least one document",
-     "shop": "Create your shop",
-     "deliveryZone": "Add at least one delivery zone"
+     "personalPhone": "Enter your personal phone number",
+     "personalAddress": "Enter your personal address",
+     "nidFront": "Attach the front of your NID",
+     "nidBack": "Attach the back of your NID",
+     "shop": "Create your shop"
     },
     "submit": "Submit application",
     "submitting": "Submitting…",
@@ -1356,8 +1353,16 @@
    "enableVacation": "Enable vacation",
    "disableVacation": "Disable vacation",
    "vacationUpdated": "Vacation mode updated",
+   "paymentMethods": "Accepted payment methods",
+   "acceptCod": "Cash on delivery",
+   "acceptAdvance": "Advance payment",
+   "freeDelivery": "Offer seller-funded free delivery",
+   "freeDeliveryAbove": "Free delivery above (৳)",
+   "freeDeliveryHint": "When the order subtotal reaches this amount, the customer pays zero delivery and you pay the courier charge.",
    "validation": {
-    "name": "Enter at least 2 characters"
+    "name": "Enter at least 2 characters",
+    "paymentMethod": "Choose at least one payment method",
+    "freeDeliveryAbove": "Enter the minimum order amount for free delivery"
    },
    "selectDistrict": "Select district",
    "pickupThana": "Pickup thana",
@@ -1367,67 +1372,6 @@
    "pickupThanaWarning": "Choose a pickup thana for this Dhaka shop.",
    "quoteUnavailableNote": "Delivery quotes need a pickup district and, for Dhaka, a pickup thana plus a configured platform rate. Until then customers see “delivery unavailable”, never a zero charge.",
    "courierSettings": "Steadfast courier"
-  },
-  "zones": {
-   "title": "Delivery & payments",
-   "subtitle": "Nationwide delivery with two simple conditions.",
-   "conditionInsideDhaka": "Inside Dhaka",
-   "conditionOutsideDhaka": "Outside Dhaka",
-   "conditionInsideHint": "Applies to addresses in Dhaka district.",
-   "conditionOutsideHint": "Applies to every other district in Bangladesh.",
-   "paymentMode": "Payment methods",
-   "paymentBoth": "COD + Advance",
-   "paymentCodOnly": "COD only",
-   "paymentAdvanceOnly": "Advance only",
-   "activeCondition": "Available to customers",
-   "conditionSaved": "Delivery condition saved.",
-   "saveConditions": "Save delivery conditions",
-   "configured": "Configured",
-   "usingDefaults": "Using nationwide defaults",
-   "advanceWarning": "Advance payment is currently disabled globally; customers will not be able to check out with this condition until it is enabled.",
-   "removeConfirm": "Delete this delivery zone?",
-   "removeConfirmBody": "Buyers will no longer see this delivery option. This cannot be undone.",
-   "needsShop": "Create your shop first.",
-   "loadError": "Could not load delivery zones.",
-   "add": "Add zone",
-   "empty": "No delivery zones yet.",
-   "nationwideBadge": "Nationwide",
-   "chargeBadge": "Charge {amount}",
-   "freeBadge": "Free above {amount}",
-   "etaBadge": "{min}–{max} days",
-   "noneSelected": "No districts",
-   "edit": "Edit",
-   "remove": "Delete",
-   "removed": "Zone removed",
-   "formTitle": "New zone",
-   "editTitle": "Edit zone",
-   "name": "Zone name",
-   "nationwide": "Nationwide",
-   "districts": "Districts",
-   "charge": "Delivery charge (৳)",
-   "freeAbove": "Free delivery above (৳)",
-   "etaMin": "ETA min (days)",
-   "etaMax": "ETA max (days)",
-   "save": "Save zone",
-   "saved": "Zone saved",
-   "created": "Zone created",
-   "cancel": "Cancel",
-   "validation": {
-    "zoneName": "Enter a zone name",
-    "districtsRequired": "Select at least one district or enable nationwide",
-    "charge": "Enter a valid charge",
-    "etaRange": "Max days must be at least min days"
-   },
-   "areaScope": "Area scope",
-   "scopeAll": "All areas",
-   "scopeCity": "Inside city",
-   "scopeOutside": "Outside city",
-   "freeDeliveryEnabled": "Offer seller-funded free delivery",
-   "freeDeliveryEnabledHint": "When the shop subtotal reaches the threshold, the customer pays zero delivery. You pay the courier.",
-   "courierPricingTitle": "Delivery charge is set by the courier rate",
-   "courierPricingBody": "The customer pays the courier rate plus your per-product extra, if any. Anything the courier bills beyond that is deducted from your balance. If you offer free delivery, you pay the whole courier charge.",
-   "pickupIncomplete": "Add a pickup district and, for Dhaka, a pickup thana before delivery quotes work.",
-   "quoteUnavailableNote": "If your pickup area has no platform rate yet, customers see “delivery unavailable” for this shop and checkout pauses it. We never show a zero delivery charge."
   },
   "payouts": {
    "title": "Payout accounts",
@@ -2179,10 +2123,10 @@
    "tabDocuments": "Documents",
    "tabLedger": "Ledger",
    "tabFunds": "Funds",
-   "businessProfile": "Business profile",
-   "businessName": "Business name",
-   "contactPhone": "Contact phone",
-   "businessAddress": "Business address",
+   "businessProfile": "Seller identity",
+   "businessName": "Shop name",
+   "contactPhone": "Personal phone",
+   "businessAddress": "Personal address",
    "tradeLicense": "Trade license",
    "createdAt": "Created",
    "submittedAt": "Submitted",
@@ -3514,7 +3458,7 @@
    "sellersTitle": "For sellers",
    "sellers": [
     "Open a shop and sell plants for free",
-    "Set your own delivery zones and charges",
+    "Set your shop delivery and pickup details",
     "Track orders, stock and earnings in one dashboard",
     "Get paid with commission on every sale"
    ],
@@ -3522,7 +3466,7 @@
    "faqs": [
     {
      "q": "How long does delivery take?",
-     "a": "Usually 2–5 working days, depending on your district and the seller's delivery zone."
+     "a": "Usually 2–5 working days, depending on your district and the courier."
     },
     {
      "q": "How do I pay?",
@@ -3553,7 +3497,7 @@
     },
     {
      "title": "Control your delivery",
-     "body": "Set your own delivery zones, charges and timelines."
+     "body": "Set your shop delivery and pickup details."
     },
     {
      "title": "Easy management",
@@ -3568,7 +3512,7 @@
    "steps": [
     "Create an account and register as a seller",
     "Add your business and shop details plus required documents",
-    "Set delivery zones and upload your first plant",
+    "Set up your shop and upload your first plant",
     "Once verified, start taking orders"
    ],
    "requirementsTitle": "What you need",
@@ -3576,7 +3520,7 @@
     "A valid mobile number and email",
     "Your shop or nursery address",
     "National ID (and a trade licence if you have one)",
-    "At least one delivery zone and one active plant"
+    "At least one active plant"
    ],
    "ctaTitle": "Become a seller today",
    "ctaBody": "Registration is completely free. You can start selling after verification.",
@@ -3596,7 +3540,7 @@
    "addressLabel": "Address",
    "addressValue": "Dhaka, Bangladesh",
    "sellerSupportTitle": "Seller support",
-   "sellerSupportBody": "For help with your seller account, delivery zones or payments, get in touch with us.",
+   "sellerSupportBody": "For help with your seller account, delivery or payments, get in touch with us.",
    "sellerSupportCta": "Join as a seller",
    "helpTitle": "Quick help",
    "helpBody": "If something is wrong with an order, email us with your order number and photos and we will help quickly."
@@ -3682,11 +3626,11 @@
     "sections": [
      {
       "title": "Delivery time",
-      "body": "Usually 2–5 working days, depending on the district and the seller's delivery zone."
+      "body": "Usually 2–5 working days, depending on the district and the courier."
      },
      {
       "title": "Delivery charges",
-      "body": "Charges are set by the seller's delivery zones and shown clearly at checkout."
+      "body": "Charges are set by the courier and shown clearly at checkout."
      },
      {
       "title": "Packaging",
