@@ -69,7 +69,7 @@ export function AdvanceRefundsClient() {
       {list.isLoading ? (
         <Skeleton className="h-28 w-full rounded-2xl" />
       ) : list.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void list.refetch()} />
+        <QueryError error={list.error} onRetry={() => void list.refetch()} />
       ) : (list.data?.length ?? 0) === 0 ? (
         <EmptyState icon={RotateCcw} title={t("emptyRefunds")} />
       ) : (

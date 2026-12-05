@@ -196,6 +196,14 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     staleTime: 30_000,
   });
 
+  const setDefault = useMutation({
+    mutationFn: (id: string) => addressesApi.setDefault(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
   const createAddress = useMutation({
     mutationFn: (input: CreateAddressInput) => addressesApi.create(input),
     onSuccess: async (address) => {
@@ -365,12 +373,24 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                   </span>
                   <span className="block text-muted-foreground">{address.phone}</span>
                 </label>
-                <Link
-                  href="/account/addresses"
-                  className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {t("edit")}
-                </Link>
+                <div className="grid shrink-0 gap-1 text-end">
+                  <Link
+                    href="/account/addresses"
+                    className="inline-flex min-h-11 items-center justify-end text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {t("edit")}
+                  </Link>
+                  {!address.isDefault ? (
+                    <button
+                      type="button"
+                      className="min-h-11 text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+                      disabled={setDefault.isPending}
+                      onClick={() => setDefault.mutate(address.id)}
+                    >
+                      {t("setDefault")}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ))}
 

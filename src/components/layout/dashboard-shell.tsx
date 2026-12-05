@@ -12,6 +12,7 @@ import {
   ImageIcon,
   LayoutDashboard,
   LayoutTemplate,
+  Lock,
   Megaphone,
   Menu,
   MessageCircleQuestion,
@@ -192,7 +193,7 @@ function DashboardNav({ role, onNavigate }: { role: Role; onNavigate?: () => voi
   const dashboard = useQuery({
     queryKey: queryKeys.seller.dashboard,
     queryFn: sellerApi.dashboard,
-    enabled: role === "seller",
+    enabled: role === "seller" && user?.sellerStatus === "APPROVED",
     retry: false,
   });
   const unanswered = role === "seller" ? (dashboard.data?.unansweredQuestions ?? 0) : 0;
@@ -253,6 +254,25 @@ function DashboardNav({ role, onNavigate }: { role: Role; onNavigate?: () => voi
                         : item.key === "complaints" && (adminComplaints.data?.meta?.total ?? 0) > 0
                           ? adminComplaints.data?.meta?.total
                           : null;
+            const locked =
+              role === "seller" &&
+              Boolean(user?.sellerStatus) &&
+              user?.sellerStatus !== "APPROVED" &&
+              item.key !== "apply";
+            if (locked) {
+              return (
+                <span
+                  key={item.href}
+                  aria-disabled="true"
+                  title={ts("lockedForVerification")}
+                  className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-sidebar-foreground/40 md:justify-center md:px-0 lg:justify-start lg:px-3"
+                >
+                  <Icon aria-hidden />
+                  <span className="truncate">{t(item.key)}</span>
+                  <Lock aria-hidden className="ms-auto size-3.5" />
+                </span>
+              );
+            }
             return (
               <Link
                 key={item.href}

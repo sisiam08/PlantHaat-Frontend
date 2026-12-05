@@ -391,3 +391,26 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   and message coverage; `.next-test` build and bundle; real Chrome `seller-panel` 5/5 (bn/en 360/1280,
   axe/overflow) and the delivery-quote seller shop/redirect case. Backend 57/385 unit and full e2e
   32 suites / 281 passed / 3 skipped effective (one courier flake passed on rerun).
+
+### 2026-12-05 Seller onboarding Part 2 (C/D): unverified gate, role rules, purchase rules
+
+- **Unverified seller shell.** The seller layout renders a blurred placeholder + non-dismissable
+  status dialog until `sellerStatus === APPROVED`; approved-only page children are not mounted, so
+  no seller products/orders/dashboard requests are made. Nav items are locked non-links except the
+  application; log out/browse store remain. DRAFT/PENDING/REJECTED/SUSPENDED copy and actions are
+  localized. Only DRAFT is covered by Playwright.
+- **Error mapping.** `QueryError` accepts `error`, maps known codes and hides retry for non-retryable
+  4xx; 13 list callers now pass the error.
+- **Redirects.** `roleAwareReturnTo` keeps admin/seller `returnTo` inside their own panel; login form
+  and proxy use it. Customer behaviour is unchanged. The shell already links store ↔ dashboard.
+- **Purchase rules.** Admin sees an “Admin preview” notice and disabled PDP/wishlist purchase
+  controls; server returns `ADMIN_CANNOT_PURCHASE`. Sellers can buy other shops but the PDP disables
+  their own shop and the server returns `OWN_SHOP_PRODUCT_NOT_ALLOWED`.
+- **Addresses.** Checkout selects/defaults a saved address, allows another and adding one, and now has
+  “Set as default”.
+- **Run:** frontend typecheck; lint 0 errors/15 warnings; full Vitest (28/108 + 15/51); encoding and
+  message coverage; `.next-test` build and bundle; real Chrome `auth-redirect` 6/6,
+  `seller-unverified` 2/2, `access-control` 8 passed/1 skipped, `admin-preview` 1/1. Backend
+  57/385 unit; full e2e 32 suites / 285 passed / 3 skipped.
+- **Gaps:** PENDING/REJECTED/SUSPENDED browser cases and approval-refresh, admin review/Q&A/complaint
+  form disabling (server still blocks), and seller-panel was not rerun after the shell change.

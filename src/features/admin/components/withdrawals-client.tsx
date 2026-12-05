@@ -175,7 +175,7 @@ export function WithdrawalsClient({
 
       {query.isLoading ? <Skeleton className="h-28 w-full rounded-2xl" /> : null}
       {query.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void query.refetch()} />
+        <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : null}
       {!query.isLoading && !query.isError && items.length === 0 ? (
         <EmptyState title={t("empty")} description={t("emptyHint")} />

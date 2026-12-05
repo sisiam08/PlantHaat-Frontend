@@ -167,7 +167,7 @@ export function EarningsReportClient({
   }
 
   if (report.isError) {
-    return <QueryError message={t("loadError")} onRetry={() => void report.refetch()} />;
+    return <QueryError error={report.error} onRetry={() => void report.refetch()} />;
   }
 
   return (

@@ -90,7 +90,7 @@ export function SellerComplaintsClient({
 
       {complaints.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : null}
       {complaints.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void complaints.refetch()} />
+        <QueryError error={complaints.error} onRetry={() => void complaints.refetch()} />
       ) : null}
       {!complaints.isLoading && !complaints.isError && items.length === 0 ? (
         <EmptyState title={t("empty")} />

@@ -11,8 +11,8 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { sanitizeReturnTo } from "@/lib/navigation";
-import { roleHome, useAuth } from "../auth-provider";
+import { roleAwareReturnTo, sanitizeReturnTo } from "@/lib/navigation";
+import { useAuth } from "../auth-provider";
 import { toastApiError } from "./error-toast";
 import { FormField, RequiredLegend } from "./form-field";
 
@@ -50,10 +50,10 @@ export function LoginForm() {
         // The previous account's cached data must not survive re-auth; a full
         // document load also re-renders the server-rewritten protected route.
         queryClient.clear();
-        window.location.assign(returnTo ?? roleHome(user.role));
+        window.location.assign(roleAwareReturnTo(user.role, returnTo));
         return;
       }
-      router.replace(returnTo ?? roleHome(user.role));
+      router.replace(roleAwareReturnTo(user.role, returnTo));
     } catch (error) {
       toastApiError(error, tErrors);
     }

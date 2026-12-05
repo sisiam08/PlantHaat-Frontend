@@ -36,17 +36,23 @@ export function CardActionsLayer() {
   );
 
   useEffect(() => {
+    const admin = user?.role === "ADMIN";
     document.querySelectorAll<HTMLButtonElement>("[data-card-wishlist]").forEach((button) => {
+      button.disabled = admin;
       const isSaved = savedSlugs.has(button.dataset.slug ?? "");
       button.dataset.saved = isSaved ? "true" : "false";
       button.setAttribute("aria-pressed", String(isSaved));
     });
-  }, [savedSlugs, t, wishlist.data]);
+  }, [savedSlugs, t, user?.role, wishlist.data]);
 
   const toggle = useMutation({
     mutationFn: async ({ productId, slug }: { productId: string; slug: string }) => {
       if (!user) {
         router.push(`/login?returnTo=${encodeURIComponent(pathname)}`);
+        return false;
+      }
+      if (user.role === "ADMIN") {
+        toast.error(tErrors("ADMIN_CANNOT_PURCHASE"));
         return false;
       }
       if (savedSlugs.has(slug)) {

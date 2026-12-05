@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { DevRibbon } from "@/components/layout/dev-ribbon";
 import { VerificationBanner } from "@/features/auth/components/verification-banner";
+import { SellerUnverified } from "@/features/seller/components/seller-unverified";
 import { requireSession } from "@/server/session";
 
 // Dashboard routes read the session cookie for auth and the locale cookie for
@@ -11,12 +12,13 @@ import { requireSession } from "@/server/session";
 export const instant = false;
 
 export default async function SellerLayout({ children }: { children: ReactNode }) {
-  await requireSession(["SELLER", "ADMIN"]);
+  const user = await requireSession(["SELLER", "ADMIN"]);
+  const gated = user.role === "SELLER" && user.sellerStatus !== "APPROVED";
   return (
     <>
       <DevRibbon />
       <DashboardShell role="seller" banner={<VerificationBanner />}>
-        {children}
+        {gated ? <SellerUnverified /> : children}
       </DashboardShell>
     </>
   );

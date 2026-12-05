@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 
 import { isCheckoutPath, isPanelPath } from "@/lib/auth/paths";
-import { sanitizeReturnTo } from "@/lib/navigation";
+import { roleAwareReturnTo, sanitizeReturnTo } from "@/lib/navigation";
 import {
   ACCESS_COOKIE,
   AUTH_COOKIE_NAMES,
@@ -228,8 +228,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   if (authEntry) {
     if (accessToken && !failedTransiently) {
+      const role = decodeAccessToken(accessToken)?.role;
       const response = NextResponse.redirect(
-        new URL(safeAuthReturnTo(request) ?? roleHome(decodeAccessToken(accessToken)?.role), request.url),
+        new URL(roleAwareReturnTo(role, safeAuthReturnTo(request)), request.url),
       );
       if (rotated) {
         response.cookies.set(ACCESS_COOKIE, accessToken, {

@@ -160,7 +160,7 @@ export function AdvancePaymentsClient() {
           <Skeleton className="h-24 w-full rounded-2xl" />
         </div>
       ) : list.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void list.refetch()} />
+        <QueryError error={list.error} onRetry={() => void list.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}

@@ -62,7 +62,7 @@ export function SellerReviewsClient({ initialPage }: { initialPage: number }) {
     <div className="grid gap-4">
       {reviews.isLoading ? <Skeleton className="h-32 w-full rounded-2xl" /> : null}
       {reviews.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void reviews.refetch()} />
+        <QueryError error={reviews.error} onRetry={() => void reviews.refetch()} />
       ) : null}
       {!reviews.isLoading && !reviews.isError && items.length === 0 ? (
         <EmptyState title={t("empty")} />

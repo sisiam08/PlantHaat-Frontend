@@ -200,7 +200,7 @@ export function PaymentPage({ orderId }: { orderId: string }) {
     return (
       <PageContainer width="form" className="gap-4">
         <PageHeader title={t("title")} />
-        <QueryError message={t("loadError")} onRetry={() => void payment.refetch()} />
+        <QueryError error={payment.error} onRetry={() => void payment.refetch()} />
         <div className="text-center">
           <Button asChild variant="outline">
             <Link href="/orders">{t("backToOrders")}</Link>

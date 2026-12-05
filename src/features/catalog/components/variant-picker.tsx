@@ -124,11 +124,19 @@ export function VariantPicker({
 
   const inStock = selected.stockQty > 0;
   const outOfStock = !inStock;
+  const blockedReason =
+    user?.role === "ADMIN"
+      ? t("adminPreviewBlocked")
+      : user?.role === "SELLER" && user.shopId && user.shopId === product.shopId
+        ? t("ownShopBlocked")
+        : null;
+  const canBuy = blockedReason === null;
   const clampedQty = Math.min(quantity, Math.max(selected.stockQty, 1), MAX_QTY);
   const showCompareAt = discountPercent(selected.price, selected.compareAtPrice) !== null;
   const discount = discountPercent(selected.price, selected.compareAtPrice);
 
   const addToCart = async () => {
+    if (!canBuy) return;
     setAdding(true);
     const previous = user ? queryClient.getQueryData<CartView>(queryKeys.cart) : undefined;
     if (user && previous) {
@@ -301,15 +309,16 @@ export function VariantPicker({
           variant="cta"
           size="lg"
           className={cn("flex-1", embedded ? "inline-flex" : "hidden md:inline-flex")}
-          disabled={adding || outOfStock}
+          disabled={adding || outOfStock || !canBuy}
           onClick={() => void addToCart()}
+          title={blockedReason ?? undefined}
         >
           {adding ? (
             <Loader2 aria-hidden className="size-4 animate-spin" />
           ) : (
             <ShoppingBag aria-hidden className="size-4" />
           )}
-          {outOfStock ? t("outOfStock") : t("addToCart")}
+          {outOfStock ? t("outOfStock") : (blockedReason ?? t("addToCart"))}
         </Button>
         <Button
           type="button"
@@ -317,12 +326,15 @@ export function VariantPicker({
           size="icon-lg"
           aria-label={shownInWishlist ? t("wishlistRemove") : t("wishlistAdd")}
           aria-pressed={shownInWishlist}
-          disabled={wishlistBusy}
+          disabled={wishlistBusy || user?.role === "ADMIN"}
           onClick={() => void toggleWishlist()}
         >
           <Heart aria-hidden className={cn(shownInWishlist && "fill-offer text-offer")} />
         </Button>
       </div>
+      {blockedReason ? (
+        <p className="text-xs text-warning-foreground">{blockedReason}</p>
+      ) : null}
 
       {embedded ? null : (
         <FixedBar className="md:hidden">
@@ -337,8 +349,12 @@ export function VariantPicker({
               {displayVariantName(selected) || selected.sizeLabel}
             </p>
           </div>
-          <Button variant="cta" disabled={adding || outOfStock} onClick={() => void addToCart()}>
-            {outOfStock ? t("outOfStock") : t("addToCart")}
+          <Button
+            variant="cta"
+            disabled={adding || outOfStock || !canBuy}
+            onClick={() => void addToCart()}
+          >
+            {outOfStock ? t("outOfStock") : (blockedReason ?? t("addToCart"))}
           </Button>
         </FixedBar>
       )}

@@ -154,7 +154,7 @@ export function PayoutAccountsClient() {
       <div className="grid gap-3">
         {accounts.isLoading ? <Skeleton className="h-20 w-full" /> : null}
         {accounts.isError ? (
-          <QueryError message={t("loadError")} onRetry={() => void accounts.refetch()} />
+          <QueryError error={accounts.error} onRetry={() => void accounts.refetch()} />
         ) : null}
         {!accounts.isLoading && !accounts.isError && items.length === 0 ? (
           <EmptyState title={t("empty")} />

@@ -146,7 +146,7 @@ export function ProductsList({
       ) : null}
 
       {products.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void products.refetch()} />
+        <QueryError error={products.error} onRetry={() => void products.refetch()} />
       ) : null}
 
       {!products.isLoading && !products.isError && filtered.length === 0 ? (

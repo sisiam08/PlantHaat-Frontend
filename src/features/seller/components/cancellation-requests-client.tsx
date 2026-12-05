@@ -68,7 +68,7 @@ export function CancellationRequestsClient({ initialPage }: { initialPage: numbe
     <div className="grid gap-4">
       {requests.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : null}
       {requests.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void requests.refetch()} />
+        <QueryError error={requests.error} onRetry={() => void requests.refetch()} />
       ) : null}
       {!requests.isLoading && !requests.isError && items.length === 0 ? (
         <EmptyState title={t("empty")} />

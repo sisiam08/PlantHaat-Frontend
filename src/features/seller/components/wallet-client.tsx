@@ -78,7 +78,7 @@ export function WalletClient({
     );
   }
   if (wallet.isError || !wallet.data) {
-    return <QueryError message={t("loadError")} onRetry={() => void wallet.refetch()} />;
+    return <QueryError error={wallet.error} onRetry={() => void wallet.refetch()} />;
   }
   const data = wallet.data;
   const dues = Number(data.balances.codDues);

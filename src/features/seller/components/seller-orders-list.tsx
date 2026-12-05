@@ -340,7 +340,7 @@ export function SellerOrdersList({
 
       {orders.isLoading ? <TableSkeleton rows={5} /> : null}
       {orders.isError ? (
-        <QueryError message={t("loadError")} onRetry={() => void orders.refetch()} />
+        <QueryError error={orders.error} onRetry={() => void orders.refetch()} />
       ) : null}
       {!orders.isLoading && !orders.isError && items.length === 0 ? (
         <EmptyState title={t("empty")} />
