@@ -49,7 +49,7 @@ export async function loginBrowser(
     data: account,
     headers: { origin: BASE },
   });
-  expect(response.ok()).toBeTruthy();
+  expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
 }
 
 interface ProductDetail {

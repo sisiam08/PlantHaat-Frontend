@@ -447,3 +447,20 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
 - Browser check found a real client bug: realtime `session:revoked` with reason `reauth` or
   `connection_limit` was treated as a dead login (the test env's 3-second realtime max age made it
   immediate). Both reasons now reconnect; real revocations still show the session-expired handoff.
+
+## 2026-12-06 closing verification (isolated production stack, real Chrome)
+
+- Password popover **5/5**: desktop hover opens; mouse-leave closes; focus opens; blur and Escape
+  close; touch tap toggles and an outside tap closes, in bn/en at 360/1280.
+- Seller status **2/2**: PENDING gate + no onboarding writes, admin approval unlocks the panel,
+  suspension re-locks it and the public shop 404s; REJECTED shows the reason, keeps personal and
+  document data and resubmits. Axe clean.
+- Wizard uploads **1/1**: required NID front/back, optional trade licence/other, logo and banner;
+  upload-in-progress, failure, retry, replace, remove, NID validation and saved state across step
+  navigation. The complete ordered wizard also passed **4/4** (en/bn, 360/1280).
+- Admin seller review **3/3**: personal and shop fields, logo/banner, pickup thana, payout
+  acknowledgement, NID front/back + optional documents, missing-optional safety, and 403s for
+  customer/seller access to documents. Admin preview writes **2/2**: cart/checkout/payment/refund
+  API writes return `ADMIN_CANNOT_PURCHASE` and the UI shows no success; a normal customer cart still
+  works. PDP notice/disabled purchase **1/1**, DRAFT gate **2/2**.
+- No screenshots were saved; assertions used DOM state, axe, overflow and console checks.
