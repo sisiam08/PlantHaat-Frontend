@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { useAuth } from "@/features/auth/auth-provider";
 import { ProductLightbox } from "@/features/catalog/components/product-lightbox";
 import { StarRating } from "@/features/catalog/components/product-card";
@@ -378,7 +378,6 @@ function ReviewsPanel({ slug }: { slug: string }) {
         </select>
       </div>
 
-      {reviews.length > 0 ? <RequiredLegend /> : null}
 
       {query.isLoading ? (
         <div className="grid gap-3">
@@ -716,7 +715,6 @@ function QaPanel({ slug, productId }: { slug: string; productId: string }) {
         <div className="grid gap-2 rounded-2xl border border-border/60 bg-secondary/30 p-4">
           <p className="font-medium">{t("askTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("askHint")}</p>
-          <RequiredLegend />
           <Textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}

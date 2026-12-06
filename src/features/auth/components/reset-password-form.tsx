@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { authApi } from "../api";
 import { toastApiError } from "./error-toast";
-import { FormField, RequiredLegend } from "./form-field";
+import { FormField } from "./form-field";
 
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
@@ -78,7 +78,6 @@ export function ResetPasswordForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <RequiredLegend />
       <FormField
         label={t("password")}
         required

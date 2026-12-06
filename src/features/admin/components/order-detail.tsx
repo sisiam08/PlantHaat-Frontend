@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -353,7 +353,6 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
           <CardTitle>{t("overrideStatus")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <RequiredLegend />
           <div className="grid gap-1.5">
             <Label htmlFor="adminStatus">
               {t("newStatus")}

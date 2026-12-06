@@ -38,6 +38,12 @@ export type SellerApplicationShopSummary = Schemas["SellerShopRefDto"];
 export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & {
   personalPhone: string;
   personalAddress: string;
+  fullName: string;
+  email: string | null;
+  emailVerified: boolean;
+  payoutAcknowledgedAt: string | null;
+  steps: { personal: boolean; shop: boolean; documents: boolean; payout: boolean };
+  currentStep: "email" | "personal" | "shop" | "documents" | "payout" | "review";
   shop:
     | (NonNullable<Schemas["SellerApplicationDto"]["shop"]> & {
         phone?: string | null;
@@ -58,6 +64,23 @@ export interface UpdateOnboardingInput {
   shopDescription?: string;
   shopPhone?: string;
   shopDistrict?: string;
+  pickupDistrictId?: number;
+  pickupThanaId?: string;
+  shopAddress?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+}
+export interface UpdatePersonalStepInput {
+  fullName?: string;
+  sellerType?: SellerType;
+  contactPhone?: string;
+  businessAddress?: string;
+  tradeLicenseNo?: string;
+}
+export interface UpdateShopStepInput {
+  shopName?: string;
+  shopPhone?: string;
+  shopDescription?: string;
   pickupDistrictId?: number;
   pickupThanaId?: string;
   shopAddress?: string;

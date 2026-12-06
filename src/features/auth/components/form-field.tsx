@@ -35,19 +35,6 @@ export function RequiredMark() {
   );
 }
 
-/** "* required" legend shown once at the top of a form. */
-export function RequiredLegend({ className }: { className?: string }) {
-  const t = useTranslations("common");
-  return (
-    <p className={cn("text-xs text-muted-foreground", className)}>
-      <span aria-hidden className="text-destructive">
-        *
-      </span>{" "}
-      {t("requiredLegend")}
-    </p>
-  );
-}
-
 export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function FormField(
   {
     label,

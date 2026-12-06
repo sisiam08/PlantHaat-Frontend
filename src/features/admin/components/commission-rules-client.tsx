@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatCount } from "@/lib/format/number";
@@ -281,7 +281,6 @@ export function CommissionRulesClient({
             {formReady ? (
             editingRule ? (
               <div className="grid gap-4">
-                <RequiredLegend />
                 <div className="grid gap-1 rounded-xl bg-secondary/30 p-3 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">{tScope(editingRule.scope)}</Badge>
@@ -334,7 +333,6 @@ export function CommissionRulesClient({
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                <RequiredLegend className="sm:col-span-2" />
                 <div className="grid gap-1.5">
                   <Label htmlFor="scope">
                     {t("scope")}

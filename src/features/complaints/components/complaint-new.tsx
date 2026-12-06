@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { complaintsApi, type ComplaintType } from "../api";
 
@@ -119,7 +119,6 @@ export function ComplaintNew({ shopOrderId }: { shopOrderId: string }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-      <RequiredLegend />
       <div className="grid gap-1.5">
         <Label htmlFor="type">
           {t("type")}

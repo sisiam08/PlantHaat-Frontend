@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -251,7 +251,6 @@ export function BannersClient() {
           <DialogBody className="px-1 pb-1">
           {formReady ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <RequiredLegend className="sm:col-span-2" />
             <div className="grid gap-1.5">
               <Label htmlFor="bannerTitle">{t("title")}</Label>
               <Input

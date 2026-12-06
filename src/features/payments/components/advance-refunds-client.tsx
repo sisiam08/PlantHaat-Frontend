@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
@@ -182,7 +182,6 @@ function RefundForm({
         onSubmit(trxId.trim().toUpperCase());
       }}
     >
-      <RequiredLegend />
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">{labels.amount}</span>
         <Price value={amount} locale={locale} size="sm" />

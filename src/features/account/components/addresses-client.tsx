@@ -16,7 +16,6 @@ import { addressesApi, type CreateAddressInput } from "@/features/addresses/api"
 import { toastApiError } from "@/features/auth/components/error-toast";
 import {
   FormField,
-  RequiredLegend,
   RequiredMark,
 } from "@/features/auth/components/form-field";
 import { apiGet } from "@/lib/api/client";
@@ -177,7 +176,6 @@ export function AddressesClient() {
         <CardContent>
           <h2 className="mb-4 text-lg font-semibold">{t("addNew")}</h2>
           <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2" noValidate>
-            <RequiredLegend className="sm:col-span-2" />
             <FormField
               label={t("recipientName")}
               required

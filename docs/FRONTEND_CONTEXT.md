@@ -445,3 +445,14 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **Run:** frontend typecheck; lint 0 errors/24 warnings; full Vitest 44 files/160 tests; encoding,
   message coverage and upload-guard tests; `.next-test` build and bundle budgets. Browser coverage
   for the new wizard/status/admin cases was not added in this pass.
+
+### 2026-12-06 Email verification, ordered steps, password hint, required legends
+
+- **Resend-ready transactional mail.** Backend MailService has a log/Resend provider switch, strict env validation, bilingual verification/password-reset text+HTML, and registration reports whether delivery was accepted while still creating the account. Tests never call the real API.
+- **Email-first seller onboarding.** The wizard is five strictly ordered steps (personal, shop, documents, payout, review). Email verification gates the screen and every mutating endpoint; the server owns step completion and returns `EMAIL_NOT_VERIFIED` / `PREVIOUS_STEP_INCOMPLETE`. The URL uses `?step=` so direct links and Back/Forward clamp to the allowed step. Payout is explicitly continued or skipped and survives rejection.
+- **Shop copy and review.** The field is labeled "About your shop" with a 500-character counter/helper; the admin seller review also shows the shop description.
+- **Password hint.** The shared password-policy popover opens on hover and keyboard focus for fine pointers and toggles by tap for coarse/touch pointers; Escape and outside taps close it.
+- **Required markers.** The "* required" legend is removed from every form and deleted from the component/messages; each required field keeps the shared star, visually hidden "required" text and `aria-required`. The guard test now checks the star and asserts no legend remains.
+- **Admin preview.** Cart checkout, checkout placement and refund requests also show the admin-preview notice and disable writes.
+
+- **2026-12-06 verification (actual):** typecheck green; lint 0 errors; full Vitest 44 files / 160 tests; encoding/messages/required guard green; .next-test build and bundle budgets green. Real Chrome on :3002: password-policy **3/3** (hover/focus/Escape, touch tap/outside, no legend/aria-required) and email-gated wizard **4/4** (en/bn at 360/1280, including NID uploads, payout skip, admin approval). Not run: seller PENDING/REJECTED/SUSPENDED browser dialogs, admin seller-review browser assertion, and admin-preview cart/checkout/refund browser assertions. Hover-leave close is implemented but not asserted; hover/focus/touch/Escape are.

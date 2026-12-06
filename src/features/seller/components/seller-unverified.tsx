@@ -42,6 +42,7 @@ export function SellerUnverified() {
     if (application.data?.status !== "APPROVED") return;
     void refreshUser().then(() => router.refresh());
   }, [application.data?.status, refreshUser, router]);
+  const emailUnverified = !user?.emailVerifiedAt;
   const rejected = status === "REJECTED";
   const suspended = status === "SUSPENDED";
   const pending = status === "PENDING";
@@ -86,7 +87,9 @@ export function SellerUnverified() {
               <Lock aria-hidden className="size-5" />
             </span>
             <DialogTitle>
-              {rejected
+              {emailUnverified
+                ? t("emailTitle")
+                : rejected
                 ? t("rejectedTitle")
                 : suspended
                   ? t("suspendedTitle")
@@ -95,7 +98,9 @@ export function SellerUnverified() {
                     : t("draftTitle")}
             </DialogTitle>
             <DialogDescription>
-              {rejected
+              {emailUnverified
+                ? t("emailBody", { email: user?.email ?? "" })
+                : rejected
                 ? t("rejectedBody", { reason: reason || t("noReason") })
                 : suspended
                   ? t("suspendedBody")
@@ -113,7 +118,13 @@ export function SellerUnverified() {
             <div className="grid gap-2">
               <Button asChild variant="cta">
                 <Link href="/seller/apply">
-                  {rejected ? t("editResubmit") : pending ? t("viewApplication") : t("startApplication")}
+                  {emailUnverified
+                    ? t("verifyEmail")
+                    : rejected
+                      ? t("editResubmit")
+                      : pending
+                        ? t("viewApplication")
+                        : t("startApplication")}
                 </Link>
               </Button>
               <div className="flex flex-wrap gap-2">

@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../auth-provider";
 import { authApi } from "../api";
+import { hadVerificationSendFailure, markVerificationSendFailed } from "@/lib/auth/verification-delivery";
 import { toastApiError } from "./error-toast";
 
 export function VerificationBanner() {
@@ -16,6 +17,12 @@ export function VerificationBanner() {
   const { user } = useAuth();
   const [cooldown, setCooldown] = useState(0);
   const [pending, setPending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSendFailed(hadVerificationSendFailure()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) {
@@ -35,7 +42,13 @@ export function VerificationBanner() {
       const result = await authApi.resendVerification();
       if (result.sent) {
         setCooldown(60);
+        setSendFailed(false);
+        markVerificationSendFailed(false);
         toast.success(t("resendEmail"));
+      } else {
+        setSendFailed(true);
+        markVerificationSendFailed(true);
+        toast.error(t("resendFailed"));
       }
     } catch (error) {
       toastApiError(error, tErrors);
@@ -48,7 +61,7 @@ export function VerificationBanner() {
     <Alert className="rounded-none border-x-0 border-t-0">
       <AlertTitle>{t("verifyTitle")}</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center gap-3">
-        <span>{t("verificationBanner")}</span>
+        <span>{sendFailed ? t("resendFailed") : t("verificationBanner")}</span>
         <Button
           type="button"
           size="sm"

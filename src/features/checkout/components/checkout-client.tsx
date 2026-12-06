@@ -24,11 +24,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type AddressView, type CreateAddressInput } from "@/features/addresses/api";
 import {
   FormField,
-  RequiredLegend,
   RequiredMark,
 } from "@/features/auth/components/form-field";
 import { toastApiError } from "@/features/auth/components/error-toast";
@@ -86,6 +86,7 @@ export interface CheckoutInitialData {
 
 export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const t = useTranslations("checkout");
+  const adminPreview = useIsAdminPreview();
   const tCart = useTranslations("cart");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -320,6 +321,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <AdminWriteNotice className="rounded-xl bg-secondary/50 p-3 text-sm text-muted-foreground lg:col-span-2" />
       <div className="grid content-start gap-6 self-start">
         <section data-checkout-section className="grid content-start gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -409,7 +411,6 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
             <Card data-section-card className="rounded-2xl [--card-spacing:0px]">
               <CardContent className="p-4">
                 <form onSubmit={onSubmitAddress} className="grid gap-3" noValidate>
-                  <RequiredLegend />
                   <FormField
                     label={t("recipientName")}
                     required
@@ -624,7 +625,8 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               hasNotDelivering(cart.data) ||
               (effectiveMethod === "COD" ? codBlocked : !advanceEnabled) ||
               publicSettings.isLoading ||
-              cart.isPlaceholderData
+              cart.isPlaceholderData ||
+              adminPreview
             }
             quotePending={cart.isPlaceholderData}
             pending={placeOrder.isPending}

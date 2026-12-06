@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi } from "@/features/addresses/api";
 import { useAuth } from "@/features/auth/auth-provider";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { apiErrorMessage } from "@/features/auth/components/error-toast";
 import { useSessionExpired } from "@/features/auth/session-expired-provider";
 import { apiGet } from "@/lib/api/client";
@@ -351,6 +352,7 @@ function GuestCart({ lines }: { lines: ReturnType<typeof useGuestCart> }) {
 
 function ServerCart({ initialCart }: { initialCart?: CartView }) {
   const t = useTranslations("cart");
+  const adminPreview = useIsAdminPreview();
   const tc = useTranslations("common");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -574,7 +576,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
       asChild={!blocked}
       variant="cta"
       size="lg"
-      disabled={blocked}
+      disabled={blocked || adminPreview}
       title={blocked ? t("resolveIssues") : undefined}
       className="w-full"
     >
@@ -584,6 +586,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
 
   return (
     <div className="grid gap-4 pb-[calc(var(--flowbar-h)+1.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <AdminWriteNotice />
       <div ref={districtSectionRef} className="grid gap-3 sm:max-w-md sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="cart-district">{t("deliveryDistrict")}</Label>

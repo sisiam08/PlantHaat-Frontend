@@ -14,7 +14,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { roleAwareReturnTo, sanitizeReturnTo } from "@/lib/navigation";
 import { useAuth } from "../auth-provider";
 import { toastApiError } from "./error-toast";
-import { FormField, RequiredLegend } from "./form-field";
+import { FormField } from "./form-field";
 
 export function LoginForm() {
   const t = useTranslations("auth");
@@ -68,7 +68,6 @@ export function LoginForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <RequiredLegend />
       <FormField
         label={t("email")}
         required

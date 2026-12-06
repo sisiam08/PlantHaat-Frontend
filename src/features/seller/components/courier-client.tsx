@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -223,7 +223,6 @@ export function CourierClient() {
                 connect.mutate();
               }}
             >
-              <RequiredLegend />
               <p className="text-muted-foreground">{t("emptyHint")}</p>
               <div className="grid gap-1.5">
                 <Label htmlFor="courier-api-key">
@@ -333,7 +332,6 @@ export function CourierClient() {
                   }}
                   noValidate
                 >
-                  <RequiredLegend className="sm:col-span-2" />
                   <div className="rounded-xl bg-secondary/30 p-3 text-sm text-secondary-foreground sm:col-span-2">
                     <p>{t("pickupAutomatic")}</p>
                     <Link href="/seller/shop" className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">

@@ -30,6 +30,11 @@ const REFRESH_SKEW_MS = 60_000;
 const REFRESH_REARM_MS = 10 * 60_000;
 const LONG_IDLE_MS = 5 * 60_000;
 
+export interface RegistrationResult {
+  user: PublicUser;
+  verificationEmailSent: boolean;
+}
+
 export function roleHome(role: Role | undefined): string {
   if (role === "ADMIN") {
     return "/admin";
@@ -46,8 +51,8 @@ interface AuthContextValue {
   /** Non-sensitive layout hint from the last known session cookie. */
   hasSessionHint: boolean;
   login: (input: LoginInput) => Promise<PublicUser>;
-  register: (input: RegisterInput) => Promise<PublicUser>;
-  registerSeller: (input: RegisterSellerInput) => Promise<PublicUser>;
+  register: (input: RegisterInput) => Promise<RegistrationResult>;
+  registerSeller: (input: RegisterSellerInput) => Promise<RegistrationResult>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -216,7 +221,8 @@ export function AuthProvider({
   const register = useCallback(
     async (input: RegisterInput) => {
       const session = await authApi.register(input);
-      return onAuthenticated(session.user, session.accessTokenExpiresAt);
+      const user = await onAuthenticated(session.user, session.accessTokenExpiresAt);
+      return { user, verificationEmailSent: session.verificationEmailSent ?? true };
     },
     [onAuthenticated],
   );
@@ -227,7 +233,10 @@ export function AuthProvider({
       // The seller form performs a full navigation to /seller/apply after the
       // session exists; a router.refresh here would let the proxy redirect the
       // auth-entry page to the seller home before onboarding is reachable.
-      return onAuthenticated(session.user, session.accessTokenExpiresAt, { refresh: false });
+      const user = await onAuthenticated(session.user, session.accessTokenExpiresAt, {
+        refresh: false,
+      });
+      return { user, verificationEmailSent: session.verificationEmailSent ?? true };
     },
     [onAuthenticated],
   );

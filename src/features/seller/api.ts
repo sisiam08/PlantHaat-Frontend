@@ -40,6 +40,8 @@ import type {
   UpdateProductInput,
   UpdateShopInput,
   UpdateOnboardingInput,
+  UpdatePersonalStepInput,
+  UpdateShopStepInput,
   UpdateVariantInput,
 } from "./types";
 
@@ -90,6 +92,18 @@ export const sellerApi = {
     apiPatch<SellerApplication>("/seller/application", input).then((result) => result.data),
   updateOnboarding: (input: UpdateOnboardingInput) =>
     apiPatch<SellerApplication>("/seller/application/you", input).then((result) => result.data),
+  updatePersonal: (input: UpdatePersonalStepInput) =>
+    apiPatch<SellerApplication>("/seller/application/personal", input).then(
+      (result) => result.data,
+    ),
+  updateShopStep: (input: UpdateShopStepInput) =>
+    apiPatch<SellerApplication>("/seller/application/shop", input).then(
+      (result) => result.data,
+    ),
+  acknowledgePayout: () =>
+    apiPost<SellerApplication>("/seller/application/payout/acknowledge").then(
+      (result) => result.data,
+    ),
   addDocument: (input: AddDocumentInput) =>
     apiPost<SellerDocumentView>("/seller/application/documents", input).then(
       (result) => result.data,

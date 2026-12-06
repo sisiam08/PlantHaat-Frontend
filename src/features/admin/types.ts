@@ -80,6 +80,7 @@ export interface AdminSellerShopSummary {
   slug: string;
   status: ShopStatus;
   phone?: string | null;
+  description?: string | null;
   district?: string | null;
   address?: string | null;
   pickupThanaId?: string | null;

@@ -12,8 +12,9 @@ import { PASSWORD_MAX_LENGTH, isStrongPassword } from "@/lib/auth/password-polic
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useAuth } from "../auth-provider";
+import { markVerificationSendFailed } from "@/lib/auth/verification-delivery";
 import { toastApiError } from "./error-toast";
-import { FormField, RequiredLegend, RequiredMark } from "./form-field";
+import { FormField, RequiredMark } from "./form-field";
 
 const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 
@@ -55,8 +56,13 @@ export function RegisterSellerForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await registerSeller(values);
-      toast.success(t("registerSuccess"));
+      const result = await registerSeller(values);
+      markVerificationSendFailed(!result.verificationEmailSent);
+      if (result.verificationEmailSent) {
+        toast.success(t("registerSuccess"));
+      } else {
+        toast.error(t("resendFailed"));
+      }
       window.location.assign("/seller/apply");
     } catch (error) {
       toastApiError(error, tErrors);
@@ -72,7 +78,6 @@ export function RegisterSellerForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <RequiredLegend />
       <FormField
         label={t("name")}
         required

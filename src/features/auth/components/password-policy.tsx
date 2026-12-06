@@ -2,6 +2,7 @@
 
 import { Check, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -29,18 +30,81 @@ const MISSING_LABEL: Record<PasswordRequirement, string> = {
 
 export function PasswordPolicyInfo() {
   const t = useTranslations("auth");
+  const [open, setOpen] = useState(false);
+  const [canHover, setCanHover] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setCanHover(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onMove = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.('[data-testid="password-policy-info"]')) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousemove", onMove, true);
+    return () => document.removeEventListener("mousemove", onMove, true);
+  }, [open, canHover]);
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
+      <span
+        className="inline-flex"
+        onPointerLeave={() => {
+          if (canHover) setOpen(false);
+        }}
+        onMouseLeave={() => {
+          if (canHover) setOpen(false);
+        }}
+      >
       <PopoverTrigger asChild>
         <button
           type="button"
+          data-testid="password-policy-info"
+          data-open={open ? "true" : "false"}
           aria-label={t("passwordInfoLabel")}
           className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          onPointerEnter={() => {
+            if (canHover) setOpen(true);
+          }}
+          onPointerLeave={() => {
+            if (canHover) setOpen(false);
+          }}
+          onMouseLeave={() => {
+            if (canHover) setOpen(false);
+          }}
+          onMouseOut={(event) => {
+            if (!canHover) return;
+            const next = event.relatedTarget as Node | null;
+            if (!next || !event.currentTarget.contains(next)) setOpen(false);
+          }}
+          onFocus={(event) => {
+            if (canHover && event.currentTarget.matches(":focus-visible")) setOpen(true);
+          }}
+          onBlur={() => {
+            if (canHover) setOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setOpen(false);
+          }}
         >
           <Info aria-hidden className="size-4" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" side="bottom" className="w-72 p-3">
+      </span>
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-72 p-3"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
         <p className="text-sm font-medium">{t("passwordRequirements")}</p>
         <ul className="mt-2 grid gap-1.5 text-xs text-muted-foreground">
           {PASSWORD_REQUIREMENTS.map((requirement) => (

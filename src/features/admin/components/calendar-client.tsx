@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
@@ -241,7 +241,6 @@ export function CalendarClient() {
             <DialogBody className="px-1 pb-1">
             {formReady ? (
             <>
-            <RequiredLegend />
             <div className="grid gap-1">
               <Label htmlFor="holiday-date">
                 {t("date")}

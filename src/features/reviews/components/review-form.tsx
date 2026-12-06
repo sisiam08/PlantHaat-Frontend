@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { reviewsApi } from "../api";
 import { MultiImageUpload } from "./image-upload";
 
@@ -70,7 +70,6 @@ export function ReviewForm({
           <DialogTitle>{productName}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4">
-          <RequiredLegend />
           <div className="grid gap-1.5">
             <Label htmlFor="rating">
               {t("rating")}

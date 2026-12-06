@@ -23,7 +23,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { adminApi } from "../api";
@@ -370,7 +370,6 @@ function RefundCaseDialog({
           <DialogTitle>{row?.shopOrder.shopOrderNumber ?? t("detail")}</DialogTitle>
           <DialogDescription>{t("detailHint")}</DialogDescription>
         </DialogHeader>
-        <RequiredLegend />
         {detail.isLoading ? (
           <Skeleton className="h-48 w-full rounded-2xl" />
         ) : detail.isError || !row ? (

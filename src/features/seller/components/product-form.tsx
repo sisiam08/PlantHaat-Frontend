@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField, RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { FormField, RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { ApiError } from "@/lib/api/common";
 import { apiGet } from "@/lib/api/client";
@@ -945,7 +945,6 @@ function ProductEditorForm({
         </div>
       ) : null}
 
-      <RequiredLegend />
 
       <section id="product-basics" className="grid scroll-mt-24 gap-4">
         <SectionHeading title={t("sectionBasics")} badge={statusBadge} />

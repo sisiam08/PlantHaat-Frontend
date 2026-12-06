@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-provider";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { FormField, RequiredLegend } from "@/features/auth/components/form-field";
+import { FormField } from "@/features/auth/components/form-field";
 import { accountApi } from "../api";
 import { NotificationPrefsCard } from "./notification-prefs-card";
 
@@ -81,7 +81,6 @@ export function AccountClient() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onProfile} className="grid gap-4" noValidate>
-            <RequiredLegend />
             <FormField
               label={t("name")}
               required
@@ -112,7 +111,6 @@ export function AccountClient() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onPassword} className="grid gap-4" noValidate>
-            <RequiredLegend />
             <FormField
               label={t("currentPassword")}
               required

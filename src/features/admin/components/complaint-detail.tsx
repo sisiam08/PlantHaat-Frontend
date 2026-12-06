@@ -21,7 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { Price } from "@/components/product/price";
@@ -482,7 +482,6 @@ export function ComplaintDetail({ id }: { id: string }) {
         )}
 
         <div className="grid gap-2">
-          <RequiredLegend />
           <Label htmlFor="adminComplaintComment">
             {t("commentLabel")}
             <RequiredMark />

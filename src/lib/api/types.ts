@@ -1,7 +1,9 @@
 import type { components } from "./schema";
 
 export type PublicUser = components["schemas"]["PublicUserDto"];
-export type AuthSessionResponse = components["schemas"]["AuthSessionResponseDto"];
+export type AuthSessionResponse = components["schemas"]["AuthSessionResponseDto"] & {
+  verificationEmailSent?: boolean;
+};
 export type PaginationMeta = components["schemas"]["PaginationMetaDto"];
 export type District = components["schemas"]["DistrictDto"];
 export type CategoryNode = components["schemas"]["CategoryNodeDto"];

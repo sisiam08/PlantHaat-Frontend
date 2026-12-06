@@ -1,16 +1,10 @@
-﻿// @vitest-environment node
+// @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = "src";
-
-/** Search/filter forms have no required input; everything else shows the legend. */
-const SEARCH_ONLY_FORMS = new Set([
-  join(ROOT, "features", "catalog", "components", "hero.tsx"),
-  join(ROOT, "features", "catalog", "components", "products-browser.tsx"),
-  join(ROOT, "features", "admin", "components", "refund-cases-client.tsx"),
-]);
+const DOCS = ["docs/FRONTEND_CONTEXT.md", "docs/FRONTEND_DESIGN.md"];
 
 const SHARED_FIELD_FILES = new Set([
   join(ROOT, "features", "auth", "components", "form-field.tsx"),
@@ -22,7 +16,7 @@ const SHARED_FIELD_FILES = new Set([
 
 /**
  * Mini-forms that are not a single top-level <form> but still submit required
- * input. They keep the same legend + marker contract as the full forms.
+ * input. They use the same star marker contract as the full forms.
  */
 const MINI_FORMS = new Map([
   [join(ROOT, "features", "admin", "components", "order-detail.tsx"), "admin order transition"],
@@ -50,19 +44,8 @@ function files(dir: string): string[] {
   });
 }
 
-describe("required-form guard", () => {
-  it("every form carries the required legend (search forms excepted)", () => {
-    const missing: string[] = [];
-    for (const file of files(ROOT)) {
-      const text = readFileSync(file, "utf8");
-      if (!/<form[\s>]/.test(text)) continue;
-      if (SEARCH_ONLY_FORMS.has(file)) continue;
-      if (!text.includes("RequiredLegend")) missing.push(file);
-    }
-    expect(missing, missing.join("\n")).toEqual([]);
-  });
-
-  it("raw required controls are marked through the shared marker", () => {
+describe("required-field guard", () => {
+  it("raw required controls are marked with the shared star marker", () => {
     const missing: string[] = [];
     for (const file of files(ROOT)) {
       if (SHARED_FIELD_FILES.has(file)) continue;
@@ -77,14 +60,21 @@ describe("required-form guard", () => {
     expect(missing, missing.join("\n")).toEqual([]);
   });
 
-  it("mini-forms keep the legend and the shared required marker", () => {
+  it("mini-forms keep the shared required marker", () => {
     const missing: string[] = [];
     for (const [file, label] of MINI_FORMS) {
       const text = readFileSync(file, "utf8");
-      if (!text.includes("RequiredLegend")) missing.push(`${file} (${label}): legend`);
       if (!text.includes("RequiredMark")) missing.push(`${file} (${label}): marker`);
     }
     expect(missing, missing.join("\n")).toEqual([]);
   });
-});
 
+  it("has no required legend component, usage or message left", () => {
+    const leftovers: string[] = [];
+    for (const file of [...files(ROOT), ...DOCS]) {
+      const text = readFileSync(file, "utf8");
+      if (/RequiredLegend|requiredLegend/.test(text)) leftovers.push(file);
+    }
+    expect(leftovers, leftovers.join("\n")).toEqual([]);
+  });
+});

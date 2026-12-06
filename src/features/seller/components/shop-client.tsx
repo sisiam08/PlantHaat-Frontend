@@ -25,7 +25,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import {
   FormField,
-  RequiredLegend,
   RequiredMark,
 } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
@@ -210,7 +209,6 @@ function ShopForm({ shop }: { shop: SellerShop }) {
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-            <RequiredLegend />
             <FormField
               label={t("name")}
               required

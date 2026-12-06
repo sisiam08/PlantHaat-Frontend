@@ -30,6 +30,18 @@ export const api = axios.create({
   paramsSerializer: { indexes: null },
 });
 
+api.interceptors.request.use((config) => {
+  if (typeof document !== "undefined" && !config.headers["Accept-Language"]) {
+    const locale = document.cookie
+      .split(";")
+      .map((item) => item.trim())
+      .find((item) => item.startsWith("NEXT_LOCALE="))
+      ?.split("=")[1];
+    config.headers["Accept-Language"] = locale === "en" ? "en" : "bn";
+  }
+  return config;
+});
+
 const AUTH_URL_PREFIX = "/auth/";
 
 function isAuthUrl(url: string | undefined): boolean {

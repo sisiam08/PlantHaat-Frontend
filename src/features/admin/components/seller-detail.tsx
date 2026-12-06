@@ -300,6 +300,9 @@ export function SellerDetail({ id }: { id: string }) {
                           {t("shopPhone")}: {shop.phone ?? "-"} · {t("shopAddress")}:{" "}
                           {[shop.address, shop.district].filter(Boolean).join(", ") || "-"}
                         </span>
+                        <span className="text-xs text-muted-foreground">
+                          {t("shopDescription")}: {shop.description || "-"}
+                        </span>
                       </span>
                       <Badge variant="outline">{shop.status}</Badge>
                     </div>

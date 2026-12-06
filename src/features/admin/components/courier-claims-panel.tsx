@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { formatBdt } from "@/lib/format/money";
@@ -244,7 +244,6 @@ export function CourierClaimsPanel() {
               }}
               noValidate
             >
-              <RequiredLegend />
               <div className="grid gap-1">
                 <Label htmlFor="claimShopOrderId">
                   {t("shopOrderId")}
@@ -356,7 +355,6 @@ export function CourierClaimsPanel() {
             {detailReady ? (
             current ? (
               <div className="grid gap-3 text-sm">
-                <RequiredLegend />
                 <div className="grid gap-1 rounded-xl border border-border p-3">
                   <p>
                     {t("order")}: {current.shopOrder.shopOrderNumber}

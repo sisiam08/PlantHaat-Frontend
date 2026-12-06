@@ -13,8 +13,9 @@ import { PASSWORD_MAX_LENGTH, isStrongPassword } from "@/lib/auth/password-polic
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { roleHome, useAuth } from "../auth-provider";
+import { markVerificationSendFailed } from "@/lib/auth/verification-delivery";
 import { toastApiError } from "./error-toast";
-import { FormField, RequiredLegend } from "./form-field";
+import { FormField } from "./form-field";
 
 export function RegisterForm() {
   const t = useTranslations("auth");
@@ -57,14 +58,19 @@ export function RegisterForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const user = await registerUser({
+      const result = await registerUser({
         name: values.name,
         email: values.email,
         password: values.password,
         ...(values.phone ? { phone: values.phone } : {}),
       });
-      toast.success(t("registerSuccess"));
-      router.replace(roleHome(user.role));
+      markVerificationSendFailed(!result.verificationEmailSent);
+      if (result.verificationEmailSent) {
+        toast.success(t("registerSuccess"));
+      } else {
+        toast.error(t("resendFailed"));
+      }
+      router.replace(roleHome(result.user.role));
     } catch (error) {
       toastApiError(error, tErrors);
     }
@@ -79,7 +85,6 @@ export function RegisterForm() {
       inert={!hydrated}
       aria-busy={!hydrated}
     >
-      <RequiredLegend />
       <FormField
         label={t("name")}
         required

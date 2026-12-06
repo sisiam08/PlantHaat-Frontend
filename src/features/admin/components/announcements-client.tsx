@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
 import { useUrlDialog } from "@/lib/hooks/use-url-dialog";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
@@ -210,7 +210,6 @@ export function AnnouncementsClient({ initialPage }: { initialPage: number }) {
           <DialogBody className="px-1 pb-1">
           {formReady ? (
           <div className="grid gap-4">
-            <RequiredLegend />
             <div className="grid gap-1.5">
               <Label htmlFor="announcementTitle">
                 {t("title")}

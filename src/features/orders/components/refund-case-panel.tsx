@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import { RequiredLegend, RequiredMark } from "@/features/auth/components/form-field";
+import { RequiredMark } from "@/features/auth/components/form-field";
+import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { refundsApi, type CustomerRefundCase } from "../refund-case-api";
 import type { ShopOrderView } from "../types";
@@ -37,6 +38,7 @@ export function RefundCasePanel({
   const tErrors = useTranslations("errors");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
+  const adminPreview = useIsAdminPreview();
   const [reasonCode, setReasonCode] = useState<(typeof REASONS)[number]>("DAMAGED");
   const [reasonText, setReasonText] = useState("");
 
@@ -127,6 +129,9 @@ export function RefundCasePanel({
   }
 
   const eligibility = shopOrder.refundEligibility;
+  if (adminPreview) {
+    return <AdminWriteNotice />;
+  }
   if (!eligibility?.canRequestRefund) {
     if (eligibility?.reasonCode === "WINDOW_CLOSED") {
       return (
@@ -146,7 +151,6 @@ export function RefundCasePanel({
     <section className="grid gap-2" data-refund-request>
       {open ? (
         <div className="grid gap-2 rounded-xl border border-border p-3">
-          <RequiredLegend />
           <label className="grid gap-1 text-sm font-medium">
             {t("reason")}
             <RequiredMark />
@@ -177,7 +181,7 @@ export function RefundCasePanel({
             <Button
               type="button"
               variant="cta"
-              disabled={request.isPending || reasonText.trim().length < 3}
+              disabled={adminPreview || request.isPending || reasonText.trim().length < 3}
               data-testid="refund-submit"
               onClick={() => request.mutate()}
             >

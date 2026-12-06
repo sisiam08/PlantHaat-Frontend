@@ -26,7 +26,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import {
   FormField,
-  RequiredLegend,
   RequiredMark,
 } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
@@ -248,7 +247,6 @@ export function CategoryDialogHost() {
               className="grid gap-4 sm:grid-cols-2"
               noValidate
             >
-              <RequiredLegend className="sm:col-span-2" />
               <FormField
                 label={t("name")}
                 required
