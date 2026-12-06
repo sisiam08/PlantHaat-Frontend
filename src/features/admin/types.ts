@@ -81,9 +81,12 @@ export interface AdminSellerShopSummary {
   status: ShopStatus;
   phone?: string | null;
   description?: string | null;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
   district?: string | null;
   address?: string | null;
   pickupThanaId?: string | null;
+  pickupThana?: { name: string; nameBn: string } | null;
 }
 
 export interface AdminSellerDocument {
@@ -128,6 +131,7 @@ export interface AdminSellerDetail extends Omit<AdminSellerListItem, "user"> {
   documents: AdminSellerDocument[];
   shops: AdminSellerShopSummary[];
   payoutAccounts: AdminPayoutAccount[];
+  payoutAcknowledgedAt?: string | null;
 }
 
 export interface LedgerEntryView {

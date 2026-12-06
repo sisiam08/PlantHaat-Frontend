@@ -59,7 +59,11 @@ export function DocumentViewer({
         const loaded = urls[doc.id];
         const isPdf = loaded?.type.includes("pdf");
         return (
-          <div key={doc.id} className="grid gap-2 rounded-xl border border-border p-3">
+          <div
+            key={doc.id}
+            data-doc-type={doc.type}
+            className="grid gap-2 rounded-xl border border-border p-3"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="grid gap-0.5">
                 <span className="text-sm font-medium">{tDoc(doc.type)}</span>

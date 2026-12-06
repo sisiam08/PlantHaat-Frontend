@@ -54,9 +54,11 @@ export function ShopCardHeader({
 export function QuantityStepper({
   quantity,
   onChange,
+  disabled = false,
 }: {
   quantity: number;
   onChange: (quantity: number) => void;
+  disabled?: boolean;
 }) {
   const t = useTranslations("product");
   return (
@@ -71,7 +73,7 @@ export function QuantityStepper({
         size="icon-lg"
         className="rounded-full"
         aria-label={t("decreaseQty")}
-        disabled={quantity <= 1}
+        disabled={disabled || quantity <= 1}
         onClick={() => onChange(Math.max(1, quantity - 1))}
       >
         <Minus aria-hidden />
@@ -85,6 +87,7 @@ export function QuantityStepper({
         size="icon-lg"
         className="rounded-full"
         aria-label={t("increaseQty")}
+        disabled={disabled}
         onClick={() => onChange(quantity + 1)}
       >
         <Plus aria-hidden />

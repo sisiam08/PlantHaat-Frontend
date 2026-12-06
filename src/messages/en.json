@@ -2240,7 +2240,12 @@
       "suspendCancelReason": "Seller suspended",
       "keep": "Keep",
       "suspending": "Suspending…",
-      "shopDescription": "Description"
+      "shopDescription": "Description",
+      "shopThana": "Thana",
+      "shopLogo": "Shop logo",
+      "shopBanner": "Shop banner",
+      "payoutAcknowledged": "Payout terms acknowledged",
+      "notAcknowledged": "Not acknowledged"
     },
     "documentType": {
       "NID_FRONT": "NID (front)",

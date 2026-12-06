@@ -174,6 +174,7 @@ export function SellerDetail({ id }: { id: string }) {
               type="button"
               variant="cta"
               size="sm"
+              data-testid="seller-approve"
               disabled={busy}
               onClick={() => action.mutate("approve")}
             >
@@ -185,6 +186,7 @@ export function SellerDetail({ id }: { id: string }) {
               type="button"
               variant="cta"
               size="sm"
+              data-testid="seller-reactivate"
               disabled={busy}
               onClick={() => action.mutate("reactivate")}
             >
@@ -195,6 +197,7 @@ export function SellerDetail({ id }: { id: string }) {
               type="button"
               variant="outline"
               size="sm"
+              data-testid="seller-suspend"
               disabled={busy}
               onClick={() => {
                 setSuspendReason("");
@@ -209,6 +212,7 @@ export function SellerDetail({ id }: { id: string }) {
             type="button"
             variant="outline"
             size="sm"
+            data-testid="seller-reject"
             disabled={busy}
             onClick={() => setRejectOpen((open) => !open)}
           >
@@ -274,6 +278,15 @@ export function SellerDetail({ id }: { id: string }) {
                 <Row label={t("contactPhone")} value={data.contactPhone} />
                 <Row label={t("businessAddress")} value={data.businessAddress} />
                 <Row label={t("tradeLicense")} value={data.tradeLicenseNo ?? "-"} />
+                <Row
+                  label={t("payoutAcknowledged")}
+                  value={
+                    data.payoutAcknowledgedAt
+                      ? formatLatinDateTime(data.payoutAcknowledgedAt)
+                      : t("notAcknowledged")
+                  }
+                  testId="seller-payout-ack"
+                />
                 <Row label={t("createdAt")} value={formatLatinDateTime(data.createdAt)} />
                 <Row
                   label={t("submittedAt")}
@@ -290,23 +303,72 @@ export function SellerDetail({ id }: { id: string }) {
                 {data.shops.length === 0 ? (
                   <p className="text-muted-foreground">{t("noShops")}</p>
                 ) : (
-                  data.shops.map((shop) => (
-                    <div key={shop.id} className="flex items-center justify-between gap-3">
-                      <span className="grid gap-0.5">
-                        <span>
-                          {shop.name} <span className="text-muted-foreground">/{shop.slug}</span>
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {t("shopPhone")}: {shop.phone ?? "-"} · {t("shopAddress")}:{" "}
-                          {[shop.address, shop.district].filter(Boolean).join(", ") || "-"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {t("shopDescription")}: {shop.description || "-"}
-                        </span>
-                      </span>
-                      <Badge variant="outline">{shop.status}</Badge>
-                    </div>
-                  ))
+                  data.shops.map((shop) => {
+                    const pickupThana = shop.pickupThana
+                      ? locale === "bn"
+                        ? shop.pickupThana.nameBn
+                        : shop.pickupThana.name
+                      : "-";
+                    return (
+                      <div key={shop.id} className="grid gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="grid gap-0.5">
+                            <span>
+                              {shop.name}{" "}
+                              <span className="text-muted-foreground">/{shop.slug}</span>
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {t("shopPhone")}: {shop.phone ?? "-"} · {t("shopAddress")}:{" "}
+                              {[shop.address, shop.district, pickupThana]
+                                .filter((value) => value && value !== "-")
+                                .join(", ") || "-"}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {t("shopThana")}: {pickupThana}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {t("shopDescription")}: {shop.description || "-"}
+                            </span>
+                          </span>
+                          <Badge variant="outline">{shop.status}</Badge>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                          <figure
+                            className="grid gap-1 text-xs text-muted-foreground"
+                            data-testid="seller-shop-logo"
+                          >
+                            <figcaption>{t("shopLogo")}</figcaption>
+                            {shop.logoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={shop.logoUrl}
+                                alt={t("shopLogo")}
+                                className="size-16 rounded-lg border border-border object-cover"
+                              />
+                            ) : (
+                              <span>-</span>
+                            )}
+                          </figure>
+                          <figure
+                            className="grid gap-1 text-xs text-muted-foreground"
+                            data-testid="seller-shop-banner"
+                          >
+                            <figcaption>{t("shopBanner")}</figcaption>
+                            {shop.bannerUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={shop.bannerUrl}
+                                alt={t("shopBanner")}
+                                className="h-16 w-40 rounded-lg border border-border object-cover"
+                              />
+                            ) : (
+                              <span>-</span>
+                            )}
+                          </figure>
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </CardContent>
             </Card>
@@ -523,9 +585,17 @@ export function SellerDetail({ id }: { id: string }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  testId,
+}: {
+  label: string;
+  value: string;
+  testId?: string;
+}) {
   return (
-    <div className="flex justify-between gap-3">
+    <div className="flex justify-between gap-3" data-testid={testId}>
       <span className="text-muted-foreground">{label}</span>
       <span className="text-right">{value}</span>
     </div>

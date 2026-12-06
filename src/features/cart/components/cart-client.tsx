@@ -663,6 +663,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
               onChangeThana={changeThana}
               issueLabel={(code) => t(`issues.${code}`)}
               removeLabel={t("remove")}
+              adminPreview={adminPreview}
             />
           ))}
         </div>
@@ -697,6 +698,7 @@ function ShopCard({
   issueLabel,
   removeLabel,
   quantityErrors,
+  adminPreview,
 }: {
   shop: CartShopView;
   locale: string;
@@ -704,6 +706,7 @@ function ShopCard({
   noDistrictSelected: boolean;
   awaitingDeliveryContext: boolean;
   requiresThana: boolean;
+  adminPreview: boolean;
   onQuantity: (variantId: string, quantity: number) => void;
   onRemove: (variantId: string) => void;
   onRemoveAll: () => void;
@@ -742,7 +745,12 @@ function ShopCard({
               <Button variant="outline" size="sm" onClick={onChangeDistrict}>
                 {t("changeDistrict")}
               </Button>
-              <Button variant="ghost" size="sm" disabled={pending} onClick={onRemoveAll}>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={pending || adminPreview}
+                onClick={onRemoveAll}
+              >
                 {t("removeTheseItems")}
               </Button>
             </div>
@@ -760,6 +768,7 @@ function ShopCard({
             issueLabel={issueLabel}
             removeLabel={removeLabel}
             quantityError={quantityErrors[item.variantId]}
+            adminPreview={adminPreview}
           />
         ))}
 
@@ -838,6 +847,7 @@ function CartLine({
   issueLabel,
   removeLabel,
   quantityError,
+  adminPreview = false,
   priority = false,
 }: {
   item: CartItemView;
@@ -847,6 +857,7 @@ function CartLine({
   issueLabel?: (code: string) => string;
   removeLabel: string;
   quantityError?: string;
+  adminPreview?: boolean;
   priority?: boolean;
 }) {
   const t = useTranslations("cart");
@@ -886,7 +897,11 @@ function CartLine({
           data-cart-stepper
           className="col-start-2 row-start-2 justify-self-start md:col-start-3 md:row-start-1 md:justify-self-end"
         >
-          <QuantityStepper quantity={item.quantity} onChange={onQuantity} />
+          <QuantityStepper
+            quantity={item.quantity}
+            onChange={onQuantity}
+            disabled={adminPreview}
+          />
         </div>
 
         <div
@@ -901,6 +916,7 @@ function CartLine({
           size="icon-lg"
           className="col-start-3 row-start-1 shrink-0 md:col-start-5 md:row-start-1"
           aria-label={removeLabel}
+          disabled={adminPreview}
           onClick={onRemove}
         >
           <Trash2 aria-hidden />

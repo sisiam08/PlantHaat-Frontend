@@ -2240,7 +2240,12 @@
       "suspendCancelReason": "সেলার সাসপেন্ড করা হয়েছে",
       "keep": "রাখুন",
       "suspending": "সাসপেন্ড করা হচ্ছে…",
-      "shopDescription": "বিবরণ"
+      "shopDescription": "বিবরণ",
+      "shopThana": "থানা",
+      "shopLogo": "দোকানের লোগো",
+      "shopBanner": "দোকানের ব্যানার",
+      "payoutAcknowledged": "পেআউট শর্ত স্বীকৃত",
+      "notAcknowledged": "স্বীকৃত নয়"
     },
     "documentType": {
       "NID_FRONT": "এনআইডি (সামনে)",
