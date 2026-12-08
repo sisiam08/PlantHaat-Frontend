@@ -87,3 +87,4 @@ skills-lock.json
 !/docs/reference/**/*.jpg
 !/docs/reference/**/*.jpeg
 !/docs/reference/**/*.webp
+.vercel
