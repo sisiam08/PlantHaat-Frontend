@@ -5,6 +5,9 @@ import { toastApiError } from "./error-toast";
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
+vi.mock("@/env/client", () => ({
+  clientEnv: { NEXT_PUBLIC_SUPPORT_EMAIL: "support@planthaat.app" },
+}));
 
 function translator(messages: Record<string, string>) {
   const t = (key: string, values?: Record<string, string | number>) => {
@@ -35,30 +38,32 @@ describe("toastApiError", () => {
     expect(toastError).not.toHaveBeenCalledWith(expect.stringContaining("generic"));
   });
 
-  it("keeps the server reason and request id for an unknown error", () => {
+  it("includes the support email and request id for an unknown error", () => {
     const tErrors = translator({
-      unexpected: "We couldn't save this. {reason} Try again (ref: {ref}).",
-      unexpectedNoRef: "We couldn't save this. {reason} Try again.",
-      unexpectedReason: "The server did not give a reason.",
+      unexpected:
+        "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact {email} and include this reference ID: {ref}.",
+      unexpectedNoRef:
+        "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact {email}.",
     });
     toastApiError(
       new ApiError("SOME_NEW_CODE", 500, undefined, "Database write failed", "req-42"),
       tErrors,
     );
     expect(toastError).toHaveBeenCalledWith(
-      "We couldn't save this. Database write failed Try again (ref: req-42).",
+      "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact support@planthaat.app and include this reference ID: req-42.",
     );
+    expect(toastError).not.toHaveBeenCalledWith(expect.stringContaining("Database write failed"));
   });
 
   it("never falls back to the vague generic message for an unknown error", () => {
     const tErrors = translator({
       generic: "Something went wrong. Please try again.",
-      unexpectedNoRef: "We couldn't save this. {reason} Try again.",
-      unexpectedReason: "The server did not give a reason.",
+      unexpectedNoRef:
+        "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact {email}.",
     });
     toastApiError(new ApiError("SOME_NEW_CODE", 500), tErrors);
     expect(toastError).toHaveBeenCalledWith(
-      "We couldn't save this. The server did not give a reason. Try again.",
+      "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact support@planthaat.app.",
     );
     expect(toastError).not.toHaveBeenCalledWith(tErrors("generic"));
   });

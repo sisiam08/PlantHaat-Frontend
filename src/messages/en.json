@@ -70,8 +70,8 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
-    "unexpected": "We couldn't save this. {reason} Try again; if it keeps happening contact support (ref: {ref}).",
-    "unexpectedNoRef": "We couldn't save this. {reason} Try again; if it keeps happening contact support.",
+    "unexpected": "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact {email} and include this reference ID: {ref}.",
+    "unexpectedNoRef": "We couldn't save your changes due to a temporary server error. Please try again. If the problem persists, contact {email}.",
     "unexpectedReason": "The server did not give a reason.",
     "NETWORK_ERROR": "Network problem. Check your connection and try again.",
     "TIMEOUT": "The request timed out. Please try again.",
