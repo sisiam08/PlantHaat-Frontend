@@ -7,7 +7,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="bn">
+    <html lang="en">
       <body
         style={{
           margin: 0,

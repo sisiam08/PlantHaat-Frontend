@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /**
- * The static shell renders `<html lang="bn">` (the default locale). Once the
+ * The static shell renders `<html lang="en">` (the default locale). Once the
  * cookie locale resolves on the client, mirror it onto the document so screen
  * readers and search engines see the real language of the rendered content.
  */

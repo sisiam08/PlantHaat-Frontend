@@ -34,7 +34,7 @@ export function ogFonts() {
 
 export async function getOgLocale(): Promise<OgLocale> {
   const store = await cookies();
-  return store.get("NEXT_LOCALE")?.value === "en" ? "en" : "bn";
+  return store.get("NEXT_LOCALE")?.value === "bn" ? "bn" : "en";
 }
 
 export function ogMessages(locale: OgLocale) {

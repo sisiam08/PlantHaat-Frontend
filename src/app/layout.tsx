@@ -77,7 +77,7 @@ async function LocalizedApp({ children }: { children: ReactNode }) {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
-      lang="bn"
+      lang="en"
       translate="no"
       data-scroll-behavior="smooth"
       className="h-full antialiased notranslate"

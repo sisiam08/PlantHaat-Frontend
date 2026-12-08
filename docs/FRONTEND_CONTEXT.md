@@ -18,7 +18,7 @@ PlantHaat/
 
 ## 1. Mission
 
-Build the PlantHaat customer storefront, seller dashboard and admin console against the backend API at `/api/v1`. Bangla-first, mobile-first, fast, accessible, secure, light-only.
+Build the PlantHaat customer storefront, seller dashboard and admin console against the backend API at `/api/v1`. English-default (Bangla fully supported), mobile-first, fast, accessible, secure, light-only.
 
 ## 2. Sources of truth (read in this order)
 

@@ -8,7 +8,7 @@ const optionalString = z.preprocess(emptyToUndefined, z.string().min(1).optional
 const clientEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_REALTIME_URL: z.string().url().default("http://localhost:5000"),
-  NEXT_PUBLIC_DEFAULT_LOCALE: z.enum(["bn", "en"]).default("bn"),
+  NEXT_PUBLIC_DEFAULT_LOCALE: z.enum(["bn", "en"]).default("en"),
   NEXT_PUBLIC_SUPPORT_PHONE: optionalString,
   NEXT_PUBLIC_SUPPORT_EMAIL: optionalString,
   /** Cloud name; when set, Cloudinary images use the resizing loader. */

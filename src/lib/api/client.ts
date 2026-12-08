@@ -37,7 +37,7 @@ api.interceptors.request.use((config) => {
       .map((item) => item.trim())
       .find((item) => item.startsWith("NEXT_LOCALE="))
       ?.split("=")[1];
-    config.headers["Accept-Language"] = locale === "en" ? "en" : "bn";
+    config.headers["Accept-Language"] = locale === "bn" ? "bn" : "en";
   }
   return config;
 });

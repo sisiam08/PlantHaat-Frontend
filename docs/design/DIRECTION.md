@@ -261,7 +261,7 @@ Hard rules:
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **One `<h1>`**, Bangla default, English alternate; display size `clamp(2.5rem, 6vw, 5rem)`, line-height 1.06 Latin / 1.55 Bangla.
+- **One `<h1>`**, English default, Bangla alternate; display size `clamp(2.5rem, 6vw, 5rem)`, line-height 1.06 Latin / 1.55 Bangla.
 - Search is a **server-rendered `<form action="/products" method="get">`** with `name="q"` — works without JS, zero bundle cost. The marigold submit button is the only CTA; "Browse all plants" is an outline link.
 - Trust micro-row is plain text, no invented metrics.
 - **LCP is the server-rendered hero composition.** It paints fully without JS: the composition's largest element (the hero image/cutout with `priority` + `fetchPriority="high"`, explicit aspect ratio, `sizes`) is the LCP candidate; if the interim composition is type + SVG only, the `<h1>` block is the LCP element. Motion is a client enhancement applied after hydration and never gates the first paint.

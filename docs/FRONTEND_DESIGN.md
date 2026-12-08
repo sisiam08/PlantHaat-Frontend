@@ -14,13 +14,13 @@ PlantHaat is a multi-vendor online plant marketplace for Bangladesh. One Next.js
 Principles:
 1. **Mobile-first.** Most Bangladeshi users are on mid-range Android phones over 3G/4G. Design at 360 px first; keep JS small; fast first paint.
 2. **Trust is the product.** Show verified-seller badges, ratings, delivery estimates, clear policies, honest stock/availability.
-3. **Bangla and English.** Every user-facing string is translatable; Bangla is the default.
+3. **English and Bangla.** Every user-facing string is translatable; English is the default and Bangla remains fully supported.
 4. **The server is authoritative.** Never compute prices, totals, commission or stock decisions as truth on the client; display what the API returns.
 5. **Calm error handling.** Users never see raw errors, expired-session failures, or blank screens.
 6. **Use the framework.** Lean on Next.js (App Router) features — Server Components, streaming, caching/revalidation, route-level conventions, built-in image/font/metadata optimization — instead of re-inventing them on the client (§9).
 
 ### Assumptions and decisions (change only with a logged reason)
-- Single Next.js App Router app, TypeScript strict, Bangla default locale with English toggle. The plan assumes **Next.js 16** (Cache Components / `"use cache"`, `proxy.ts` replacing `middleware.ts`, Turbopack, React 19.2). If the installed major differs, use the equivalent mechanisms and log it. Read the installed version's official docs before using caching/proxy/parallel-route APIs; do not guess signatures.
+- Single Next.js App Router app, TypeScript strict, English default locale with Bangla toggle. The plan assumes **Next.js 16** (Cache Components / `"use cache"`, `proxy.ts` replacing `middleware.ts`, Turbopack, React 19.2). If the installed major differs, use the equivalent mechanisms and log it. Read the installed version's official docs before using caching/proxy/parallel-route APIs; do not guess signatures.
 - **BFF architecture (developer decision): client → Next.js server → backend.** The browser never calls the backend API. Client Components call Next.js Route Handlers; Server Components and Route Handlers call the backend from the Next.js server. The single exception is the realtime socket (§3.6).
 - The Next.js server owns the browser cookies; the backend stays unaware of the browser (it receives `Authorization: Bearer` from the BFF).
 - Payments: **Cash on Delivery** and manual **Advance** (bKash/Nagad/Rocket/Upay TrxID verification, feature-flagged in Settings) are implemented. There is no gateway SDK.
@@ -177,7 +177,7 @@ The backend's 10-second refresh grace window is the safety net for races (prefet
 
 ## 5. Internationalization and formatting
 
-- `next-intl`, locales `bn` (default) and `en`; locale stored in a cookie (`NEXT_LOCALE`). There is exactly **one** language control: the header `En | বাং` toggle on every breakpoint (also used once in the seller/admin header). It switches on one click, keeps the URL/query/hash, restores scroll, and updates `html lang`. No language control in the footer, account menu, mobile menu, auth, settings or error pages. All strings live in `messages/{bn,en}.json` (namespaced by feature). **No hard-coded UI text** in components.
+- `next-intl`, locales `en` (default) and `bn`; locale stored in a cookie (`NEXT_LOCALE`). There is exactly **one** language control: the header `En | বাং` toggle on every breakpoint (also used once in the seller/admin header). It switches on one click, keeps the URL/query/hash, restores scroll, and updates `html lang`. No language control in the footer, account menu, mobile menu, auth, settings or error pages. All strings live in `messages/{bn,en}.json` (namespaced by feature). **No hard-coded UI text** in components.
 - Use bilingual API fields when present: `nameBn`/`name` for products, categories, districts. Fall back to the other language when empty.
 - Numbers/currency/dates via `Intl` with `bn-BD`/`en-BD`; Bangla digits in `bn`. Order numbers, SKUs and phone numbers always render in Latin digits to avoid confusion when copying.
 - Write natural Bangla copy (not literal translation); the developer reviews wording. Keep a glossary in `messages/README.md` (e.g. order = অর্ডার, cart = কার্ট, delivery charge = ডেলিভারি চার্জ, verified seller = যাচাইকৃত বিক্রেতা).

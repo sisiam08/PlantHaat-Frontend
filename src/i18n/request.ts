@@ -2,14 +2,17 @@ import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
 export const LOCALE_COOKIE = "NEXT_LOCALE";
-export const locales = ["bn", "en"] as const;
+export const locales = ["en", "bn"] as const;
 export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = "bn";
+export const defaultLocale: Locale = "en";
 
 export default getRequestConfig(async () => {
   const store = await cookies();
   const cookieLocale = store.get(LOCALE_COOKIE)?.value;
-  const locale: Locale = cookieLocale === "en" ? "en" : defaultLocale;
+  // English is the first-visit default. Only an explicit Bangla preference
+  // switches away from it, so a missing/invalid cookie never overrides a
+  // user-selected locale.
+  const locale: Locale = cookieLocale === "bn" ? "bn" : defaultLocale;
 
   return {
     locale,

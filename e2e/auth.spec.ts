@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Requires the backend (localhost:5000) and this app (localhost:3000) running.
- * Uses input[name=...] selectors to stay locale-agnostic (bn default / en).
+ * Uses input[name=...] selectors to stay locale-agnostic (en default / bn).
  */
 test.describe("auth", () => {
   async function waitForForm(page: import("@playwright/test").Page) {
