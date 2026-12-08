@@ -7,6 +7,16 @@ test.setTimeout(90_000);
 
 const POPOVER = '[data-radix-popper-content-wrapper]';
 
+async function focusRing(page: import("@playwright/test").Page) {
+  return page
+    .getByTestId("password-policy-info")
+    .first()
+    .evaluate((element) => ({
+      focusVisible: element.matches(":focus-visible"),
+      boxShadow: getComputedStyle(element).boxShadow,
+    }));
+}
+
 async function openRegister(page: import("@playwright/test").Page, locale: "en" | "bn") {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.context().addCookies([
@@ -34,10 +44,16 @@ test("desktop password hint opens on hover and keyboard focus, closes on leave, 
   await page.waitForTimeout(100);
   await page.mouse.move(10, 10, { steps: 4 });
   await expect(page.locator(POPOVER).first()).toBeHidden();
+  const afterLeave = await focusRing(page);
+  expect(afterLeave.focusVisible).toBe(false);
+  expect(afterLeave.boxShadow).not.toContain("0px 0px 0px 2px");
 
   await page.locator('input[autocomplete="email"]').focus();
   await trigger.focus();
   await expect(page.locator(POPOVER).first()).toBeVisible();
+  const keyboardFocus = await focusRing(page);
+  expect(keyboardFocus.focusVisible).toBe(true);
+  expect(keyboardFocus.boxShadow).toContain("0px 0px 0px 2px");
   await page.keyboard.press("Escape");
   await expect(page.locator(POPOVER).first()).toBeHidden();
 
@@ -59,6 +75,9 @@ test("desktop password hint closes on mouse leave in Bangla", async ({ page }) =
   await page.waitForTimeout(100);
   await page.mouse.move(10, 10, { steps: 4 });
   await expect(page.locator(POPOVER).first()).toBeHidden();
+  const afterLeave = await focusRing(page);
+  expect(afterLeave.focusVisible).toBe(false);
+  expect(afterLeave.boxShadow).not.toContain("0px 0px 0px 2px");
 });
 
 for (const locale of ["bn", "en"] as const) {

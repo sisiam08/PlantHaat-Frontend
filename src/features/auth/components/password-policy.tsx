@@ -2,7 +2,7 @@
 
 import { Check, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -32,7 +32,6 @@ export function PasswordPolicyInfo() {
   const t = useTranslations("auth");
   const [open, setOpen] = useState(false);
   const [canHover, setCanHover] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -104,6 +103,9 @@ export function PasswordPolicyInfo() {
         side="bottom"
         className="w-72 p-3"
         onOpenAutoFocus={(event) => event.preventDefault()}
+        // Keep focus where it was: Radix's default close-focus would focus the
+        // trigger after a pointer-leave and leave a keyboard focus ring behind.
+        onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <p className="text-sm font-medium">{t("passwordRequirements")}</p>
         <ul className="mt-2 grid gap-1.5 text-xs text-muted-foreground">
