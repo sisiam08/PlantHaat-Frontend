@@ -464,3 +464,30 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   API writes return `ADMIN_CANNOT_PURCHASE` and the UI shows no success; a normal customer cart still
   works. PDP notice/disabled purchase **1/1**, DRAFT gate **2/2**.
 - No screenshots were saved; assertions used DOM state, axe, overflow and console checks.
+
+## 2026-12-06 Password requirements icon focus ring
+
+- Root cause: Radix restored focus to the trigger when the hover-opened popover closed, so
+  `:focus-visible` kept the 2px ring after the pointer left.
+- Fix: `PopoverContent.onCloseAutoFocus` now prevents Radix's automatic focus return; focus is never
+  stolen from another element and the trigger keeps its normal keyboard focus ring when focused by
+  keyboard. The unused trigger ref was removed.
+- Real Chrome at 1280, en/bn: hover opens; mouse-leave closes with `focus-visible: false`, no
+  box-shadow and no active trigger. Keyboard focus keeps `focus-visible: true` and the 2px ring.
+  Touch tap/outside tap and Escape/blur still pass. Password popover spec **5/5**, password Vitest
+  **7/7**, typecheck green, lint 0 errors / 20 warnings.
+
+## 2026-12-06 English as the first-visit default
+
+- `src/i18n/request.ts` now defaults to `en`; only an explicit `NEXT_LOCALE=bn` cookie selects
+  Bangla. The static `<html lang>` and global error shell also start as `en`, and the OG locale and
+  API `Accept-Language` fallbacks follow the same rule.
+- Locale preference remains cookie-based: the header toggle writes `NEXT_LOCALE` and soft-refreshes,
+  so navigation, refresh and later visits keep the chosen language. No locale-prefixed URL scheme was
+  added; direct routes and auth redirects keep the cookie and render the selected locale.
+- Real Chrome (isolated stack, seeded test DB): fresh visitor and fresh `/register`/`/login` are
+  English; toggle en→bn and bn→en survive refresh; Bangla survives `/admin`, `/seller/dashboard`,
+  `/seller/apply`, `/checkout` redirects; logged-in admin/seller/checkout views are Bangla, and a
+  logged-in visitor with no preference gets English. `locale-default` spec **5/5**, existing password
+  popover spec **5/5**, full Vitest **44 files / 160 tests**, typecheck/lint/build/bundle green, no
+  hydration/console errors in the locale spec.
