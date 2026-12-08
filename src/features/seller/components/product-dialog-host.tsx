@@ -176,9 +176,12 @@ export function ProductDialogHost() {
             <DialogTitle>{editingProductId ? t("editTitle") : t("newTitle")}</DialogTitle>
             <DialogDescription>{t("dialogHint")}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
+          <DialogBody scrollable={false} className="flex min-h-0 flex-col">
             {productOpen ? (
-              <div key={state.productId ?? "closed"} className="px-1 pb-1">
+              <div
+                key={state.productId ?? "closed"}
+                className="flex min-h-0 flex-1 flex-col px-1 pb-1"
+              >
                 {contentReady ? (
                   editingProductId ? (
                     <ProductEditor

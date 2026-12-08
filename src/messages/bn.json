@@ -1619,6 +1619,7 @@
       "extraChargeAfterQty": "কত পরিমাণের পরে অতিরিক্ত",
       "extraChargePerUnit": "প্রতি অতিরিক্ত ইউনিটে অতিরিক্ত (টাকা)",
       "extraExample": "উদাহরণ: কার্টে {qty} হলে → {extraQty} × {unit} = {total} টাকা অতিরিক্ত",
+      "sectionNavigation": "পণ্যের বিভাগসমূহ",
       "dialogHint": "পণ্যের তালিকা না ছেড়ে সম্পূর্ণ এডিটর খুলুন।",
       "notFound": "এই পণ্য পাওয়া যায়নি। এটি মুছে ফেলা হতে পারে।",
       "kindDetails": "এই ধরনের বিবরণ",

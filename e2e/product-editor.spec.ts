@@ -56,6 +56,66 @@ async function uploadPlaceholder(page: Page) {
   });
 }
 
+async function assertSectionNavigation(page: Page, productId: string) {
+  await page.goto(`${BASE}/seller/products?product=${encodeURIComponent(productId)}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.getByTestId("product-dialog")).toBeVisible();
+  await expect(page.getByTestId("product-form-scroll")).toBeVisible();
+  await expect(page.getByTestId("product-form-footer")).toBeVisible();
+
+  const footer = page.getByTestId("product-form-footer");
+  const scroll = page.getByTestId("product-form-scroll");
+  const initialFooter = (await footer.boundingBox())!.y;
+
+  for (const id of [
+    "product-details",
+    "product-pricing",
+    "product-images",
+    "product-basics",
+  ]) {
+    const button = page.locator(`[aria-controls="${id}"]`);
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+
+    const sectionBox = (await page.locator(`#${id}`).boundingBox())!;
+    const scrollBox = (await scroll.boundingBox())!;
+    const atBottom = await scroll.evaluate(
+      (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+    );
+    if (atBottom) {
+      expect(sectionBox.y).toBeGreaterThanOrEqual(scrollBox.y - 1);
+      expect(sectionBox.y).toBeLessThanOrEqual(scrollBox.y + scrollBox.height - 1);
+    } else {
+      expect(sectionBox.y - scrollBox.y).toBeGreaterThanOrEqual(-1);
+      expect(sectionBox.y - scrollBox.y).toBeLessThanOrEqual(16);
+    }
+
+    const footerBox = (await footer.boundingBox())!;
+    expect(Math.abs(footerBox.y - initialFooter)).toBeLessThanOrEqual(1);
+    expect(scrollBox.y + scrollBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+  }
+
+  await scroll.hover();
+  await page.mouse.wheel(0, 5000);
+  await expect(page.locator('[aria-controls="product-images"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#product-images")).toBeInViewport();
+
+  await page.mouse.wheel(0, -5000);
+  await expect(page.locator('[aria-controls="product-basics"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#product-basics")).toBeInViewport();
+
+  const footerAfter = (await footer.boundingBox())!;
+  expect(Math.abs(footerAfter.y - initialFooter)).toBeLessThanOrEqual(1);
+  await expect(footer).toBeVisible();
+}
+
 test("a simple plant is created with one image in one Save and appears on the storefront", async ({
   page,
 }) => {
@@ -259,5 +319,53 @@ test("a pot with colour options is created and edited inline with one Save", asy
   const refreshed = await productByName(await loginApi(playwright, SELLER), name);
   const edited = refreshed.variants.find((variant) => variant.price === "777");
   expect(edited?.stockQty).toBe(9);
+});
+
+test("section navigation keeps one scroll container and a stable footer at every viewport", async ({
+  page,
+  playwright,
+}) => {
+  await boot(page);
+  const products = await sellerProducts(await loginApi(playwright, SELLER));
+  const target = products[0];
+  expect(target).toBeTruthy();
+
+  for (const width of [1440, 1280, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertSectionNavigation(page, target.id);
+  }
+});
+
+test("section navigation and footer stay stable in Bangla at 360", async ({ page, playwright }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await loginBrowser(page.context(), SELLER, "bn");
+  const products = await sellerProducts(await loginApi(playwright, SELLER));
+  const target = products[0];
+  expect(target).toBeTruthy();
+
+  await assertSectionNavigation(page, target.id);
+  await expect(page.getByTestId("product-section-nav")).toHaveAttribute(
+    "aria-label",
+    "পণ্যের বিভাগসমূহ",
+  );
+});
+
+test("validation errors stay visible and the footer does not move", async ({ page }) => {
+  await boot(page);
+  await openNew(page);
+
+  const footer = page.getByTestId("product-form-footer");
+  const initialFooter = (await footer.boundingBox())!.y;
+
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(page.getByTestId("product-checklist")).toBeVisible();
+
+  const category = page.locator("#categoryId");
+  await expect(category).toBeFocused();
+  await expect(category).toBeInViewport();
+
+  const footerAfter = (await footer.boundingBox())!;
+  expect(Math.abs(footerAfter.y - initialFooter)).toBeLessThanOrEqual(1);
+  await expect(footer).toBeVisible();
 });
 

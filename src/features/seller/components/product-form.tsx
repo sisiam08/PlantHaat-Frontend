@@ -94,6 +94,12 @@ type EditorProps = {
 };
 
 const MAX_IMAGES = 8;
+const SECTION_IDS = [
+  "product-basics",
+  "product-details",
+  "product-pricing",
+  "product-images",
+] as const;
 
 function key(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -315,6 +321,10 @@ function ProductEditorForm({
   const [bulkValue, setBulkValue] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
   const dragIndex = useRef<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const userScrollRef = useRef(false);
+  const scrollFrameRef = useRef(0);
+  const [activeSection, setActiveSection] = useState<string>(SECTION_IDS[0]);
 
   const resetToken = useRef(product?.updatedAt);
   useEffect(() => {
@@ -334,6 +344,53 @@ function ProductEditorForm({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+
+  const syncActiveSection = () => {
+    const container = scrollRef.current;
+    if (!container || !userScrollRef.current) return;
+    const containerTop = container.getBoundingClientRect().top;
+    let next: string = SECTION_IDS[0];
+    for (const id of SECTION_IDS) {
+      const section = container.querySelector<HTMLElement>(`#${id}`);
+      if (section && section.getBoundingClientRect().top - containerTop <= 16) {
+        next = id;
+      }
+    }
+    if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
+      next = SECTION_IDS[SECTION_IDS.length - 1];
+    }
+    setActiveSection((current) => (current === next ? current : next));
+  };
+
+  const handleScroll = () => {
+    if (scrollFrameRef.current) return;
+    scrollFrameRef.current = window.requestAnimationFrame(() => {
+      scrollFrameRef.current = 0;
+      syncActiveSection();
+    });
+  };
+
+  useEffect(
+    () => () => {
+      if (scrollFrameRef.current) window.cancelAnimationFrame(scrollFrameRef.current);
+    },
+    [],
+  );
+
+  const scrollToSection = (id: string) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const section = container.querySelector<HTMLElement>(`#${id}`);
+    if (!section) return;
+    userScrollRef.current = false;
+    const offset =
+      container.scrollTop +
+      section.getBoundingClientRect().top -
+      container.getBoundingClientRect().top -
+      8;
+    container.scrollTo({ top: Math.max(0, offset), behavior: "auto" });
+    setActiveSection(id);
+  };
 
   useEffect(() => {
     const drafts = images
@@ -868,25 +925,30 @@ function ProductEditorForm({
     <Badge variant={productStatusVariant(product.status)}>{tStatus(product.status)}</Badge>
   ) : null;
 
-  const sections = [
-    { id: "product-basics", label: t("sectionBasics") },
-    { id: "product-details", label: t("sectionDetails") },
-    { id: "product-pricing", label: t("sectionPricing") },
-    { id: "product-images", label: t("sectionImages") },
-  ];
+  const sectionLabels: Record<(typeof SECTION_IDS)[number], string> = {
+    "product-basics": t("sectionBasics"),
+    "product-details": t("sectionDetails"),
+    "product-pricing": t("sectionPricing"),
+    "product-images": t("sectionImages"),
+  };
+  const sections = SECTION_IDS.map((id) => ({ id, label: sectionLabels[id] }));
 
   return (
-    <form onSubmit={submit} className="grid gap-5" noValidate>
-      <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-2 bg-background/95 px-1 py-2 backdrop-blur">
+    <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col" noValidate>
+      <nav
+        aria-label={t("sectionNavigation")}
+        data-testid="product-section-nav"
+        className="-mx-1 flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-background/95 px-1 py-2"
+      >
         {sections.map((section) => (
           <Button
             key={section.id}
             type="button"
-            variant="ghost"
+            variant={activeSection === section.id ? "secondary" : "ghost"}
             size="sm"
-            onClick={() =>
-              document.getElementById(section.id)?.scrollIntoView({ block: "start" })
-            }
+            aria-pressed={activeSection === section.id}
+            aria-controls={section.id}
+            onClick={() => scrollToSection(section.id)}
           >
             {section.label}
           </Button>
@@ -897,7 +959,33 @@ function ProductEditorForm({
             {statusBadge}
           </span>
         ) : null}
-      </div>
+      </nav>
+
+      <div
+        ref={scrollRef}
+        data-testid="product-form-scroll"
+        onScroll={handleScroll}
+        onWheel={() => {
+          userScrollRef.current = true;
+        }}
+        onTouchMove={() => {
+          userScrollRef.current = true;
+        }}
+        onPointerDown={() => {
+          userScrollRef.current = true;
+        }}
+        onKeyDown={(event) => {
+          if (
+            ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(
+              event.key,
+            )
+          ) {
+            userScrollRef.current = true;
+          }
+        }}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        <div className="grid gap-5 px-1 pb-4 pt-3">
 
       {conflict ? (
         <div
@@ -946,7 +1034,7 @@ function ProductEditorForm({
       ) : null}
 
 
-      <section id="product-basics" className="grid scroll-mt-24 gap-4">
+      <section id="product-basics" className="grid gap-4">
         <SectionHeading title={t("sectionBasics")} badge={statusBadge} />
         <div className="grid gap-1.5">
           <Label htmlFor="categoryId">
@@ -1103,7 +1191,7 @@ function ProductEditorForm({
         </div>
       </section>
 
-      <section id="product-details" className="grid scroll-mt-24 gap-4">
+      <section id="product-details" className="grid gap-4">
         <SectionHeading title={t("sectionDetails")} />
         {definition ? (
           <div className="grid gap-4 rounded-xl border border-border/60 p-3">
@@ -1139,7 +1227,7 @@ function ProductEditorForm({
         />
       </section>
 
-      <section id="product-pricing" className="grid scroll-mt-24 gap-4">
+      <section id="product-pricing" className="grid gap-4">
         <SectionHeading title={t("sectionPricing")} />
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 p-3">
           <Switch id="has-options" checked={hasOptions} onCheckedChange={onToggleOptions} />
@@ -1422,7 +1510,7 @@ function ProductEditorForm({
         )}
       </section>
 
-      <section id="product-images" className="grid scroll-mt-24 gap-3">
+      <section id="product-images" className="grid gap-3">
         <SectionHeading title={t("sectionImages")} />
         <p className="text-sm text-muted-foreground">{t("imagesSectionHint")}</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -1559,7 +1647,13 @@ function ProductEditorForm({
         )}
       </section>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
+        </div>
+      </div>
+
+      <div
+        data-testid="product-form-footer"
+        className="-mx-1 flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 py-3"
+      >
         <Button type="submit" variant="cta" disabled={save.isPending}>
           {save.isPending ? <RefreshCw aria-hidden className="animate-spin" /> : <Check aria-hidden />}
           {product ? t("saveOne") : t("create")}

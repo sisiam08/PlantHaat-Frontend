@@ -100,11 +100,19 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
  * the body scrolls. Dialogs that do not wrap their content in this component
  * keep the previous whole-content scrolling behaviour.
  */
-function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+function DialogBody({
+  className,
+  scrollable = true,
+  ...props
+}: React.ComponentProps<"div"> & { scrollable?: boolean }) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
+      className={cn(
+        "min-h-0 flex-1 overscroll-contain",
+        scrollable ? "overflow-y-auto" : "overflow-hidden",
+        className
+      )}
       {...props}
     />
   )

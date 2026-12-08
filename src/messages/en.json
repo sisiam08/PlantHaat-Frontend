@@ -1619,6 +1619,7 @@
       "extraChargeAfterQty": "Extra applies after quantity",
       "extraChargePerUnit": "Extra per additional unit (tk)",
       "extraExample": "Example: {qty} in cart → {extraQty} × {unit} = {total} tk extra",
+      "sectionNavigation": "Product sections",
       "dialogHint": "Open the full editor without leaving the product list.",
       "notFound": "This product was not found. It may have been removed.",
       "kindDetails": "Details for this kind",
