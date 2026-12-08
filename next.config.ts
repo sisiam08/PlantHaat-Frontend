@@ -3,9 +3,16 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
 const isProduction = process.env.NODE_ENV === "production";
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+const realtimeUrl = (process.env.NEXT_PUBLIC_REALTIME_URL ?? "").trim();
+const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i;
+// The isolated Playwright stack runs a production build against local uploads.
+// Detect it from its local site/realtime origins so the image optimizer can
+// load those fixtures without loosening a deployed production build.
+const isLocalStack = localOrigin.test(siteUrl) || localOrigin.test(realtimeUrl);
 // With Cloudinary configured, production only allows its host. Without it
 // (offline/dev) local images keep working.
-const allowLocalImages = !isProduction || !cloudName;
+const allowLocalImages = !isProduction || !cloudName || isLocalStack;
 
 const nextConfig: NextConfig = {
   // Allow a throwaway production build in a separate output directory (used for
@@ -92,12 +99,12 @@ const nextConfig: NextConfig = {
     // CSP is applied to production builds only, so the dev server (HMR/Turbopack
     // needs eval and inline bootstrap) is not disturbed.
     if (process.env.NODE_ENV === "production") {
-      const realtime = (process.env.NEXT_PUBLIC_REALTIME_URL ?? "").trim();
+      const realtime = realtimeUrl;
       const realtimeWs = realtime.replace(/^http/, "ws");
       // The isolated Playwright stack serves uploads from :5001 while the build
       // is otherwise production-configured. Only add the local origins when the
       // configured realtime origin is itself local, so deployed CSPs stay strict.
-      const localStack = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(realtime);
+      const localStack = isLocalStack;
       const connect = ["'self'", realtime, realtimeWs, "http://localhost:5000", "http://127.0.0.1:5000"]
         .filter(Boolean)
         .join(" ");
