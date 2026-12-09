@@ -1,7 +1,13 @@
-import { apiDelete, apiGet, apiPost } from "@/lib/api/client";
+import { api, apiDelete, apiGet, apiPost } from "@/lib/api/client";
+import { unwrap, type SuccessEnvelope } from "@/lib/api/common";
 import type { AuthSessionResponse, PublicUser } from "@/lib/api/types";
 
 export type SellerType = "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
+
+export interface MeResponse {
+  user: PublicUser;
+  accessTokenExpiresAt?: number;
+}
 
 export interface LoginInput {
   email: string;
@@ -31,7 +37,22 @@ export interface SessionItem {
 }
 
 export const authApi = {
-  me: () => apiGet<PublicUser>("/auth/me").then((result) => result.data),
+  me: async (): Promise<MeResponse | null> => {
+    const response = await api.request<SuccessEnvelope<PublicUser | null>>({
+      method: "GET",
+      url: "/auth/me",
+    });
+    const result = unwrap(response.data);
+    if (!result.data) {
+      return null;
+    }
+    const rawExpiry = response.headers["x-access-token-expires-at"];
+    const expiresAt = typeof rawExpiry === "string" ? Number(rawExpiry) : NaN;
+    return {
+      user: result.data,
+      accessTokenExpiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
+    };
+  },
   login: (input: LoginInput) =>
     apiPost<AuthSessionResponse>("/auth/login", input).then((result) => result.data),
   register: (input: RegisterInput) =>

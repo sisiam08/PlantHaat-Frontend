@@ -19,17 +19,14 @@ const USERS = {
 
 async function loginViaApi(page: Page, user: { email: string; password: string }) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const status = await page.evaluate(
-      async ({ email, password }) => {
-        const response = await fetch("/api/v1/auth/login", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        return response.status;
-      },
-      user,
-    );
+    const status = await page.evaluate(async ({ email, password }) => {
+      const response = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      return response.status;
+    }, user);
     if (status === 200) {
       return;
     }
@@ -92,10 +89,7 @@ test("admin stays logged in after expiry", async ({ page }) => {
   await expect(page.locator("main h1").first()).toBeVisible();
 });
 
-test("ten parallel requests after expiry share exactly one refresh", async ({
-  page,
-  context,
-}) => {
+test("ten parallel requests after expiry share exactly one refresh", async ({ page, context }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await loginViaApi(page, USERS.customer2);
   await page.waitForTimeout(1_000);
@@ -122,6 +116,36 @@ test("ten parallel requests after expiry share exactly one refresh", async ({
   );
   expect(generations.size).toBe(1);
   expect(results.filter((entry) => entry.generation).length).toBeGreaterThan(0);
+});
+
+test("parallel browser refreshes persist one successor and the next refresh succeeds", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await loginViaApi(page, USERS.customer2);
+
+  const before = (await context.cookies()).find((cookie) => cookie.name === REFRESH_COOKIE);
+  expect(before).toBeTruthy();
+
+  const statuses = await page.evaluate(async () => {
+    const responses = await Promise.all([
+      fetch("/api/v1/auth/refresh", { method: "POST" }),
+      fetch("/api/v1/auth/refresh", { method: "POST" }),
+    ]);
+    return responses.map((response) => response.status);
+  });
+  expect(statuses).toEqual([200, 200]);
+
+  const after = (await context.cookies()).find((cookie) => cookie.name === REFRESH_COOKIE);
+  expect(after).toBeTruthy();
+  expect(after!.value).not.toBe(before!.value);
+
+  const next = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/refresh", { method: "POST" });
+    return response.status;
+  });
+  expect(next).toBe(200);
 });
 
 test("two tabs both survive the access token expiring", async ({ context }) => {
@@ -153,18 +177,24 @@ test("two tabs both survive the access token expiring", async ({ context }) => {
 
 test("revoked admin session shows the dialog at the same URL and resumes after login", async ({
   page,
+  context,
 }) => {
+  await context.clearCookies();
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await loginViaApi(page, USERS.admin);
+  await expect
+    .poll(async () => (await context.cookies()).some((cookie) => cookie.name === REFRESH_COOKIE))
+    .toBe(true);
 
   await page.evaluate(async () => {
     await fetch("/api/v1/auth/logout-all", { method: "POST" });
   });
+  await page.waitForTimeout(250);
   await page.waitForTimeout(ACCESS_EXPIRED_WAIT);
 
   await page.goto("/admin", { waitUntil: "domcontentloaded" });
   // The dead admin session must not bounce to /login; the dialog renders at /admin.
-  expect(new URL(page.url()).pathname).toBe("/admin");
+  await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
   const dialog = page.locator("[data-session-expired-dialog]");
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   const fallback = dialog.locator("[data-session-login-page]");

@@ -2,6 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/env/server";
 import { isDefinitiveRefreshFailure } from "@/lib/auth/refresh-outcome";
+import { readSetCookieHeaders } from "./set-cookie";
 
 export type RefreshFailureKind = "auth" | "transient";
 
@@ -84,11 +85,7 @@ async function doRefreshWithRetry(refreshToken: string): Promise<RefreshedTokens
     try {
       return await doRefresh(refreshToken);
     } catch (error) {
-      if (
-        !(error instanceof RefreshError) ||
-        error.kind !== "transient" ||
-        attempt === 2
-      ) {
+      if (!(error instanceof RefreshError) || error.kind !== "transient" || attempt === 2) {
         throw error;
       }
       await delay(300 * 2 ** attempt);
@@ -132,7 +129,7 @@ async function doRefresh(refreshToken: string): Promise<RefreshedTokens> {
     throw new RefreshError(kind, `Refresh failed with status ${response.status}`);
   }
 
-  const setCookies = response.headers.getSetCookie();
+  const setCookies = readSetCookieHeaders(response.headers);
   const accessToken = readCookieValue(setCookies, "ph_at");
   if (!accessToken) {
     throw new RefreshError("transient", "Refresh response did not set an access cookie");

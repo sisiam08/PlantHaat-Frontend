@@ -19,11 +19,7 @@ import { mergeGuestCart } from "@/features/cart/merge";
 import { broadcastAuth, subscribeAuth } from "@/lib/auth/broadcast";
 import { refreshOnceDetailed } from "@/lib/auth/refresh";
 import { writeSessionHint } from "@/lib/auth/session-hint";
-import {
-  rememberAuthenticated,
-  rememberExpired,
-  rememberGuest,
-} from "@/lib/auth/session-state";
+import { rememberAuthenticated, rememberExpired, rememberGuest } from "@/lib/auth/session-state";
 import { authApi, type LoginInput, type RegisterInput, type RegisterSellerInput } from "./api";
 
 const REFRESH_SKEW_MS = 60_000;
@@ -83,15 +79,20 @@ export function AuthProvider({
 
   // While /auth/me loads, reserve chrome from the layout hint; afterwards the
   // resolved query is the only source of truth. No state mirroring is needed.
-  const hasSessionHint = meQuery.isLoading ? initialHasSession : Boolean(meQuery.data);
+  const hasSessionHint =
+    meQuery.isLoading || meQuery.isError ? initialHasSession : Boolean(meQuery.data);
 
   useEffect(() => {
     if (!meQuery.isLoading) writeSessionHint(Boolean(meQuery.data));
   }, [meQuery.data, meQuery.isLoading]);
 
   useEffect(() => {
-    if (meQuery.data) rememberAuthenticated(meQuery.data.role);
+    if (meQuery.data) {
+      rememberAuthenticated(meQuery.data.user.role);
+    }
   }, [meQuery.data]);
+
+  const effectiveExpiresAt = expiresAt ?? meQuery.data?.accessTokenExpiresAt ?? null;
 
   const clearSession = useCallback(() => {
     setExpiresAt(null);
@@ -106,26 +107,29 @@ export function AuthProvider({
       setExpiresAt(accessTokenExpiresAt);
       writeSessionHint(true);
       rememberAuthenticated(user.role);
-      queryClient.setQueryData(queryKeys.auth.me, user);
+      queryClient.setQueryData(queryKeys.auth.me, {
+        user,
+        accessTokenExpiresAt,
+      });
     },
     [queryClient],
   );
 
   // Proactive refresh ~60s before the access token expires, then re-arm.
   useEffect(() => {
-    if (!expiresAt) {
+    if (!effectiveExpiresAt) {
       return;
     }
-    const delay = expiresAt - Date.now() - REFRESH_SKEW_MS;
+    const delay = effectiveExpiresAt - Date.now() - REFRESH_SKEW_MS;
     // Very short-lived test tokens should refresh on demand instead of
     // scheduling an immediate, duplicate rotation right after login.
     if (delay <= 0) {
       return;
     }
     timerRef.current = setTimeout(async () => {
-      const outcome = await refreshOnceDetailed({ notify: false });
-      if (outcome === "refreshed") {
-        setExpiresAt(Date.now() + REFRESH_REARM_MS);
+      const result = await refreshOnceDetailed({ notify: false });
+      if (result.outcome === "refreshed") {
+        setExpiresAt(result.expiresAt ?? Date.now() + REFRESH_REARM_MS);
       }
     }, delay);
     return () => {
@@ -133,7 +137,7 @@ export function AuthProvider({
         clearTimeout(timerRef.current);
       }
     };
-  }, [expiresAt]);
+  }, [effectiveExpiresAt]);
 
   // Refresh on focus near expiry, or after a long idle in a hidden tab.
   useEffect(() => {
@@ -149,14 +153,14 @@ export function AuthProvider({
       }
       if (
         hiddenFor >= LONG_IDLE_MS ||
-        (expiresAt !== null && expiresAt - Date.now() <= REFRESH_SKEW_MS)
+        (effectiveExpiresAt !== null && effectiveExpiresAt - Date.now() <= REFRESH_SKEW_MS)
       ) {
         void refreshOnceDetailed({ notify: false });
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [expiresAt, queryClient]);
+  }, [effectiveExpiresAt, queryClient]);
 
   // Cross-tab sync (logout / session revoked / refresh / account switch).
   useEffect(() => {
@@ -166,7 +170,7 @@ export function AuthProvider({
       } else if (message.type === "session:expired") {
         // Keep the session-expired handoff open, but show logged-out chrome.
         if (message.reason !== "required") {
-          rememberExpired(message.role ?? meQuery.data?.role);
+          rememberExpired(message.role ?? meQuery.data?.user.role);
         }
         setExpiresAt(null);
         writeSessionHint(false);
@@ -175,8 +179,11 @@ export function AuthProvider({
         if (typeof message.expiresAt === "number") {
           setExpiresAt(message.expiresAt);
         }
-        const current = queryClient.getQueryData<PublicUser>(queryKeys.auth.me);
-        if (message.userId && current?.id !== message.userId) {
+        const current = queryClient.getQueryData<{
+          user: PublicUser;
+          accessTokenExpiresAt?: number;
+        }>(queryKeys.auth.me);
+        if (message.userId && current?.user.id !== message.userId) {
           // A different account (or a first login) happened in another tab.
           // Never keep the previous account's cached data.
           queryClient.clear();
@@ -186,14 +193,10 @@ export function AuthProvider({
         void queryClient.invalidateQueries({ queryKey: queryKeys.auth.me });
       }
     });
-  }, [clearSession, queryClient]);
+  }, [clearSession, meQuery.data?.user.role, queryClient]);
 
   const onAuthenticated = useCallback(
-    async (
-      user: PublicUser,
-      accessTokenExpiresAt: number,
-      options: { refresh?: boolean } = {},
-    ) => {
+    async (user: PublicUser, accessTokenExpiresAt: number, options: { refresh?: boolean } = {}) => {
       // Merge before publishing the user: AuthEntryGuard redirects as soon as
       // the auth cache updates, and a checkout return must already see the
       // guest cart on the server.
@@ -265,7 +268,7 @@ export function AuthProvider({
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user: meQuery.data ?? null,
+      user: meQuery.data?.user ?? null,
       isLoading: meQuery.isLoading,
       hasSessionHint,
       login,

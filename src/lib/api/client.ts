@@ -1,20 +1,10 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 
-import {
-  markAuthSuccess,
-  noteSessionEnd,
-  refreshOnceDetailed,
-} from "@/lib/auth/refresh";
+import { markAuthSuccess, noteSessionEnd, refreshOnceDetailed } from "@/lib/auth/refresh";
 import { broadcastAuth } from "@/lib/auth/broadcast";
 import { shouldPromptSessionEnd } from "@/lib/auth/paths";
 import { readAuthState } from "@/lib/auth/session-state";
-import {
-  ApiError,
-  isErrorEnvelope,
-  unwrap,
-  type ApiResult,
-  type SuccessEnvelope,
-} from "./common";
+import { ApiError, isErrorEnvelope, unwrap, type ApiResult, type SuccessEnvelope } from "./common";
 
 declare module "axios" {
   export interface AxiosRequestConfig {
@@ -131,11 +121,11 @@ api.interceptors.response.use(
           ? "/"
           : `${window.location.pathname}${window.location.search}`;
       const notify = shouldPromptSessionEnd(path, role);
-      const outcome = await refreshOnceDetailed({ notify });
-      if (outcome === "refreshed") {
+      const result = await refreshOnceDetailed({ notify });
+      if (result.outcome === "refreshed") {
         return api.request(config);
       }
-      if (outcome === "no-session" && !notify) {
+      if (result.outcome === "no-session" && !notify) {
         handleSessionEnd(noteSessionEnd());
       }
     }

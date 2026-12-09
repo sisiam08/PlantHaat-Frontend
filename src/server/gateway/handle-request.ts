@@ -6,8 +6,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { serverEnv, siteOrigins } from "@/env/server";
 import { tagsForMutation } from "../cache-tags";
 import { accessTokenExpiresAt } from "../jwt";
-import { refreshSession, type RefreshedTokens } from "../refresh";
+import { RefreshError, refreshSession, type RefreshedTokens } from "../refresh";
 import { applyBackendSetCookies, authCookieOptions, clearLegacyCookies } from "../cookies";
+import { readSetCookieHeaders } from "../set-cookie";
 import {
   ACCESS_COOKIE,
   LEGACY_ACCESS_COOKIE,
@@ -58,6 +59,18 @@ async function fetchUpstream(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function transientRefreshResponse(path: string): NextResponse {
+  const response = gatewayError(
+    "GATEWAY_UNAVAILABLE",
+    "Session refresh temporarily unavailable",
+    503,
+    path,
+  );
+  response.headers.set("x-auth-refresh", "transient");
+  response.headers.set("Retry-After", "2");
+  return response;
 }
 
 export async function handleGatewayRequest(
@@ -125,8 +138,11 @@ export async function handleGatewayRequest(
         const tokens = await refreshSession(refreshToken);
         accessToken = tokens.accessToken;
         refreshed = tokens;
-      } catch {
-        // Fall through; the upstream 401 is handled below.
+      } catch (error) {
+        if (!(error instanceof RefreshError) || error.kind === "transient") {
+          return transientRefreshResponse(path);
+        }
+        // Definitive auth failure: the upstream 401 is the correct answer.
       }
     }
   }
@@ -158,8 +174,11 @@ export async function handleGatewayRequest(
       accessToken = tokens.accessToken;
       refreshed = tokens;
       upstream = await doForward(accessToken);
-    } catch {
-      // Return the original 401 below.
+    } catch (error) {
+      if (!(error instanceof RefreshError) || error.kind === "transient") {
+        return transientRefreshResponse(path);
+      }
+      // Definitive auth failure: return the original 401 below.
     }
   }
 
@@ -168,7 +187,7 @@ export async function handleGatewayRequest(
     headers: copyResponseHeaders(upstream),
   });
 
-  if (upstream.headers.getSetCookie().length > 0) {
+  if (readSetCookieHeaders(upstream.headers).length > 0) {
     applyBackendSetCookies(upstream, response);
   }
 
@@ -177,10 +196,15 @@ export async function handleGatewayRequest(
       ...authCookieOptions(),
       maxAge: refreshed.accessMaxAgeSeconds ?? 15 * 60,
     });
-    if (refreshed.refreshToken && refreshed.refreshMaxAgeSeconds !== undefined) {
+    if (refreshed.refreshToken) {
       response.cookies.set(REFRESH_COOKIE, refreshed.refreshToken, {
         ...authCookieOptions(),
-        maxAge: refreshed.refreshMaxAgeSeconds,
+        ...(refreshed.refreshMaxAgeSeconds !== undefined ||
+        refreshed.accessMaxAgeSeconds !== undefined
+          ? {
+              maxAge: refreshed.refreshMaxAgeSeconds ?? refreshed.accessMaxAgeSeconds ?? 15 * 60,
+            }
+          : {}),
       });
     }
     clearLegacyCookies(response);
@@ -188,6 +212,11 @@ export async function handleGatewayRequest(
     if (refreshed.generation !== undefined) {
       response.headers.set("x-auth-refresh-generation", String(refreshed.generation));
     }
+  }
+
+  const accessExpiresAt = accessTokenExpiresAt(accessToken);
+  if (accessExpiresAt !== undefined) {
+    response.headers.set("x-access-token-expires-at", String(accessExpiresAt));
   }
 
   // Auth/mutation responses must never be cached by shared caches.

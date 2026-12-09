@@ -4,7 +4,14 @@ import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 
-import { ACCESS_COOKIE, LEGACY_ACCESS_COOKIE, LEGACY_REFRESH_COOKIE, LEGACY_REFRESH_PATH, REFRESH_COOKIE } from "./cookie-names";
+import {
+  ACCESS_COOKIE,
+  LEGACY_ACCESS_COOKIE,
+  LEGACY_REFRESH_COOKIE,
+  LEGACY_REFRESH_PATH,
+  REFRESH_COOKIE,
+} from "./cookie-names";
+import { readSetCookieHeaders } from "./set-cookie";
 
 export { ACCESS_COOKIE, REFRESH_COOKIE };
 
@@ -30,10 +37,8 @@ export function authCookieOptions(): Partial<ResponseCookie> {
 export async function readAuthCookies(): Promise<AuthTokens> {
   const store = await cookies();
   return {
-    accessToken:
-      store.get(ACCESS_COOKIE)?.value ?? store.get(LEGACY_ACCESS_COOKIE)?.value,
-    refreshToken:
-      store.get(REFRESH_COOKIE)?.value ?? store.get(LEGACY_REFRESH_COOKIE)?.value,
+    accessToken: store.get(ACCESS_COOKIE)?.value ?? store.get(LEGACY_ACCESS_COOKIE)?.value,
+    refreshToken: store.get(REFRESH_COOKIE)?.value ?? store.get(LEGACY_REFRESH_COOKIE)?.value,
   };
 }
 
@@ -77,7 +82,7 @@ function parseSetCookie(raw: string): ParsedSetCookie | null {
  * backend cookie. Legacy `ph_at`/`ph_rt` duplicates are cleared on both paths.
  */
 export function applyBackendSetCookies(upstream: Response, response: NextResponse): void {
-  const setCookies = upstream.headers.getSetCookie();
+  const setCookies = readSetCookieHeaders(upstream.headers);
   for (const raw of setCookies) {
     const parsed = parseSetCookie(raw);
     if (!parsed) {

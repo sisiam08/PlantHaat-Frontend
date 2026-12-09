@@ -507,3 +507,25 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   `ws://localhost:5001/socket.io/?EIO=4&transport=websocket`, no console errors, no CSP violations.
   E2E locale/password/product-editor **21/21**; frontend typecheck/lint green, realtime URL Vitest
   **4/4**, production test-stack build green. No deploy.
+
+## 2026-12-09 Refresh rotation race fix
+
+- Backend refresh rotation now stores an AES-256-GCM-encrypted successor token plus a bounded
+  `successorGraceExpiresAt` on the rotated `RefreshSession`. Every parallel grace caller receives
+  the same successor refresh token and access token, so a proxy/gateway/browser race no longer
+  leaves the old `ph_web_rt`. Reuse outside grace still revokes the family. A 5-second protocol
+  floor keeps the grace path safe when the admin setting is lower.
+- Additive migration `20261209130000_refresh_successor_grace`; no existing session is extended or
+  revoked.
+- Proxy, gateway, and server refresh helper share `server/set-cookie.ts`; it prefers
+  `getSetCookie()` and safely parses combined headers without naive comma splits. The gateway now
+  returns a retryable 503/`x-auth-refresh: transient` instead of turning transient refresh failures
+  into the original 401.
+- Auth bootstrap exposes a non-sensitive `x-access-token-expires-at` header; the proactive timer
+  re-arms from that server expiry (and the refresh response) instead of a hardcoded 10 minutes.
+- Verification: backend auth-sessions e2e **9/9**, backend unit **415/415**, frontend Vitest
+  **166/166**, session-refresh Playwright **9 passed / 1 skipped** (the existing transient-route
+  test remains skipped because the BFF refreshes server-side), session-expired protected scenario
+  **1/1 alone**, frontend typecheck/lint **0 errors / 19 pre-existing warnings**, and production
+  `.next-prod` build green. The full serial session-expired suite hit one test-isolation/login-state
+  failure; the same protected scenario passed alone. No deploy or push.

@@ -60,7 +60,9 @@ function cookieHeaderWith(
 ): string {
   const parts = request.cookies
     .getAll()
-    .filter((cookie) => !AUTH_COOKIE_NAMES.includes(cookie.name as (typeof AUTH_COOKIE_NAMES)[number]))
+    .filter(
+      (cookie) => !AUTH_COOKIE_NAMES.includes(cookie.name as (typeof AUTH_COOKIE_NAMES)[number]),
+    )
     .map((cookie) => `${cookie.name}=${cookie.value}`);
   if (values.access) {
     parts.push(`${ACCESS_COOKIE}=${values.access}`);
@@ -118,11 +120,7 @@ function sessionExpiredResponse(request: NextRequest): NextResponse {
 
 function keepsDialog(pathname: string): boolean {
   // The rewrite target itself must never be redirected to /login again.
-  return (
-    pathname === "/session-expired" ||
-    isPanelPath(pathname) ||
-    isCheckoutPath(pathname)
-  );
+  return pathname === "/session-expired" || isPanelPath(pathname) || isCheckoutPath(pathname);
 }
 
 function sessionEndResponse(request: NextRequest): NextResponse {
@@ -180,9 +178,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const expiresAt = accessTokenExpiresAt(accessToken);
   const needsRefresh =
-    !accessToken ||
-    expiresAt === undefined ||
-    expiresAt - Date.now() <= REFRESH_SKEW_MS;
+    !accessToken || expiresAt === undefined || expiresAt - Date.now() <= REFRESH_SKEW_MS;
 
   let rotated = false;
   let refreshAccessMaxAge: number | undefined;
@@ -209,8 +205,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       } else if (authEntry) {
         // Invalid/revoked session: clear the dead cookies on a redirect so the
         // browser drops them before rendering the guest form (and never loop).
-        const alreadyMarked =
-          request.nextUrl.searchParams.get("reason") === "session-expired";
+        const alreadyMarked = request.nextUrl.searchParams.get("reason") === "session-expired";
         const returnTo = safeAuthReturnTo(request);
         const target = new URL("/login", request.url);
         if (returnTo) {
@@ -237,10 +232,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
           ...cookieOptions(),
           maxAge: refreshAccessMaxAge ?? DEFAULT_ACCESS_MAX_AGE,
         });
-        if (refreshToken && refreshMaxAge !== undefined) {
+        if (refreshToken) {
+          const refreshCookieMaxAge = refreshMaxAge ?? refreshAccessMaxAge;
           response.cookies.set(REFRESH_COOKIE, refreshToken, {
             ...cookieOptions(),
-            maxAge: refreshMaxAge,
+            ...(refreshCookieMaxAge !== undefined ? { maxAge: refreshCookieMaxAge } : {}),
           });
         }
         clearLegacyCookies(response);
@@ -254,10 +250,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // A first-time guest is always a quiet login-required redirect. Only a
     // panel/checkout browser with the expired marker keeps the dialog; customer
     // protected pages go to the inline login notice instead.
-    if (
-      request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1" &&
-      keepsDialog(pathname)
-    ) {
+    if (request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1" && keepsDialog(pathname)) {
       return sessionExpiredResponse(request);
     }
     if (request.cookies.get(SESSION_EXPIRED_COOKIE)?.value === "1") {
@@ -303,10 +296,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       ...cookieOptions(),
       maxAge: refreshAccessMaxAge ?? DEFAULT_ACCESS_MAX_AGE,
     });
-    if (refreshToken && refreshMaxAge !== undefined) {
+    if (refreshToken) {
+      const refreshCookieMaxAge = refreshMaxAge ?? refreshAccessMaxAge;
       response.cookies.set(REFRESH_COOKIE, refreshToken, {
         ...cookieOptions(),
-        maxAge: refreshMaxAge,
+        ...(refreshCookieMaxAge !== undefined ? { maxAge: refreshCookieMaxAge } : {}),
       });
     }
     clearLegacyCookies(response);

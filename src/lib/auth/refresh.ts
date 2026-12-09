@@ -10,6 +10,11 @@ import { isDefinitiveRefreshFailure } from "./refresh-outcome";
 import type { Role } from "@/lib/api/types";
 
 export type RefreshOutcome = "refreshed" | "no-session" | "transient";
+
+export interface RefreshAttempt {
+  outcome: RefreshOutcome;
+  expiresAt?: number;
+}
 /**
  * One shared browser refresh. Concurrent 401s await the same promise, and a
  * short cross-tab lock (Web Locks where available, localStorage otherwise)
@@ -17,7 +22,7 @@ export type RefreshOutcome = "refreshed" | "no-session" | "transient";
  * also keeps a grace window, so a rare race still resolves instead of logging
  * the user out.
  */
-let inflight: Promise<RefreshOutcome> | null = null;
+let inflight: Promise<RefreshAttempt> | null = null;
 let noSessionUntil = 0;
 
 export function noteSessionEnd(): { reason: SessionEndReason; role?: Role } {
@@ -50,24 +55,24 @@ export function markAuthSuccess(url?: string): void {
 }
 
 export function refreshOnce(options: { notify?: boolean } = {}): Promise<boolean> {
-  return refreshOnceDetailed(options).then((outcome) => outcome === "refreshed");
+  return refreshOnceDetailed(options).then((result) => result.outcome === "refreshed");
 }
 
-export function refreshOnceDetailed(options: { notify?: boolean } = {}): Promise<RefreshOutcome> {
+export function refreshOnceDetailed(options: { notify?: boolean } = {}): Promise<RefreshAttempt> {
   if (Date.now() < noSessionUntil) {
     if (options.notify) broadcastAuth("session:expired", noteSessionEnd());
-    return Promise.resolve("no-session");
+    return Promise.resolve({ outcome: "no-session" });
   }
   if (!inflight) {
     inflight = run().finally(() => {
       inflight = null;
     });
   }
-  return inflight.then((outcome) => {
-    if (outcome === "no-session" && options.notify) {
+  return inflight.then((result) => {
+    if (result.outcome === "no-session" && options.notify) {
       broadcastAuth("session:expired", noteSessionEnd());
     }
-    return outcome;
+    return result;
   });
 }
 
@@ -119,11 +124,7 @@ function tryAcquireLock(id: string): boolean {
     const raw = window.localStorage.getItem(LOCK_KEY);
     if (raw) {
       const existing = JSON.parse(raw) as LockRecord;
-      if (
-        existing &&
-        typeof existing.at === "number" &&
-        Date.now() - existing.at < LOCK_TTL_MS
-      ) {
+      if (existing && typeof existing.at === "number" && Date.now() - existing.at < LOCK_TTL_MS) {
         return false;
       }
     }
@@ -169,11 +170,11 @@ async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   return task();
 }
 
-async function run(): Promise<RefreshOutcome> {
+async function run(): Promise<RefreshAttempt> {
   return withRefreshLock(async () => {
     if (recentlyRefreshedByAnotherTab()) {
       // Another tab just refreshed the shared cookie jar.
-      return "refreshed";
+      return { outcome: "refreshed" };
     }
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -185,22 +186,20 @@ async function run(): Promise<RefreshOutcome> {
         markRefreshed();
         const expiresAt = (response.data as { data?: { accessTokenExpiresAt?: number } })?.data
           ?.accessTokenExpiresAt;
-        broadcastAuth(
-          "refresh",
-          typeof expiresAt === "number" ? { expiresAt } : {},
-        );
-        return "refreshed";
+        broadcastAuth("refresh", typeof expiresAt === "number" ? { expiresAt } : {});
+        return {
+          outcome: "refreshed",
+          ...(typeof expiresAt === "number" ? { expiresAt } : {}),
+        };
       } catch (error) {
         if (axios.isAxiosError(error)) {
           const status = error.response?.status;
-          const body = error.response?.data as
-            | { error?: { code?: string } }
-            | undefined;
+          const body = error.response?.data as { error?: { code?: string } } | undefined;
           const code = body?.error?.code;
           if (isDefinitiveRefreshFailure(status, code)) {
             noSessionUntil = Date.now() + NO_SESSION_MS;
             noteSessionEnd();
-            return "no-session";
+            return { outcome: "no-session" };
           }
         }
         if (attempt < 2) {
@@ -211,6 +210,6 @@ async function run(): Promise<RefreshOutcome> {
     }
     // Network/timeout/429/5xx or a 401 without a definitive code: keep the
     // session and retry on the next action. Never clear cookies here.
-    return "transient";
+    return { outcome: "transient" };
   });
 }
