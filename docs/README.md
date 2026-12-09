@@ -4,8 +4,8 @@ Canonical docs for the frontend repo (`redesign/phase2`). Documentation lives on
 
 | File | Purpose | Owner | Last verified |
 |---|---|---|---|
-| `FRONTEND_DESIGN.md` | Frontend final-state design: stack, BFF, auth, i18n, tokens, routes, flows, accessibility | frontend | 2026-11-18 |
-| `FRONTEND_CONTEXT.md` | Working rules, progress log, decisions/deviations, known issues | frontend | 2026-11-18 |
+| `FRONTEND_DESIGN.md` | Frontend final-state design: stack, BFF, auth, i18n, tokens, routes, flows, accessibility | frontend | 2026-12-09 (auth section verified) |
+| `FRONTEND_CONTEXT.md` | Working rules, progress log, decisions/deviations, known issues | frontend | 2026-12-09 (refresh race + rollout status) |
 | `design/DIRECTION.md` | Approved "Living Herbarium" redesign direction and batch plan | frontend | 2026-11-18 (status corrected: implemented) |
 | `design/MASTER.md` | Reconciled design-system master (tokens, type, components) | frontend | 2026-11-18 |
 | `design/audit.md` | Consolidated customer-facing design audit (home + consistency) | frontend | 2026-11-18 |
@@ -13,7 +13,7 @@ Canonical docs for the frontend repo (`redesign/phase2`). Documentation lives on
 | `design/typography.md` | Type system, copy changes, overflow findings | frontend | 2026-11-18 |
 | `design/cart-checkout.md` | Cart/checkout defect/fix record and measured layout rules | frontend | 2026-11-18 |
 | `design/dashboard-guide.md` | Admin/seller dashboard guidelines, shared kit, analytics API and page-by-page retention checklist | frontend | 2026-11-22 |
-| `testing/live-log.md` | Chronological live browser verification log | frontend | 2026-11-18 |
+| `testing/live-log.md` | Chronological live browser verification log | frontend | 2026-12-09 |
 | `process/prompts/*.md` | Generic agent process prompts (redesign, feature, production audit) | frontend | 2026-11-18 |
 | `reference/README.md` | Policy for owner-provided reference images (none committed at cleanup) | frontend | 2026-11-18 |
 

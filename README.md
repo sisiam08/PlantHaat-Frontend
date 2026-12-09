@@ -22,7 +22,10 @@ The browser never calls the backend directly. Three paths:
 
 `src/proxy.ts` (Next 16 middleware) refreshes the session before private routes
 render. Tokens live only in httpOnly cookies owned by the Next.js origin
-(`ph_at` 15 min, `ph_rt` 30 days).
+(`ph_web_at` access, `ph_web_rt` refresh). Refresh rotation is backend-authoritative:
+parallel proxy/gateway/browser refreshes receive the same encrypted successor
+cookie; transient refresh failures are retryable and do not end the session.
+Canonical contract: `backend/docs/auth/sessions.md`.
 
 ## Setup
 

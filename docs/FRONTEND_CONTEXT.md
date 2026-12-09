@@ -39,7 +39,7 @@ Next.js 16 App Router (Cache Components / `use cache`, `proxy.ts`, Turbopack), R
 
 - **Architecture (developer decision): client â†’ Next.js server â†’ backend.** Browser code never calls the backend. Client Components call the same-origin Route Handler gateway (`/api/v1/*`); Server Components call the backend through `src/server/backend.ts`. The only direct browser â†’ backend connection is the realtime socket (ticket-authenticated).
 - **Images:** every upload goes through `uploadsApi` (`POST /uploads/images`, then persist the returned Cloudinary URL). Never construct local `/uploads/...` URLs. `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` must be set in `.env.local` so `next.config.ts` allows the Cloudinary host; restart the dev server after changing it. Product, category, shop logo/banner, review, complaint, payment-proof and admin-banner forms use this path.
-- **Auth:** httpOnly cookies owned by the Next.js origin (`ph_at`, `ph_rt`, issued only by the gateway/`proxy.ts`); tokens never touch client JS. Three-layer silent refresh: proxy â†’ gateway refresh + replay â†’ browser single-flight fallback; no loops. Contract: `backend/docs/auth/sessions.md`.
+- **Auth:** httpOnly cookies owned by the Next.js origin (`ph_web_at`, `ph_web_rt`, issued only by the gateway/`proxy.ts`); tokens never touch client JS. Three-layer silent refresh: proxy â†’ gateway refresh + replay â†’ browser single-flight fallback; no loops. Contract: `backend/docs/auth/sessions.md`.
 - Refresh rotation is idempotent: the backend returns the same encrypted-successor refresh token to every parallel grace caller. Proxy/gateway use the shared `server/set-cookie.ts` parser (never a naive comma split); the gateway returns a retryable 503/`x-auth-refresh: transient` instead of treating transient refresh failures as signed-out. The proactive timer uses the server's `x-access-token-expires-at` expiry and re-arms from the refresh response, including after a full reload.
 - **Payments:** COD and manual Advance (bKash/Nagad TrxID verification) are available; there is no gateway SDK. Advance is feature-flagged by Settings and must follow the real server state. Contract: `backend/docs/payments/api.md`.
 - **shadcn/ui through its CLI only.** Search first, then `add`; customize only as allowed in `FRONTEND_DESIGN.md` Â§6.2. Review `git diff` after `add`.
@@ -230,7 +230,7 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
   customer pages redirect to `/login?returnTo=<path>&reason=session-expired` with the inline notice.
   The only customer dialog is at `/checkout` and `/checkout/payment/*`, where login returns to the
   same checkout/payment page. A guest is quiet except at checkout or a protected route.
-- **Root cause of the roughly-30-minute popup:** the realtime server intentionally closes a socket
+- **Earlier root cause (2026-12-01) of a roughly-30-minute popup:** the realtime server intentionally closes a socket
   after `REALTIME_MAX_AGE_SECONDS` (default 900) with `session:revoked { reason: "reauth" }`; the
   per-user connection cap uses the same event with `connection_limit`. The client treated every
   `session:revoked` as a dead refresh session and broadcast `session:expired`. A 45-minute real
@@ -458,3 +458,29 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - **Admin preview.** Cart checkout, checkout placement and refund requests also show the admin-preview notice and disable writes.
 
 - **2026-12-06 verification (actual):** typecheck green; lint 0 errors; full Vitest 44 files / 160 tests; encoding/messages/required guard green; .next-test build and bundle budgets green. Real Chrome on :3002: password-policy **3/3** (hover/focus/Escape, touch tap/outside, no legend/aria-required) and email-gated wizard **4/4** (en/bn at 360/1280, including NID uploads, payout skip, admin approval). Not run: seller PENDING/REJECTED/SUSPENDED browser dialogs, admin seller-review browser assertion, and admin-preview cart/checkout/refund browser assertions. Hover-leave close is implemented but not asserted; hover/focus/touch/Escape are.
+
+### 2026-12-09 Refresh-token rotation race and session-expiry fix
+
+- **Current architecture.** The backend `/api/v1/auth/refresh` is the single rotation authority.
+  Proxy, gateway and browser remain thin callers; correctness no longer depends on an in-memory
+  lock spanning serverless instances. A rotated `RefreshSession` keeps an AES-256-GCM-encrypted
+  successor refresh token and `successorGraceExpiresAt`; every parallel grace caller receives the
+  same successor cookie, access token and role Max-Age. Reuse outside grace still revokes the family.
+  Canonical contract: `backend/docs/auth/sessions.md`.
+- **Cookies and failures.** Proxy/gateway use `server/set-cookie.ts` (prefer `getSetCookie()`, safe
+  combined-header fallback) and always propagate the rotated refresh cookie. The gateway returns
+  retryable 503 `GATEWAY_UNAVAILABLE` + `x-auth-refresh: transient` for network/timeout/429/5xx
+  refresh failures instead of the original 401. `/auth/me` exposes a non-sensitive
+  `x-access-token-expires-at`; the proactive timer re-arms from the server expiry and refresh
+  response, not a hardcoded 10 minutes.
+- **Verification.** Backend auth-sessions e2e **9/9**; backend unit **415/415**; frontend Vitest
+  **166/166**; `session-refresh` Playwright **9 passed / 1 skipped** (the existing server-side
+  transient-route test remains skipped); typecheck passed; lint 0 errors / 19 pre-existing warnings;
+  production `.next-prod` build passed. The protected session-expiry scenario passed alone; the
+  combined serial `session-expired` run still had one test-isolation/login-state failure. No
+  35-40 minute soak was performed.
+- **Migration/rollout status.** Additive migration `20261209130000_refresh_successor_grace` was
+  applied only to the isolated `planthaat_test` DB. It is not applied to dev or production and the
+  new auth code is not deployed or pushed. Apply the migration before the backend deploy; old code
+  ignores the columns, so a migration-first rollout is safe. Local commits: backend `08c68ee`,
+  frontend `feb4cc6` (frontend also has the earlier local realtime commit `1dcf88c`).
