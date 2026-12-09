@@ -491,3 +491,19 @@ Isolated production stack (:5001 API, :3002 frontend), real Chrome (`PW_CHANNEL=
   logged-in visitor with no preference gets English. `locale-default` spec **5/5**, existing password
   popover spec **5/5**, full Vitest **44 files / 160 tests**, typecheck/lint/build/bundle green, no
   hydration/console errors in the locale spec.
+
+## 2026-12-09 Production realtime URL guard
+
+- Production authenticated pages tried `ws://localhost:5000/socket.io/` because the Render backend
+  ticket returned its `REALTIME_PUBLIC_URL` default. The deployed frontend CSP already allowed
+  `https://planthaat-backend.onrender.com` and `wss://planthaat-backend.onrender.com`; the backend
+  env is the manual fix the owner must apply.
+- Backend `env.schema.ts` now rejects a non-HTTPS or local `REALTIME_PUBLIC_URL` in production;
+  `env.schema.spec.ts` **16/16** covers local/default and public cases.
+- Frontend `src/env/client.ts` and the prebuild check reject localhost/plain-HTTP public URLs in
+  production; CSP `connect-src` no longer hardcodes ports 5000/5001. `run-test-frontend.mjs` sets
+  `NEXT_PUBLIC_TEST_STACK=1` for the isolated stack only.
+- Real Chrome on the isolated stack: seller dashboard opened one
+  `ws://localhost:5001/socket.io/?EIO=4&transport=websocket`, no console errors, no CSP violations.
+  E2E locale/password/product-editor **21/21**; frontend typecheck/lint green, realtime URL Vitest
+  **4/4**, production test-stack build green. No deploy.

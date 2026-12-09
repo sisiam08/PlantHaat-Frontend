@@ -38,6 +38,7 @@ const env = {
   API_INTERNAL_URL: "http://127.0.0.1:5001",
   NEXT_PUBLIC_SITE_URL: "http://localhost:3002",
   NEXT_PUBLIC_REALTIME_URL: "http://localhost:5001",
+  NEXT_PUBLIC_TEST_STACK: "1",
   NEXT_DIST_DIR: ".next-test",
   PORT: "3002",
   BFF_SHARED_SECRET: backendEnv.BFF_SHARED_SECRET ?? "",

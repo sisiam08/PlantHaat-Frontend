@@ -102,6 +102,7 @@ Authoritative route list: `FRONTEND_DESIGN.md` Â§7. Built areas: public home/c
 - `npm run dev` â†’ `:3000`; one supervised API on `:5000`; `:3100` stays off.
 - Production build into a throwaway dir: `NEXT_DIST_DIR=.next-prod npm run build`; do not delete `.next` while the dev server runs.
 - Public env: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_REALTIME_URL`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL`. Server-only: `API_INTERNAL_URL`, `BFF_SHARED_SECRET`, `BACKEND_TIMEOUT_MS`, `GATEWAY_MAX_BODY_MB`, `REVALIDATE_SECRET`, `SITE_ORIGINS_EXTRA`.
+- Production builds reject localhost/plain-HTTP `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_REALTIME_URL` in both `src/env/client.ts` and the prebuild check. The isolated `:5001`/`:3002` stack sets `NEXT_PUBLIC_TEST_STACK=1` in `scripts/run-test-frontend.mjs`; never set it on Vercel/Render production.
 
 ## 10. Customer-facing rules (current)
 

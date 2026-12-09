@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { Socket } from "socket.io-client";
 
+import { normalizeRealtimeOrigin } from "@/env/realtime-url";
 import { useAuth } from "@/features/auth/auth-provider";
 import { apiPost } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -124,7 +125,7 @@ export function useRealtime(): void {
         return;
       }
 
-      const baseUrl = ticket.url?.trim() || configuredUrl;
+      const baseUrl = normalizeRealtimeOrigin(ticket.url?.trim() || configuredUrl);
       // Lazy chunk: socket.io is only downloaded for authenticated sessions.
       const { io } = await import("socket.io-client");
       const socket = io(`${baseUrl}${NAMESPACE}`, {

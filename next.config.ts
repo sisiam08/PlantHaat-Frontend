@@ -105,9 +105,7 @@ const nextConfig: NextConfig = {
       // is otherwise production-configured. Only add the local origins when the
       // configured realtime origin is itself local, so deployed CSPs stay strict.
       const localStack = isLocalStack;
-      const connect = ["'self'", realtime, realtimeWs, "http://localhost:5000", "http://127.0.0.1:5000"]
-        .filter(Boolean)
-        .join(" ");
+      const connect = ["'self'", realtime, realtimeWs].filter(Boolean).join(" ");
       const imgSrc = [
         "'self'",
         "data:",

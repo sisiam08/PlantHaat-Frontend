@@ -1,13 +1,30 @@
 import { z } from "zod";
 
+import { isAllowedPublicUrl } from "./realtime-url";
+
 const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
 const optionalString = z.preprocess(emptyToUndefined, z.string().min(1).optional());
 
+const isProduction = process.env.NODE_ENV === "production";
+const isTestStack = process.env.NEXT_PUBLIC_TEST_STACK === "1";
+
+const publicUrl = (name: string, fallback: string) =>
+  z
+    .string()
+    .url()
+    .default(fallback)
+    .refine(
+      (value) => isAllowedPublicUrl(value, { production: isProduction, testStack: isTestStack }),
+      {
+        message: `${name} must be a public https URL in production`,
+      },
+    );
+
 const clientEnvSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
-  NEXT_PUBLIC_REALTIME_URL: z.string().url().default("http://localhost:5000"),
+  NEXT_PUBLIC_SITE_URL: publicUrl("NEXT_PUBLIC_SITE_URL", "http://localhost:3000"),
+  NEXT_PUBLIC_REALTIME_URL: publicUrl("NEXT_PUBLIC_REALTIME_URL", "http://localhost:5000"),
   NEXT_PUBLIC_DEFAULT_LOCALE: z.enum(["bn", "en"]).default("en"),
   NEXT_PUBLIC_SUPPORT_PHONE: optionalString,
   NEXT_PUBLIC_SUPPORT_EMAIL: optionalString,
