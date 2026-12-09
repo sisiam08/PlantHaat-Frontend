@@ -1,0 +1,28 @@
+# PlantHaat — Prompt 2C: remove the pickup request flow, then close the Prompt 4 verification gaps
+
+This prompt **replaces Prompt 2B** (`PLANTHAAT_PROMPT_2B_PICKUP_FALLBACK.md`). Do NOT run 2B. If you already
+applied parts of 2B, adapt them (do not revert blindly) so the final state matches section A.
+
+Steadfast confirmed by phone (2026-11-28) that booking a parcel automatically creates the pickup request,
+so we do not call `/create_pickup_request` and no pickup `address_id` is needed.
+
+Standing rules: server authoritative; all text via next-intl (bn default, en), Latin digits, taka first; no new dependency or infrastructure; never log secrets; additive migrations only (do not drop columns); do not push; append to `backend/docs/progress.md` and `decisions-log.md`. Practical notes: 8 GB machine, use the isolated `.next-test` production build and its bundle check, Vitest with `--maxWorkers=1` in slices, backend unit suite `--runInBand` in slices, never edit Bengali-containing files with PowerShell, run the repository encoding test after touching i18n or UI files.
+
+## A. Remove the pickup request flow (keep the booking flow exactly as it is)
+1. After a successful booking at PACKED, do not enqueue or run any pickup job. Remove the `PICKUP_REQUEST` job handler, the Steadfast client method for `/create_pickup_request`, the admin "retry pickup" action, and the `PICKUP_FAILED` issue creation. Keep old enum values and database columns for history; mark `pickupAddressId`, `pickupContactNumber`, `pickupAddressText` and `courierPickupStatus` as deprecated in code comments and docs. Mark the setting `courier.pickup.defaultEstimate` as unwired and hide it from the settings UI (same approach used earlier for unwired settings).
+2. A connection becomes ACTIVE when the key and secret verify (`GET /get_balance`). Existing connections that already have pickup fields keep working.
+3. Seller wizard `/seller/courier`: remove the pickup address id, contact number and address text inputs and their validation (including the 013–019 contact-number check). The pickup step becomes an explanation: Steadfast collects parcels from the pickup address saved in the seller's own Steadfast account, so the seller must make sure that address is correct there; keep the optional default rider note; link to the shop pickup-thana setting and explain it is only used for delivery-charge quotes for Dhaka shops. After a successful Packed, the seller message says the parcel is booked and Steadfast will arrange the pickup automatically.
+4. Webhook event `pickup_request`: keep storing it raw; when parsable, show a "Pickup requested" entry on the order timeline for seller and admin as information only. No state change.
+5. New safety net: for BOOKED parcels still PACKED with no real tracking activity (use the existing SHIPPED-rule helper) after `courier.pickupDelayHours` (new setting, default 48, range 6–168), notify the seller once ("Steadfast has not picked up parcel <order> yet: contact Steadfast") and open one admin issue `PICKUP_DELAYED` per parcel. Idempotent, using the durable job table; never repeated after a restart.
+6. Update `backend/docs/courier/steadfast-api.md` (pickups section: per Steadfast's phone confirmation on 2026-11-28 pickup is created automatically on booking, we do not use `/create_pickup_request`; keep the endpoint documented but unused) and `backend/docs/courier/live-test.md` (add a step: after the first real booking, open Pickup requests in the Steadfast panel and confirm a pickup request was created automatically; if not, stop and tell the owner).
+7. Tests (fake Steadfast server; never call the real API): booking makes NO call to `/create_pickup_request` (assert on the fake server); wizard activates with key and secret only; old connections with pickup fields still work; `PICKUP_DELAYED` fires once after the configured hours, never for parcels with real tracking activity, never repeats; `pickup_request` webhook shows on the timeline without changing state; Prompt 2 and Prompt 3 flows as regression. Delete tests that only covered the removed pickup retries.
+
+## B. Close the Prompt 4 verification gaps (fix anything they reveal)
+1. Drive the Bengali (bn) versions in a real browser at 360 and 1280 for: the customer order tracking timeline, the seller Shipped form and later edit with manual courier fields, `/seller/earnings-report`, the courier stats cards, the disconnect dialog, the lost-connection fallback notice and action, and the updated `/seller/courier` wizard. Check natural wording, no "????" or broken characters, Latin digits, no horizontal overflow, axe clean, and run the repository encoding test.
+2. Drive the seller lost-connection fallback in Playwright (test clock or `courier.lostFallbackHours` = 1), including completion with proof, and the `COURIER_FALLBACK_USED` and `COURIER_CONFLICT` issues in the admin queue.
+3. Drive in a browser: the tracking API error state (simulate 404 and 500), the empty state, and the admin order tracking panel.
+4. Exercise the realtime-triggered tracking refresh once in a browser test; if no realtime path exists for tracking, say so exactly and document that only polling exists.
+5. Add `/admin/courier`, `/seller/courier` and `/seller/earnings-report` to the bundle-check manifest with budgets so they are actually checked, and fix the "missing manifest" warnings.
+
+## Verification and report
+Run the full backend e2e on a freshly reset test database **before** any browser seeding, plus unit (slices), typecheck, lint with the secret check, Vitest (maxWorkers=1), the `.next-test` build and the bundle check. Commit locally; do not push. Report exactly what ran and what did not.
