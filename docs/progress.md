@@ -1201,3 +1201,17 @@ report was updated.
 - No cumulative refund controls were added; completed items disappear from the eligible item selector.
 - Admin legacy refund screens remain shop-order framed and rely on backend item caps/cross-table checks.
 - Verification: typecheck passed; lint 0 errors / 19 existing warnings; Vitest 46/166 passed; production build passed without `NEXT_PUBLIC_TEST_STACK`.
+
+## 2026-12-10 Dynamic sitemap and robots
+
+- `src/app/sitemap.ts` now uses the fixed production origin `https://www.planthaat.app`, includes static public pages plus every page of active products and shops, and includes all categories through their existing `/products?category=<slug>` route.
+- `src/app/robots.ts` allows public crawling, disallows auth/private routes, and points to `https://www.planthaat.app/sitemap.xml`.
+- There is no `/categories` route in this App Router tree, so category URLs stay on the existing products filter route instead of adding a new page.
+- Verification: typecheck passed; lint passed with 0 errors and 19 existing warnings; production build passed. A production-mode local server returned 94 sitemap URLs (68 products, 12 categories, 3 shops, 11 static routes) and the expected `robots.txt`.
+
+## 2026-12-10 Google Search Console verification
+
+- Added the Google site verification token through the home page metadata export, so Next.js renders `<meta name="google-site-verification" ...>` in the `/` document head only.
+- Kept the user-provided `public/google31a38324950287cf.html` as a secondary verification file so the existing Search Console check is not disrupted.
+- `src/lib/seo.ts` remains the shared production-origin constant used by `sitemap.ts` and `robots.ts`.
+- Verification: typecheck passed; production build passed; the built home HTML contains the verification tag and `/about` does not.

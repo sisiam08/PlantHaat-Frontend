@@ -1,4 +1,5 @@
-﻿import { getTranslations } from "next-intl/server";
+﻿import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { HomeSection } from "@/components/layout/home-section";
@@ -22,6 +23,12 @@ import { getHomeFeed, getCategories } from "@/features/catalog/server";
 import type { HomeHighlights } from "@/lib/api/types";
 
 const FEED_LIMIT = 12;
+
+export const metadata: Metadata = {
+  verification: {
+    google: "S3LazPNpvA4qz0mna-6dfABm0DRL3hU6kf-S0sN1S_Q",
+  },
+};
 
 function RailSectionSkeleton() {
   return (
@@ -123,10 +130,7 @@ async function HomeContent() {
             action={{ href: "/products", label: th("browseAllProducts") }}
           />
           {categories ? (
-            <CategoryBento
-              categories={categories}
-              placeholderImageUrls={placeholderImageUrls}
-            />
+            <CategoryBento categories={categories} placeholderImageUrls={placeholderImageUrls} />
           ) : (
             <SectionFallback />
           )}
