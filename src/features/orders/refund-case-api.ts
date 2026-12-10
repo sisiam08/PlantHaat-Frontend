@@ -11,6 +11,14 @@ export type CustomerRefundStatus =
 
 export interface CustomerRefundCase {
   id: string;
+  orderItemId: string | null;
+  orderItem: {
+    id: string;
+    productName: string;
+    variantName: string;
+    quantity: number;
+    lineTotal: string;
+  } | null;
   status: CustomerRefundStatus;
   requestedAt: string;
   callDueBy: string | null;
@@ -48,7 +56,12 @@ export const refundsApi = {
     apiGet<CustomerRefundCase[]>("/refunds/cases", { params: { orderId, limit: 50 } }).then(
       (result) => result.data,
     ),
-  request: (input: { shopOrderId: string; reasonCode: string; reasonText: string }) =>
+  request: (input: {
+    shopOrderId: string;
+    orderItemId: string;
+    reasonCode: string;
+    reasonText: string;
+  }) =>
     apiPost<CustomerRefundCase>("/refunds/cases", input, {
       headers: { "Idempotency-Key": crypto.randomUUID() },
     }).then((result) => result.data),

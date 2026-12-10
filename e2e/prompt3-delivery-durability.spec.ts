@@ -9,7 +9,13 @@ test.describe.configure({ mode: "serial" });
 test.setTimeout(300_000);
 requireStack();
 
+async function refreshAdmin(admin: Awaited<ReturnType<typeof loginApi>>) {
+  const response = await admin.post("/api/v1/auth/refresh");
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
 async function setLive(admin: Awaited<ReturnType<typeof loginApi>>, enabled: boolean) {
+  await refreshAdmin(admin);
   const key = "delivery.quote.live.enabled";
   const reauth = await admin.post("/api/v1/admin/settings/reauth", {
     data: { keys: [key], password: ADMIN.password },
@@ -25,7 +31,7 @@ async function setLive(admin: Awaited<ReturnType<typeof loginApi>>, enabled: boo
 function seedCache() {
   execFileSync(
     process.execPath,
-    ["--import", "tsx", "scripts/seed-delivery-cache-test.ts"],
+    ["--import", "tsx", "scripts/seed-test-fixtures.ts", "delivery-cache"],
     { cwd: "../backend", stdio: "ignore" },
   );
 }

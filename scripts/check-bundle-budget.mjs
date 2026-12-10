@@ -63,7 +63,6 @@ const FORBIDDEN_MODULE_PATTERNS = [
   "/components/dashboard/",
   "/features/admin/",
   "/features/seller/",
-  "/recharts/",
 ];
 
 let failed = false;

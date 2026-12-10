@@ -1,22 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -33,15 +22,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { useAuth } from "@/features/auth/auth-provider";
 import { StarRating } from "@/features/catalog/components/product-card";
-import type { PaginationMeta } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { reviewsApi, type ReviewView } from "../api";
-
-interface ReviewsPage {
-  data: ReviewView[];
-  meta?: PaginationMeta;
-}
 
 export function ReviewsList({ slug }: { slug: string }) {
   const t = useTranslations("reviews");
@@ -87,10 +70,9 @@ export function ReviewsList({ slug }: { slug: string }) {
                       {review.sellerReply}
                     </p>
                   ) : null}
-                  {isMine ? (
+                  {isMine && review.canEdit ? (
                     <div className="flex items-center gap-1 pt-1">
                       <ReviewEditDialog slug={slug} review={review} />
-                      <ReviewDeleteButton slug={slug} reviewId={review.id} />
                     </div>
                   ) : null}
                 </CardContent>
@@ -180,61 +162,5 @@ function ReviewEditDialog({ slug, review }: { slug: string; review: ReviewView }
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ReviewDeleteButton({ slug, reviewId }: { slug: string; reviewId: string }) {
-  const t = useTranslations("reviews");
-  const tErrors = useTranslations("errors");
-  const queryClient = useQueryClient();
-  const queryKey = queryKeys.catalog.productReviews(slug);
-
-  const remove = useMutation({
-    mutationFn: () => reviewsApi.remove(reviewId),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<ReviewsPage>(queryKey);
-      queryClient.setQueryData<ReviewsPage>(queryKey, (old) =>
-        old ? { ...old, data: old.data.filter((item) => item.id !== reviewId) } : old,
-      );
-      return { previous };
-    },
-    onError: (error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(queryKey, context.previous);
-      }
-      toastApiError(error, tErrors);
-    },
-    onSuccess: () => toast.success(t("deleted")),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey });
-    },
-  });
-
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Trash2 aria-hidden />
-          {t("delete")}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("deleteTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("deleteDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            {t("delete")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = "src";
-const DOCS = ["docs/FRONTEND_CONTEXT.md", "docs/FRONTEND_DESIGN.md"];
+const DOCS = ["docs/api.md", "docs/system-design.md", "docs/progress.md"];
 
 const SHARED_FIELD_FILES = new Set([
   join(ROOT, "features", "auth", "components", "form-field.tsx"),

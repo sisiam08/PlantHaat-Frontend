@@ -73,12 +73,16 @@ export function SellerReviewsClient({ initialPage }: { initialPage: number }) {
           <Card key={review.id} className="rounded-2xl">
             <CardContent className="grid gap-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link
-                  href={`/products/${review.product.slug}`}
-                  className="font-medium hover:underline"
-                >
-                  {review.product.name}
-                </Link>
+                {review.product.slug ? (
+                  <Link
+                    href={`/products/${review.product.slug}`}
+                    className="font-medium hover:underline"
+                  >
+                    {review.product.name}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{review.product.name}</span>
+                )}
                 <span className="text-xs text-muted-foreground">
                   {formatLatinDateTime(review.createdAt)}
                 </span>

@@ -685,6 +685,7 @@
     "refund": {
       "open": "Request refund",
       "statusTitle": "Refund request",
+      "item": "Product",
       "reason": "Reason",
       "details": "Tell us what happened",
       "submit": "Send refund request",
@@ -833,14 +834,9 @@
     "submitted": "Thanks for your review",
     "sellerReplied": "Seller replied",
     "edit": "Edit",
-    "delete": "Delete",
     "editTitle": "Edit your review",
-    "deleteTitle": "Delete this review?",
-    "deleteDescription": "This review will be permanently removed. This cannot be undone.",
-    "cancel": "Cancel",
     "save": "Save changes",
     "updated": "Review updated",
-    "deleted": "Review deleted",
     "photos": "Photos (up to 5)",
     "submitting": "Submitting…"
   },
@@ -3093,7 +3089,6 @@
         "productAutoApprove": "Auto-approve products",
         "sellerConfirmTimeoutHours": "Seller confirm timeout (hours)",
         "complaintWindowHours": "Complaint window (hours)",
-        "reviewWindowDays": "Review window (days)",
         "checkoutMaxQtyPerItem": "Max quantity per item at checkout",
         "paymentsOnlineEnabled": "Enable online payments",
         "shopMaxPerSeller": "Max shops per seller"

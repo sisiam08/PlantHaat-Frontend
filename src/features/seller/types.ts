@@ -334,7 +334,7 @@ export type SellerEarnings = Schemas["SellerEarningsDto"];
 export type SellerAnalyticsOverview = Schemas["AnalyticsOverviewDto"];
 export type SellerPanels = Schemas["SellerPanelsDto"];
 
-/* Part 4: settlement wallet (manual contract; see backend/docs/payments/api.md). */
+/* Part 4: settlement wallet (manual contract; see backend/docs/api.md). */
 export type WalletLedgerAccount =
   | "BUYER_RECEIPTS"
   | "PLATFORM_HOLDINGS"

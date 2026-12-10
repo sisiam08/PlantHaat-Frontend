@@ -135,7 +135,9 @@ export function OrderDetail({
           onRequest={() => setReasonFor(shopOrder.id)}
           earlyRelease={earlyRelease}
           paymentMethod={detail.paymentMethod}
-          refundCase={refundCases.data?.find((item) => item.shopOrder.id === shopOrder.id)}
+          refundCases={(refundCases.data ?? []).filter(
+            (item) => item.shopOrder.id === shopOrder.id,
+          )}
           onRefundRequested={refresh}
         />
       ))}
@@ -312,7 +314,7 @@ function ShopOrderCard({
   onRequest,
   earlyRelease,
   paymentMethod,
-  refundCase,
+  refundCases,
   onRefundRequested,
 }: {
   orderId: string;
@@ -324,7 +326,7 @@ function ShopOrderCard({
   onRequest: () => void;
   earlyRelease: boolean;
   paymentMethod: string;
-  refundCase?: CustomerRefundCase;
+  refundCases?: CustomerRefundCase[];
   onRefundRequested: () => Promise<void>;
 }) {
   const terminal = shopOrder.status === "CANCELLED" || shopOrder.status === "FAILED_DELIVERY";
@@ -373,7 +375,7 @@ function ShopOrderCard({
         />
         <RefundCasePanel
           shopOrder={shopOrder}
-          refundCase={refundCase}
+          refundCases={refundCases ?? []}
           onRequested={onRefundRequested}
         />
         {shopOrder.deliveryProofs?.length ? (

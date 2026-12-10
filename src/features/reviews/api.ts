@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
+import { apiGet, apiPatch, apiPost } from "@/lib/api/client";
 
 export interface ReviewView {
   id: string;
@@ -9,6 +9,8 @@ export interface ReviewView {
   sellerReply: string | null;
   sellerRepliedAt: string | null;
   createdAt: string;
+  editableUntil: string;
+  canEdit: boolean;
   images: { url: string }[];
   customer: { id: string; name: string | null; avatarUrl: string | null; deleted?: boolean };
   replyCount?: number;
@@ -61,6 +63,4 @@ export const reviewsApi = {
     ),
   update: (id: string, input: Partial<CreateReviewInput>) =>
     apiPatch<ReviewView>(`/reviews/${encodeURIComponent(id)}`, input).then((result) => result.data),
-  remove: (id: string) =>
-    apiDelete<null>(`/reviews/${encodeURIComponent(id)}`).then(() => undefined),
 };

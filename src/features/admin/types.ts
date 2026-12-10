@@ -1,7 +1,7 @@
 /**
  * Admin console types hand-written from the backend DTOs/services, because the
  * OpenAPI spec has no (or only partial) response schemas for most admin
- * endpoints (see docs/FRONTEND_CONTEXT.md §9 backend change request #6).
+ * endpoints (see backend/docs/api.md).
  *
  * Exception: the analytics overview now has a generated schema, so it is
  * re-exported from `components["schemas"]["AdminAnalyticsOverviewDto"]`.
@@ -747,7 +747,7 @@ export interface AdminReviewReportView {
   createdAt: string;
   review: {
     id: string;
-    productId: string;
+    productId: string | null;
     shopId: string;
     customerId: string;
     rating: number;
