@@ -1336,6 +1336,7 @@
         "name": "Shop name",
         "description": "Description",
         "phone": "Phone",
+        "samePhone": "My shop uses the same phone number as my personal number.",
         "district": "District",
         "address": "Address",
         "logoUrl": "Logo",

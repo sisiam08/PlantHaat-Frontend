@@ -1251,3 +1251,17 @@ report was updated.
 - No PlantHaat dev server was running (the process on :3000 belongs to a different project and was left untouched), so the production build could run against this repo's own `.next`.
 - Production build passed with `CIRCLE_NODE_TOTAL=1` (one static worker) in the documented isolated-stack mode: "Compiled successfully", 98/98 static pages generated, `BUILD_ID` and server manifests written. `NEXT_PUBLIC_TEST_STACK=1` was set only for the local verification build because `.env.local` uses non-public URLs; no env file or deployed config was changed.
 - Full frontend unit suite passed sequentially: 47 files / 170 tests. Typecheck passed; lint reported 0 errors / 18 pre-existing warnings.
+
+## 2026-12-11 Seller onboarding same personal/shop phone
+
+- Added a "My shop uses the same phone number as my personal number" checkbox to the Shop Information step. When checked, the personal phone is shown read-only and submitted as the shop phone; the separately entered shop number stays registered so unchecking restores it.
+- The choice lives in `ApplyWizard` state so a personal-phone change made on the Personal step is reflected while the checkbox remains checked. It initialises once from the saved application, comparing stored `+880…` and entered `01…` formats so identical numbers resume checked and different numbers resume unchecked.
+- Shop-phone validation still requires a value when unchecked; when checked the current personal number is re-validated with the existing Bangladeshi mobile rule before submitting. No backend, API or schema change.
+- Tests: `seller-phone.test.ts` (5) covers canonicalisation, same/different initialisation, derivation and validation; `seller-shop-same-phone.test.tsx` (6) covers checked submit, unchecked submit, toggle retention, personal-number change, and empty/invalid-phone blocking. Full suite 49 files / 181 tests; typecheck and lint pass (0 errors).
+
+## 2026-12-11 Localization audit and shop-step namespace fix
+
+- Root cause of the raw `seller.shop.about`, `seller.shop.aboutHelp` and `seller.shop.pickupSame` labels: `ShopStep` requested the `seller.shop` namespace (seller dashboard shop settings) for keys that live in `seller.apply.shop` (onboarding). The step now uses `seller.apply.shop` consistently; logo/banner labels use the onboarding wording ("Logo"/"Banner").
+- Audited the en/bn catalogs (4353 keys each, identical) and every statically readable `useTranslations`/`getTranslations` lookup. No other missing keys or namespace mismatches were found; the onboarding and product-creation dynamic enum lookups were spot-checked (steps, document types, seller types, missing items, product-kind help).
+- Added `messages-static-audit.test.ts` (locale parity + literal lookup resolution) and `seller-shop-i18n.test.tsx` (real en/bn render of the shop step, asserting translated labels and no raw `seller.*` keys). Full suite 51 files / 185 tests; typecheck and lint pass (0 errors).
+- No Playwright run: no safe PlantHaat stack was running; verification used real next-intl rendering in jsdom.

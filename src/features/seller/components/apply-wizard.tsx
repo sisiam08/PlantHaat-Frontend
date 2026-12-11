@@ -15,6 +15,7 @@ import { FileUpload } from "@/components/forms/file-upload";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,10 +33,10 @@ import { locationsApi, selectableThanas } from "@/features/locations/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { cn } from "@/lib/utils";
 import { sellerApi } from "../api";
+import { BD_PHONE, isSamePhone, isValidBdPhone, resolveShopPhone } from "../phone";
 import type { SellerApplication, SellerDocumentType, SellerType } from "../types";
 import { PayoutAccountsClient } from "./payout-accounts-client";
 
-const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 const STEP_KEYS = ["personal", "shop", "documents", "payout", "review"] as const;
 type StepKey = (typeof STEP_KEYS)[number];
 const DOC_TYPES: SellerDocumentType[] = [
@@ -135,6 +136,20 @@ export function ApplyWizard() {
       window.removeEventListener("focus", refresh);
     };
   }, [application.data, queryClient, refreshUser]);
+
+  // "Use my personal number for the shop" is owned here so it survives step
+  // switches. It is initialised once from the saved application; later saves
+  // (including a personal-phone change made after this was checked) must not
+  // silently flip the applicant's choice.
+  const [samePhone, setSamePhone] = useState(false);
+  const samePhoneInitialised = useRef(false);
+  useEffect(() => {
+    if (!application.data || samePhoneInitialised.current) return;
+    samePhoneInitialised.current = true;
+    setSamePhone(
+      isSamePhone(application.data.personalPhone, application.data.shop?.phone),
+    );
+  }, [application.data]);
 
   if (application.isLoading || (application.isError && start.isPending)) {
     return <Skeleton className="h-64 w-full" />;
@@ -274,7 +289,12 @@ export function ApplyWizard() {
             <PersonalStep application={app} onSaved={() => onSaved("shop")} />
           ) : null}
           {current === "shop" ? (
-            <ShopStep application={app} onSaved={() => onSaved("documents")} />
+            <ShopStep
+              application={app}
+              samePhone={samePhone}
+              onSamePhoneChange={setSamePhone}
+              onSaved={() => onSaved("documents")}
+            />
           ) : null}
           {current === "documents" ? (
             <DocumentsStep application={app} onSaved={() => onSaved("payout")} />
@@ -490,15 +510,18 @@ function PersonalStep({
   );
 }
 
-function ShopStep({
+export function ShopStep({
   application,
+  samePhone,
+  onSamePhoneChange,
   onSaved,
 }: {
   application: SellerApplication;
+  samePhone: boolean;
+  onSamePhoneChange: (checked: boolean) => void;
   onSaved: () => void;
 }) {
   const t = useTranslations("seller.apply.shop");
-  const tShop = useTranslations("seller.shop");
   const tCommon = useTranslations("seller");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -519,7 +542,7 @@ function ShopStep({
 
   const schema = z.object({
     shopName: z.string().min(2, tCommon("validation.name")),
-    shopPhone: z.string().min(1, tCommon("validation.required")),
+    shopPhone: z.string(),
     shopDescription: z.string().max(MAX_DESCRIPTION, t("descriptionTooLong")).optional(),
     pickupDistrictId: z.string().min(1, tCommon("validation.required")),
     pickupThanaId: z.string(),
@@ -580,7 +603,13 @@ function ShopStep({
     mutationFn: (values: Values) =>
       sellerApi.updateShopStep({
         shopName: values.shopName,
-        shopPhone: values.shopPhone,
+        // Never trust a stale/blank shop value when the applicant opted into
+        // reusing the personal number.
+        shopPhone: resolveShopPhone({
+          samePhone,
+          personalPhone: application.personalPhone,
+          shopPhone: values.shopPhone,
+        }),
         shopDescription: values.shopDescription || undefined,
         pickupDistrictId: Number(values.pickupDistrictId),
         pickupThanaId: values.pickupThanaId || undefined,
@@ -597,16 +626,34 @@ function ShopStep({
     onError: (error) => toastApiError(error, tErrors),
   });
 
+  const onSubmit = form.handleSubmit((values) => {
+    const personalPhone = (application.personalPhone ?? "").trim();
+    if (samePhone) {
+      // The personal step validates this, but re-check here so a stale/empty
+      // profile value can never be sent as the shop phone.
+      if (!isValidBdPhone(personalPhone)) {
+        form.setError("shopPhone", {
+          type: "manual",
+          message: tCommon("validation.phone"),
+        });
+        return;
+      }
+    } else if (!values.shopPhone.trim()) {
+      form.setError("shopPhone", {
+        type: "manual",
+        message: tCommon("validation.required"),
+      });
+      return;
+    }
+    save.mutate(values);
+  });
+
   if (shopQuery.isLoading) return <Skeleton className="h-72 w-full rounded-2xl" />;
 
   return (
-    <form
-      onSubmit={form.handleSubmit((values) => save.mutate(values))}
-      className="grid gap-4"
-      noValidate
-    >
+    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormField
-        label={tShop("name")}
+        label={t("name")}
         required
         error={form.formState.errors.shopName?.message}
         {...form.register("shopName")}
@@ -614,27 +661,59 @@ function ShopStep({
       <p className="text-xs text-muted-foreground">
         {t("slugPreview")} <span className="font-mono">/shops/{slugPreview(shopName) || "your-shop"}</span>
       </p>
-      <FormField
-        label={tShop("phone")}
-        required
-        inputMode="tel"
-        error={form.formState.errors.shopPhone?.message}
-        {...form.register("shopPhone")}
-      />
+      <div className="grid gap-1.5">
+        {samePhone ? (
+          <>
+            <FormField
+              label={t("phone")}
+              required
+              inputMode="tel"
+              id="shopPhoneDisplay"
+              readOnly
+              disabled
+              value={application.personalPhone ?? ""}
+              error={form.formState.errors.shopPhone?.message}
+            />
+            {/* Keep the editable value registered so a separately entered
+                number is still there if the applicant unchecks the box. */}
+            <input type="hidden" {...form.register("shopPhone")} />
+          </>
+        ) : (
+          <FormField
+            label={t("phone")}
+            required
+            inputMode="tel"
+            error={form.formState.errors.shopPhone?.message}
+            {...form.register("shopPhone")}
+          />
+        )}
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <Checkbox
+            className="mt-0.5"
+            aria-label={t("samePhone")}
+            checked={samePhone}
+            onCheckedChange={(checked) => {
+              onSamePhoneChange(checked === true);
+              form.clearErrors("shopPhone");
+            }}
+          />
+          <span>{t("samePhone")}</span>
+        </label>
+      </div>
       <div className="grid gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="shopAbout">{tShop("about")}</Label>
+          <Label htmlFor="shopAbout">{t("about")}</Label>
           <span className="text-xs text-muted-foreground">
             {description.length}/{MAX_DESCRIPTION}
           </span>
         </div>
         <Textarea id="shopAbout" rows={4} maxLength={MAX_DESCRIPTION} {...form.register("shopDescription")} />
-        <p className="text-xs text-muted-foreground">{tShop("aboutHelp")}</p>
+        <p className="text-xs text-muted-foreground">{t("aboutHelp")}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="shopDistrict">
-            {tShop("district")}
+            {t("district")}
             <RequiredMark />
           </Label>
           <select
@@ -647,7 +726,7 @@ function ShopStep({
               form.setValue("pickupThanaId", "");
             }}
           >
-            <option value="">{tShop("selectDistrict")}</option>
+            <option value="">{t("selectDistrict")}</option>
             {(districts.data ?? []).map((district) => (
               <option key={district.id} value={district.id}>
                 {district.name}
@@ -658,7 +737,7 @@ function ShopStep({
         {requiresThana ? (
           <div className="grid gap-1.5">
             <Label htmlFor="shopThana">
-              {tShop("pickupThana")}
+              {t("pickupThana")}
               <RequiredMark />
             </Label>
             <select
@@ -667,7 +746,7 @@ function ShopStep({
               className="h-11 rounded-lg border border-input bg-background px-3 text-sm"
               {...form.register("pickupThanaId")}
             >
-              <option value="">{tShop("selectThana")}</option>
+              <option value="">{t("selectThana")}</option>
               {selectableThanas(thanas.data ?? []).map((thana) => (
                 <option key={thana.id} value={thana.id}>
                   {thana.name}
@@ -679,7 +758,7 @@ function ShopStep({
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="shopAddress">
-          {tShop("address")}
+          {t("address")}
           <RequiredMark />
         </Label>
         <Textarea
@@ -689,7 +768,7 @@ function ShopStep({
           aria-invalid={form.formState.errors.shopAddress ? true : undefined}
           {...form.register("shopAddress")}
         />
-        <p className="text-xs text-muted-foreground">{tShop("pickupSame")}</p>
+        <p className="text-xs text-muted-foreground">{t("pickupSame")}</p>
         {form.formState.errors.shopAddress ? (
           <p className="text-sm text-destructive">{form.formState.errors.shopAddress.message}</p>
         ) : null}
@@ -697,8 +776,8 @@ function ShopStep({
       <div className="grid gap-4 sm:grid-cols-2">
         <FileUpload
           id="shopLogo"
-          label={tShop("logoUrl")}
-          buttonLabel={tShop("uploadLogo")}
+          label={t("logoUrl")}
+          buttonLabel={t("uploadLogo")}
           accept="image/*"
           value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
           uploading={uploading === "logo"}
@@ -711,8 +790,8 @@ function ShopStep({
         />
         <FileUpload
           id="shopBanner"
-          label={tShop("bannerUrl")}
-          buttonLabel={tShop("uploadBanner")}
+          label={t("bannerUrl")}
+          buttonLabel={t("uploadBanner")}
           accept="image/*"
           value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
           uploading={uploading === "banner"}
