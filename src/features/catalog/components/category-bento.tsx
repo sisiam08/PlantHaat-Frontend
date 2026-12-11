@@ -9,10 +9,8 @@ import {
   categorySurfaceClass,
 } from "@/features/catalog/category-visual";
 import { RailScroller } from "@/features/catalog/components/rail-scroller";
-import {
-  MAX_CATEGORY_TILES,
-  shouldShowAllCategoryTile,
-} from "@/features/catalog/category-tiles";
+import { MAX_CATEGORY_TILES, shouldShowAllCategoryTile } from "@/features/catalog/category-tiles";
+import { categoryImageAlt } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import type { CategoryNode } from "@/lib/api/types";
 
@@ -72,7 +70,7 @@ export async function CategoryBento({
               {showImage ? (
                 <PlantImage
                   src={category.imageUrl}
-                  alt=""
+                  alt={categoryImageAlt(name)}
                   fill
                   sizes="(min-width: 1280px) 96px, 88px"
                   className="object-cover transition-transform duration-300 group-hover/tile:scale-[1.03] motion-reduce:transition-none"

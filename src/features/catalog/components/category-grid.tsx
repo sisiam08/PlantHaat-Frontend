@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LinkPending } from "@/components/layout/link-pending";
 import { PlantImage } from "@/components/plant-image";
+import { categoryImageAlt } from "@/lib/seo";
 import type { CategoryNode } from "@/lib/api/types";
 
 /**
@@ -32,7 +33,7 @@ export function CategoryGrid({
               <LinkPending className="absolute top-2 right-2 z-10 text-primary" />
               <PlantImage
                 src={category.imageUrl}
-                alt=""
+                alt={categoryImageAlt(name)}
                 fill
                 sizes="(max-width: 768px) 112px, 128px"
                 className="transition-transform duration-300 group-hover/tile:scale-105 motion-reduce:transition-none"
@@ -45,4 +46,3 @@ export function CategoryGrid({
     </div>
   );
 }
-

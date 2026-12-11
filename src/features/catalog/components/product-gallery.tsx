@@ -42,7 +42,9 @@ export function ProductGallery({
 
   const current = images[active] ?? images[0];
   const hasImages = images.length > 0;
-  const slides = images.map((image) => ({ src: image.url, alt: image.altText ?? alt }));
+  const altFor = (image: GalleryImage, index: number) =>
+    image.altText?.trim() || `${alt}${index > 0 ? ` - image ${index + 1}` : ""}`;
+  const slides = images.map((image, index) => ({ src: image.url, alt: altFor(image, index) }));
 
   // Keep `active` in sync with the mobile carousel so the thumbnail strip
   // highlights the slide the user swiped/tapped to.
@@ -79,7 +81,7 @@ export function ProductGallery({
                 key={`${image.url}-${index}`}
                 type="button"
                 onClick={() => setActive(index)}
-                aria-label={`${alt} ${index + 1}`}
+                aria-label={`${label} ${index + 1}`}
                 aria-current={index === active}
                 className={cn(
                   "relative aspect-square w-full shrink-0 overflow-hidden rounded-xl border bg-muted/40 transition-colors",
@@ -88,7 +90,13 @@ export function ProductGallery({
                     : "border-border/60 hover:border-primary/40",
                 )}
               >
-                <PlantImage src={image.url} alt="" fill sizes="80px" className="object-cover" />
+                <PlantImage
+                  src={image.url}
+                  alt={altFor(image, index)}
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                />
               </button>
             ))}
           </div>
@@ -113,7 +121,7 @@ export function ProductGallery({
         >
           <PlantImage
             src={current.url}
-            alt={current.altText ?? alt}
+            alt={altFor(current, active)}
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 600px"
@@ -145,7 +153,7 @@ export function ProductGallery({
                 >
                   <PlantImage
                     src={image.url}
-                    alt={image.altText ?? alt}
+                    alt={altFor(image, index)}
                     fill
                     priority={index === 0}
                     sizes="(max-width: 1024px) 100vw, 600px"
@@ -165,14 +173,20 @@ export function ProductGallery({
                   key={`thumb-${image.url}-${index}`}
                   type="button"
                   onClick={() => mobileApi?.scrollTo(index)}
-                  aria-label={`${alt} ${index + 1}`}
+                  aria-label={`${label} ${index + 1}`}
                   aria-current={index === active}
                   className={cn(
                     "relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border bg-muted/40",
                     index === active ? "border-primary ring-2 ring-ring/40" : "border-border/60",
                   )}
                 >
-                  <PlantImage src={image.url} alt="" fill sizes="64px" className="object-cover" />
+                  <PlantImage
+                    src={image.url}
+                    alt={altFor(image, index)}
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
                 </button>
               ))}
             </div>

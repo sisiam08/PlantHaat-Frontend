@@ -10,10 +10,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ShopCard } from "@/features/catalog/components/shop-card";
 import { getShops } from "@/features/catalog/server";
 import type { SearchParams } from "@/features/catalog/query";
+import { buildPageMetadata } from "@/lib/seo";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("shop");
-  return { title: t("title") };
+export function generateMetadata(): Metadata {
+  return buildPageMetadata({
+    title: "Verified Plant Nurseries & Shops in Bangladesh | PlantHaat",
+    description:
+      "Browse verified plant nurseries and garden shops across Bangladesh. Shop plants, pots, seeds, and gardening essentials with cash on delivery from PlantHaat.",
+    path: "/shops",
+    image: "/hero/monstera.webp",
+  });
 }
 
 function readPage(searchParams: SearchParams): number {
@@ -85,11 +91,7 @@ async function ShopsContent({ searchParams }: { searchParams: Promise<SearchPara
   );
 }
 
-export default function ShopsPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+export default function ShopsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <Suspense fallback={<ShopsSkeleton />}>
       <ShopsContent searchParams={searchParams} />

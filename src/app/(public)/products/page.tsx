@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,12 +10,71 @@ import {
 } from "@/features/catalog/components/products-browser";
 import { parseProductQuery, signatureOf, type SearchParams } from "@/features/catalog/query";
 import { getCategories, getProductsCursorPage } from "@/features/catalog/server";
+import type { CategoryNode } from "@/lib/api/types";
+import { buildPageMetadata } from "@/lib/seo";
 
 const LIST_LIMIT = 24;
+const PRODUCTS_FALLBACK_TITLE = "All Plants, Pots & Gardening Essentials | PlantHaat";
+const PRODUCTS_FALLBACK_DESCRIPTION =
+  "Browse indoor plants, fruit trees, bonsai, seeds, pots, soil, fertilizers, and gardening tools from verified nurseries across Bangladesh.";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("catalog");
-  return { title: t("title"), description: t("subtitle") };
+function firstSearchParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function findCategory(categories: CategoryNode[], slug: string): CategoryNode | undefined {
+  for (const category of categories) {
+    if (category.slug === slug) {
+      return category;
+    }
+    const child = findCategory(category.children, slug);
+    if (child) {
+      return child;
+    }
+  }
+  return undefined;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const categorySlug = firstSearchParam(params.category);
+  let category: CategoryNode | undefined;
+
+  if (categorySlug) {
+    try {
+      category = findCategory(await getCategories(), categorySlug);
+    } catch {
+      category = undefined;
+    }
+  }
+
+  if (!categorySlug || category) {
+    const title = category
+      ? `Buy ${category.name} Online in Bangladesh | PlantHaat`
+      : PRODUCTS_FALLBACK_TITLE;
+    const description = category
+      ? `Buy ${category.name} online in Bangladesh from verified nurseries. Cash on delivery and plant-safe packaging from PlantHaat.`
+      : PRODUCTS_FALLBACK_DESCRIPTION;
+    return buildPageMetadata({
+      title,
+      description,
+      path:
+        categorySlug && category
+          ? `/products?category=${encodeURIComponent(categorySlug)}`
+          : "/products",
+      image: category?.imageUrl,
+    });
+  }
+
+  return buildPageMetadata({
+    title: PRODUCTS_FALLBACK_TITLE,
+    description: PRODUCTS_FALLBACK_DESCRIPTION,
+    path: "/products",
+  });
 }
 
 function ListSkeleton() {

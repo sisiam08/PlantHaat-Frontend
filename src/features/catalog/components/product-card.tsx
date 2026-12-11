@@ -6,6 +6,7 @@ import { PlantImage } from "@/components/plant-image";
 import { cn } from "@/lib/utils";
 import { discountPercent } from "@/lib/format/discount";
 import { Price } from "@/components/product/price";
+import { productImageAlt } from "@/lib/seo";
 import { RailScroller } from "@/features/catalog/components/rail-scroller";
 import { PRODUCT_GRID_CLASS } from "@/features/catalog/components/product-grid";
 
@@ -144,7 +145,7 @@ export function ProductCard({
           <LinkPending className="absolute top-2 right-2 z-10 text-primary" />
           <PlantImage
             src={product.imageUrl}
-            alt={product.name}
+            alt={productImageAlt(product.name)}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             priority={priority}
@@ -301,5 +302,3 @@ export function ProductRail({
     </RailScroller>
   );
 }
-
-

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-
+import { shopImageAlt } from "@/lib/seo";
 
 export interface ShopCardData {
   id: string;
@@ -29,7 +29,7 @@ export function ShopCard({ shop }: { shop: ShopCardData }) {
           {shop.logoUrl ? (
             <Image
               src={shop.logoUrl}
-              alt={shop.name}
+              alt={shopImageAlt(shop.name)}
               fill
               sizes="64px"
               className="object-cover transition-transform duration-300 group-hover/card:scale-105 motion-reduce:transition-none"
@@ -38,9 +38,7 @@ export function ShopCard({ shop }: { shop: ShopCardData }) {
         </div>
         <div className="min-w-0">
           <p className="truncate font-medium">{shop.name}</p>
-          {shop.district ? (
-            <p className="text-xs text-muted-foreground">{shop.district}</p>
-          ) : null}
+          {shop.district ? <p className="text-xs text-muted-foreground">{shop.district}</p> : null}
           <p className="mt-1 inline-flex items-center gap-1 text-sm">
             <Star aria-hidden className="size-3.5 fill-cta text-cta" />
             {Number(shop.ratingAvg ?? 0).toFixed(1)}
@@ -53,4 +51,3 @@ export function ShopCard({ shop }: { shop: ShopCardData }) {
     </div>
   );
 }
-

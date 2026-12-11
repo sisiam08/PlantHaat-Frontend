@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { Price } from "@/components/product/price";
 import { PLANT_PLACEHOLDER } from "@/lib/images/cloudinary-loader";
+import { categoryImageAlt, productImageAlt, shopImageAlt } from "@/lib/seo";
 import { EMPTY_SUGGESTIONS, fetchSearchSuggestions, type SuggestPayload } from "./api";
 import {
   removeRecentSearch,
@@ -43,19 +44,19 @@ function Highlight({ text, query }: { text: string; query: string }) {
   );
 }
 
-function PlantThumbFallback() {
+function PlantThumbFallback({ alt }: { alt: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={PLANT_PLACEHOLDER} alt="" className="size-full object-cover" />
+    <img src={PLANT_PLACEHOLDER} alt={alt} className="size-full object-cover" />
   );
 }
 
-function Thumb({ src, fallback }: { src: string | null; fallback: ReactNode }) {
+function Thumb({ src, alt, fallback }: { src: string | null; alt: string; fallback: ReactNode }) {
   return (
     <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-muted/50">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="size-full object-cover" />
+        <img src={src} alt={alt} className="size-full object-cover" />
       ) : (
         fallback
       )}
@@ -193,50 +194,61 @@ export default function SearchSuggestPanel({ query, onPickQuery, onNavigate }: P
             <>
               {payload.products.length > 0 ? (
                 <CommandGroup heading={t("products")}>
-                  {payload.products.map((product) => (
-                    <CommandItem
-                      key={`product-${product.slug}`}
-                      value={`product:${product.slug}`}
-                      onSelect={() => go(`/products/${encodeURIComponent(product.slug)}`)}
-                    >
-                      <Thumb src={product.image} fallback={<PlantThumbFallback />} />
-                      <span className="min-w-0 flex-1 truncate">
-                        <Highlight
-                          text={locale === "bn" && product.nameBn ? product.nameBn : product.name}
-                          query={trimmed}
+                  {payload.products.map((product) => {
+                    const name = locale === "bn" && product.nameBn ? product.nameBn : product.name;
+                    const alt = productImageAlt(name);
+                    return (
+                      <CommandItem
+                        key={`product-${product.slug}`}
+                        value={`product:${product.slug}`}
+                        onSelect={() => go(`/products/${encodeURIComponent(product.slug)}`)}
+                      >
+                        <Thumb
+                          src={product.image}
+                          alt={alt}
+                          fallback={<PlantThumbFallback alt={alt} />}
                         />
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {product.inStock ? (
-                          <Price value={product.minPrice} locale={locale} size="sm" />
-                        ) : (
-                          t("outOfStock")
-                        )}
-                      </span>
-                    </CommandItem>
-                  ))}
+                        <span className="min-w-0 flex-1 truncate">
+                          <Highlight text={name} query={trimmed} />
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {product.inStock ? (
+                            <Price value={product.minPrice} locale={locale} size="sm" />
+                          ) : (
+                            t("outOfStock")
+                          )}
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
                 </CommandGroup>
               ) : null}
 
               {payload.categories.length > 0 ? (
                 <CommandGroup heading={t("categories")}>
-                  {payload.categories.map((category) => (
-                    <CommandItem
-                      key={`category-${category.slug}`}
-                      value={`category:${category.slug}`}
-                      onSelect={() => go(`/products?category=${encodeURIComponent(category.slug)}`)}
-                    >
-                      <Thumb src={category.imageUrl} fallback={<PlantThumbFallback />} />
-                      <span className="min-w-0 flex-1 truncate">
-                        <Highlight
-                          text={
-                            locale === "bn" && category.nameBn ? category.nameBn : category.name
-                          }
-                          query={trimmed}
+                  {payload.categories.map((category) => {
+                    const name =
+                      locale === "bn" && category.nameBn ? category.nameBn : category.name;
+                    const alt = categoryImageAlt(name);
+                    return (
+                      <CommandItem
+                        key={`category-${category.slug}`}
+                        value={`category:${category.slug}`}
+                        onSelect={() =>
+                          go(`/products?category=${encodeURIComponent(category.slug)}`)
+                        }
+                      >
+                        <Thumb
+                          src={category.imageUrl}
+                          alt={alt}
+                          fallback={<PlantThumbFallback alt={alt} />}
                         />
-                      </span>
-                    </CommandItem>
-                  ))}
+                        <span className="min-w-0 flex-1 truncate">
+                          <Highlight text={name} query={trimmed} />
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
                 </CommandGroup>
               ) : null}
 
@@ -250,6 +262,7 @@ export default function SearchSuggestPanel({ query, onPickQuery, onNavigate }: P
                     >
                       <Thumb
                         src={shop.logoUrl}
+                        alt={shopImageAlt(shop.name)}
                         fallback={<Store aria-hidden className="size-4" />}
                       />
                       <span className="min-w-0 flex-1 truncate">

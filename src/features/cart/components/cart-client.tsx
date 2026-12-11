@@ -25,6 +25,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import type { District } from "@/lib/api/types";
 import { formatBdt } from "@/lib/format/money";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { productImageAlt } from "@/lib/seo";
 import { Price } from "@/components/product/price";
 import { QuantityLine } from "@/components/product/quantity-line";
 import { formatCount } from "@/lib/format/number";
@@ -870,7 +871,7 @@ function CartLine({
         <div className="relative row-span-2 size-16 shrink-0 overflow-hidden rounded-xl bg-muted/40 md:row-span-1 md:size-[72px]">
           <PlantImage
             src={item.image}
-            alt={item.productName}
+            alt={productImageAlt(item.productName)}
             fill
             sizes="72px"
             priority={priority}

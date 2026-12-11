@@ -1564,7 +1564,7 @@ function ProductEditorForm({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={image.url}
-                      alt=""
+                      alt="Product image preview"
                       className="aspect-square w-full rounded-lg object-cover"
                     />
                   ) : image.status === "uploading" ? (

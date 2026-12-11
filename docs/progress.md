@@ -1215,3 +1215,11 @@ report was updated.
 - Kept the user-provided `public/google31a38324950287cf.html` as a secondary verification file so the existing Search Console check is not disrupted.
 - `src/lib/seo.ts` remains the shared production-origin constant used by `sitemap.ts` and `robots.ts`.
 - Verification: typecheck passed; production build passed; the built home HTML contains the verification tag and `/about` does not.
+
+## 2026-12-11 SEO metadata, JSON-LD, and image accessibility
+
+- Added fixed production metadataBase, self-referencing canonicals, Open Graph, and Twitter metadata for home, products/category filters, product detail, shops, and shop detail. Category canonicals preserve the category query parameter.
+- Added home Organization and WebSite JSON-LD with support contact and site search action, plus Product JSON-LD with BDT offer, stock availability, seller, absolute images, and aggregate rating only when reviews exist.
+- Added HTTPS normalization for PlantHaat asset/canonical URLs, descriptive product/category/shop alt text, and image-preview alt text on seller/admin surfaces.
+- Missing product/shop pages use noindex metadata; PPR currently serves them with HTTP 200, so converting the streamed not-found path to a real 404 remains an open SEO gap.
+- Verification: typecheck passed; lint passed with 0 errors/19 existing warnings; production build passed with CIRCLE_NODE_TOTAL=3 to fit host memory; SEO tests 4/4, encoding test 1/1. Full Vitest run passed 163 assertions with 4 worker-startup timeouts under load; the four affected files passed when rerun with one worker. A mock-API runtime check verified home, category, fallback category, product, shop, and missing-data metadata.

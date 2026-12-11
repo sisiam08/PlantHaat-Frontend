@@ -171,7 +171,7 @@ export function ProductsList({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolveImageSrc(thumb)}
-                  alt=""
+                  alt={product.name}
                   className="h-14 w-14 shrink-0 rounded-xl object-cover"
                 />
                 <div className="grid min-w-0 flex-1 gap-1">

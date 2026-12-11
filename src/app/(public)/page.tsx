@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { HomeSection } from "@/components/layout/home-section";
 import { SectionHeader } from "@/components/layout/section-header";
 import { SectionFallback } from "@/components/section-fallback";
+import { SeoJsonLd } from "@/components/seo-json-ld";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryBento } from "@/features/catalog/components/category-bento";
 import { Hero } from "@/features/catalog/components/hero";
@@ -21,10 +22,51 @@ import { getPlaceholderCategoryImageUrls } from "@/features/catalog/category-ima
 import { getHomeHighlights } from "@/features/catalog/highlights.server";
 import { getHomeFeed, getCategories } from "@/features/catalog/server";
 import type { HomeHighlights } from "@/lib/api/types";
+import { SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE, buildPageMetadata } from "@/lib/seo";
 
 const FEED_LIMIT = 12;
 
+const HOME_TITLE = "PlantHaat | Buy Plants Online in Bangladesh - Cash on Delivery";
+const HOME_DESCRIPTION =
+  "Order indoor plants, fruit trees, bonsai, seeds, pots, and gardening tools from verified nurseries across Bangladesh with cash on delivery and plant-safe packaging.";
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: SITE_NAME,
+  url: SITE_URL,
+  contactPoint: {
+    "@type": "ContactPoint",
+    telephone: SUPPORT_PHONE,
+    email: SUPPORT_EMAIL,
+    contactType: "customer service",
+    areaServed: "BD",
+    availableLanguage: ["English", "Bengali"],
+  },
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE_NAME,
+  url: SITE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE_URL}/products?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
+};
+
 export const metadata: Metadata = {
+  ...buildPageMetadata({
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    path: "/",
+    image: "/hero/monstera.webp",
+  }),
   verification: {
     google: "S3LazPNpvA4qz0mna-6dfABm0DRL3hU6kf-S0sN1S_Q",
   },
@@ -98,6 +140,8 @@ function HomeSkeleton() {
 export default function HomePage() {
   return (
     <>
+      <SeoJsonLd data={organizationJsonLd} />
+      <SeoJsonLd data={websiteJsonLd} />
       <HeroPreload />
       <Hero />
       <Suspense fallback={<HomeSkeleton />}>

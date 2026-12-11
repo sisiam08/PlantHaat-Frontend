@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { SeoJsonLd } from "@/components/seo-json-ld";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,10 +34,16 @@ import { getProduct, getProductKinds } from "@/features/catalog/server";
 import type { ProductDetail } from "@/lib/api/types";
 import { formatBdt } from "@/lib/format/money";
 import { formatCount } from "@/lib/format/number";
+import { buildSpecGroups, type SpecLabels } from "@/lib/format/product-specs";
 import {
-  buildSpecGroups,
-  type SpecLabels,
-} from "@/lib/format/product-specs";
+  DEFAULT_OG_IMAGE,
+  absoluteUrl,
+  buildPageMetadata,
+  productImageAlt,
+  shopImageAlt,
+  toAbsoluteHttpsUrl,
+  truncateText,
+} from "@/lib/seo";
 import { getPublicSettings } from "@/server/public-settings";
 
 interface DetailImage {
@@ -65,14 +72,25 @@ export async function generateMetadata({
   try {
     const product = await getProduct(slug);
     if (!product) {
-      return { title: "Product" };
+      return { title: { absolute: "Product | PlantHaat" }, robots: { index: false } };
     }
-    return {
-      title: product.name,
-      description: product.description.slice(0, 160),
-    };
+    const images = product.images as unknown as DetailImage[];
+    const price = formatBdt(product.minPrice ?? product.maxPrice, "en");
+    const title = price
+      ? `Buy ${product.name} Online in BD | Price ${price} - PlantHaat`
+      : `Buy ${product.name} Online in BD - PlantHaat`;
+    const description = truncateText(
+      `Buy ${product.name} online in Bangladesh from ${product.shop.name}. ${product.description}`,
+    );
+
+    return buildPageMetadata({
+      title,
+      description,
+      path: `/products/${encodeURIComponent(slug)}`,
+      image: images[0]?.url,
+    });
   } catch {
-    return { title: "Product" };
+    return { title: { absolute: "Product | PlantHaat" }, robots: { index: false } };
   }
 }
 
@@ -217,7 +235,13 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
     <div className="flex items-center gap-3">
       <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border/40">
         {shop.logoUrl ? (
-          <Image src={shop.logoUrl} alt={shop.name} fill sizes="48px" className="object-cover" />
+          <Image
+            src={shop.logoUrl}
+            alt={shopImageAlt(shop.name)}
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
         ) : null}
       </div>
       <div className="min-w-0 flex-1">
@@ -237,20 +261,38 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
     </div>
   );
 
+  const productUrl = absoluteUrl(`/products/${encodeURIComponent(product.slug)}`);
+  const imageUrls = images
+    .map((image) => toAbsoluteHttpsUrl(image.url))
+    .filter((url): url is string => Boolean(url));
+  const price = product.minPrice ?? product.maxPrice;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    image: images.map((image) => image.url),
+    image: imageUrls.length > 0 ? imageUrls : [absoluteUrl(DEFAULT_OG_IMAGE)],
     description: product.description,
+    sku: product.id,
+    url: productUrl,
+    category: product.category?.name,
+    brand: {
+      "@type": "Brand",
+      name: "PlantHaat",
+    },
     offers: {
-      "@type": "AggregateOffer",
+      "@type": "Offer",
+      url: productUrl,
       priceCurrency: "BDT",
-      lowPrice: product.minPrice ?? undefined,
-      highPrice: product.maxPrice ?? undefined,
+      ...(price ? { price } : {}),
       availability: product.inStock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: {
+        "@type": "Organization",
+        name: shop.name,
+        url: absoluteUrl(`/shops/${encodeURIComponent(shop.slug)}`),
+      },
     },
     aggregateRating:
       product.ratingCount > 0
@@ -258,6 +300,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             "@type": "AggregateRating",
             ratingValue: product.ratingAvg,
             reviewCount: product.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
           }
         : undefined,
   };
@@ -284,7 +328,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         </BreadcrumbList>
       </Breadcrumb>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-        <ProductGallery images={images} alt={product.name} label={t("gallery")} />
+        <ProductGallery images={images} alt={productImageAlt(product.name)} label={t("gallery")} />
 
         <div className="grid grid-cols-1 content-start gap-6">
           <div className="grid gap-2">
@@ -368,14 +412,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
       <ProductViewBeacon productId={product.id} />
 
-      <script
-        type="application/ld+json"
-        // JSON-LD is serialized safely (escapes `<`).
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <SeoJsonLd data={jsonLd} />
       <span className="sr-only">{formatBdt(product.minPrice, locale)}</span>
     </div>
   );
 }
-
-

@@ -17,6 +17,7 @@ import { parseProductQuery, type SearchParams } from "@/features/catalog/query";
 import { getShop, getShopProducts } from "@/features/catalog/server";
 import type { Paginated } from "@/lib/api/common";
 import type { ProductListItem, ShopDetail } from "@/lib/api/types";
+import { buildPageMetadata, shopImageAlt, truncateText } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -26,9 +27,17 @@ export async function generateMetadata({
   const { slug } = await params;
   try {
     const shop = await getShop(slug);
-    return { title: shop.name, description: shop.description ?? undefined };
+    return buildPageMetadata({
+      title: `${shop.name} - Verified Nursery on PlantHaat`,
+      description: truncateText(
+        shop.description ??
+          `Shop plants from ${shop.name}, a verified nursery on PlantHaat, with cash on delivery across Bangladesh.`,
+      ),
+      path: `/shops/${encodeURIComponent(slug)}`,
+      image: shop.bannerUrl ?? shop.logoUrl,
+    });
   } catch {
-    return { title: "Shop" };
+    return { title: { absolute: "Shop | PlantHaat" }, robots: { index: false } };
   }
 }
 
@@ -74,7 +83,7 @@ async function ShopContent({
           <div className="relative h-40 w-full overflow-hidden bg-muted/40 md:h-56">
             <Image
               src={shop.bannerUrl}
-              alt={shop.name}
+              alt={shopImageAlt(shop.name)}
               fill
               priority
               sizes="100vw"
@@ -89,7 +98,7 @@ async function ShopContent({
             {shop.logoUrl ? (
               <Image
                 src={shop.logoUrl}
-                alt={shop.name}
+                alt={shopImageAlt(shop.name)}
                 fill
                 sizes="80px"
                 className="object-cover"
@@ -131,7 +140,7 @@ async function ShopContent({
             outOfStockLabel={tp("outOfStock")}
             actionLabels={{
               wishlistAdd: tp("wishlistAdd"),
-                wishlistRemove: tp("wishlistRemove"),
+              wishlistRemove: tp("wishlistRemove"),
             }}
             ratingLabels={{
               noReviews: tp("noReviews"),
@@ -157,4 +166,3 @@ export default function ShopPage({
     </Suspense>
   );
 }
-

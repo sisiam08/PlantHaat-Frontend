@@ -296,7 +296,13 @@ export function CategoryDialogHost() {
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/40 ring-1 ring-border/40">
                     {imageUrl ? (
-                      <Image src={imageUrl} alt="" fill sizes="80px" className="object-cover" />
+                      <Image
+                        src={imageUrl}
+                        alt="Category image preview"
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
