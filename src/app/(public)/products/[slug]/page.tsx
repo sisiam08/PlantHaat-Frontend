@@ -144,6 +144,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   const productKind = product.kind ?? "GENERIC";
   const isPlant = productKind === "PLANT";
   const attributes = (product.attributes ?? {}) as Record<string, unknown>;
+  const additionalInfo =
+    typeof attributes.additionalInfo === "string" ? attributes.additionalInfo : null;
 
   const translator = (key: string): string | null => {
     try {
@@ -379,6 +381,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       <div className="mt-10">
         <ProductInfoSections
           description={product.description}
+          additionalInfo={additionalInfo}
           kind={productKind}
           careItems={careItems}
           specGroups={specGroups}

@@ -1223,3 +1223,31 @@ report was updated.
 - Added HTTPS normalization for PlantHaat asset/canonical URLs, descriptive product/category/shop alt text, and image-preview alt text on seller/admin surfaces.
 - Missing product/shop pages use noindex metadata; PPR currently serves them with HTTP 200, so converting the streamed not-found path to a real 404 remains an open SEO gap.
 - Verification: typecheck passed; lint passed with 0 errors/19 existing warnings; production build passed with CIRCLE_NODE_TOTAL=3 to fit host memory; SEO tests 4/4, encoding test 1/1. Full Vitest run passed 163 assertions with 4 worker-startup timeouts under load; the four affected files passed when rerun with one worker. A mock-API runtime check verified home, category, fallback category, product, shop, and missing-data metadata.
+
+## 2026-12-11 Seller account reuse, product simplification, and toggle colors
+
+- The navbar/footer seller CTA now renders only for guests and resolves auth before showing, preventing the logged-in customer flash. The authenticated account menu links customers to /seller/apply with pending, rejected, suspended, or draft labels.
+- Customers start a seller application with their existing user/email. The backend creates one unique draft profile, keeps the customer role until approval, and upgrades the same account to SELLER on approval; customer shopping routes already accept SELLER.
+- Product creation now keeps only category, name, a priced variant, stock management and an image as essential. Description and every kind-specific detail field are optional. A common Additional Information textarea is available for every category, survives kind switches, loads when editing, and renders on the product page; missing description shows a safe fallback.
+- The shared Switch maps state colors conventionally: OFF is the muted `--input` track and ON is the green `--primary` accent track. Thumb position/behavior, ARIA and disabled states are unchanged. (An earlier note describing the colours as deliberately inverted was outdated; the explicit product requirement is the source of truth.)
+- Verification: backend typecheck/lint/build passed; targeted unit tests 13/13; seller/product E2E 32/32. Frontend typecheck/lint/build passed; desktop browser checks 8/8, mobile 6/6, and product-kind UI checks 2/2. No commits, pushes, deployments, production DB or environment changes were made.
+
+## 2026-12-11 Final regression and security review
+
+- Fixed the header cart badge for approved sellers: `CartLink` now queries the customer cart for both `CUSTOMER` and `SELLER` (admins still avoid the customer cart API). Previously an approved seller's cart count silently read 0 even though `/cart` and the cart API accept sellers.
+- Reviewed the remaining role checks: only the account menu still branches on `CUSTOMER` (to show the seller-application entry), which is correct; customer pages use `requireSession()` without a role restriction.
+- Reviewed product Additional Information: it loads from `product.attributes` when editing, is always rendered regardless of kind, is pruned/preserved across category-kind switches, and is excluded from the specification groups so no raw attributes leak. Empty description falls back safely.
+- At that stage no frontend build was run (a dev server was assumed to own `.next`); typecheck and targeted vitest passed and lint reported 0 errors / 18 pre-existing warnings. The production build was later verified in the pre-deployment pass below.
+
+## 2026-12-11 Switch color mapping correction
+
+- Final shared `Switch` mapping is conventional: **OFF** track `bg-input` (`--input`, muted grey-green), **ON** track `bg-primary` (`--primary`, green accent), thumb `bg-background`, thumb left when OFF and right when ON. Only colour utility classes changed; behaviour, controlled state, persistence, keyboard, ARIA, disabled/loading and thumb transform/animation are untouched.
+- Computed light-theme colours (the app is light-only; `.dark` is unused): OFF `#6e7d62` / `rgb(110, 125, 98)`, ON `#2e4b2b` / `rgb(46, 75, 43)`, thumb `#f8f5ec` / `rgb(248, 245, 236)`. Thumb/track contrast: OFF 4.04:1, ON 8.93:1.
+- Representative toggles inspected (all pass `checked` + `onCheckedChange`): admin home-highlights master/overlay/button, admin settings boolean rows (these render a `Checkbox`, so unaffected), seller shop free-delivery, seller product editor `hasOptions`/kind boolean/`isActive`, and account notification preferences.
+- Typecheck/lint verified; no Playwright run (live stack/DB not a confirmed guarded test environment).
+
+## 2026-12-11 Pre-deployment verification
+
+- No PlantHaat dev server was running (the process on :3000 belongs to a different project and was left untouched), so the production build could run against this repo's own `.next`.
+- Production build passed with `CIRCLE_NODE_TOTAL=1` (one static worker) in the documented isolated-stack mode: "Compiled successfully", 98/98 static pages generated, `BUILD_ID` and server manifests written. `NEXT_PUBLIC_TEST_STACK=1` was set only for the local verification build because `.env.local` uses non-public URLs; no env file or deployed config was changed.
+- Full frontend unit suite passed sequentially: 47 files / 170 tests. Typecheck passed; lint reported 0 errors / 18 pre-existing warnings.

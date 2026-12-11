@@ -6,7 +6,7 @@ import { Check, Loader2, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -25,6 +25,7 @@ import { toastApiError } from "@/features/auth/components/error-toast";
 import { FormField, RequiredMark } from "@/features/auth/components/form-field";
 import { hadVerificationSendFailure, markVerificationSendFailed } from "@/lib/auth/verification-delivery";
 import { uploadsApi } from "@/features/uploads/api";
+import { ApiError } from "@/lib/api/common";
 import { apiGet } from "@/lib/api/client";
 import type { District } from "@/lib/api/types";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
@@ -66,6 +67,7 @@ function slugPreview(name: string): string {
 export function ApplyWizard() {
   const t = useTranslations("seller.apply");
   const tStatus = useTranslations("seller.status");
+  const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
   const router = useRouter();
@@ -79,6 +81,28 @@ export function ApplyWizard() {
     refetchInterval: (query) =>
       query.state.data && !query.state.data.emailVerified ? 15_000 : false,
   });
+
+  const startAttempted = useRef(false);
+  const start = useMutation({
+    mutationFn: sellerApi.startApplication,
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.seller.application, data);
+      void refreshUser();
+    },
+    onError: (error) => toastApiError(error, tErrors),
+  });
+
+  useEffect(() => {
+    if (
+      application.isError &&
+      application.error instanceof ApiError &&
+      application.error.code === "SELLER_PROFILE_MISSING" &&
+      !startAttempted.current
+    ) {
+      startAttempted.current = true;
+      start.mutate();
+    }
+  }, [application.error, application.isError, start]);
 
   const requested = searchParams.get("step");
   const maxStep = application.data ? stepIndex(application.data.currentStep) : 0;
@@ -112,7 +136,7 @@ export function ApplyWizard() {
     };
   }, [application.data, queryClient, refreshUser]);
 
-  if (application.isLoading) {
+  if (application.isLoading || (application.isError && start.isPending)) {
     return <Skeleton className="h-64 w-full" />;
   }
 

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN, BASE, API, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
+import { ADMIN, BASE, SELLER, loginApi, loginBrowser, requireStack } from "./part4-helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
@@ -69,21 +69,6 @@ async function sellerProduct(api: Awaited<ReturnType<typeof loginApi>>, name: st
   const row = (await sellerProducts(api)).find((product) => product.name === name);
   if (!row) throw new Error(`seller product not found: ${name}`);
   return row;
-}
-
-async function categoryId(api: Awaited<ReturnType<typeof loginApi>>, slug: string) {
-  const response = await api.get("/api/v1/categories");
-  const tree = (await response.json()).data as {
-    slug: string;
-    id: string;
-    children: { slug: string; id: string }[];
-  }[];
-  for (const category of tree) {
-    if (category.slug === slug) return category.id;
-    const child = category.children.find((entry) => entry.slug === slug);
-    if (child) return child.id;
-  }
-  throw new Error(`category not found: ${slug}`);
 }
 
 async function openEdit(page: Page, id: string) {
@@ -224,40 +209,15 @@ test("category kind change shows the warning", async ({ page, playwright }) => {
   await cancelEditor(page, dialog);
 });
 
-test("saving a draft with missing required kind fields shows the checklist and keeps it draft", async ({
-  page,
-  playwright,
-}) => {
-  const api = await loginSeller(page, playwright);
-  const plants = await categoryId(api, "test-plants");
-  const created = await api.post("/api/v1/seller/products", {
-    data: {
-      categoryId: plants,
-      name: `Draft Plant ${Date.now()}`,
-      description: "Missing kind fields on purpose.",
-    },
-  });
-  expect(created.status()).toBe(201);
-  const productId = (await created.json()).data.id as string;
-  try {
-    await api.post(`/api/v1/seller/products/${productId}/variants`, {
-      data: { name: "Standard", price: 100, stockQty: 1 },
-    });
-    await api.post(`/api/v1/seller/products/${productId}/images`, {
-      data: { url: "/placeholders/plant-placeholder.webp", isPrimary: true },
-    });
-
-    const dialog = await openEdit(page, productId);
-    await dialog.getByRole("button", { name: /^save$/i }).click();
-    await expect(page.getByTestId("product-checklist")).toContainText(
-      "Complete the required product details",
-    );
-    const after = await (await api.get(`/api/v1/seller/products/${productId}`)).json();
-    expect(after.data.status).toBe("DRAFT");
-    await cancelEditor(page, dialog);
-  } finally {
-    await api.delete(`/api/v1/seller/products/${productId}`);
-  }
+test("Additional Information survives a category kind switch", async ({ page, playwright }) => {
+  await loginSeller(page, playwright);
+  await page.goto(`${BASE}/seller/products?product=new`, { waitUntil: "domcontentloaded" });
+  const dialog = page.getByTestId("product-dialog");
+  await dialog.locator("#categoryId").selectOption({ label: "Test Plants" });
+  await dialog.locator("#additionalInfo").fill("A common note for every category.");
+  await dialog.locator("#categoryId").selectOption({ label: "Test Pots" });
+  await expect(dialog.locator("#additionalInfo")).toHaveValue("A common note for every category.");
+  await cancelEditor(page, dialog);
 });
 
 test("admin categories warn about unset kinds and apply a suggestion", async ({
@@ -294,7 +254,7 @@ test("admin categories warn about unset kinds and apply a suggestion", async ({
   }
 });
 
-test("required markers and the legend render on the product form", async ({
+test("only essential fields carry required markers on the product form", async ({
   page,
   playwright,
 }) => {
@@ -304,7 +264,8 @@ test("required markers and the legend render on the product form", async ({
   await expect(dialog).toBeVisible();
   await dialog.locator("#categoryId").selectOption({ label: "Test Plants" });
   await expect(dialog.locator("#categoryId")).toHaveAttribute("aria-required", "true");
-  await expect(dialog.locator("#attr-plantType")).toHaveAttribute("aria-required", "true");
+  await expect(dialog.locator("#attr-plantType")).not.toHaveAttribute("aria-required", "true");
+  await expect(dialog.locator("#attr-light")).not.toHaveAttribute("aria-required", "true");
   await expect(dialog.getByText(/required/i).first()).toBeVisible();
   await cancelEditor(page, dialog);
 });

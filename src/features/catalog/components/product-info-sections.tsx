@@ -109,6 +109,7 @@ function SectionCard({
 
 export function ProductInfoSections({
   description,
+  additionalInfo,
   kind = "PLANT",
   careItems,
   specGroups = [],
@@ -117,6 +118,7 @@ export function ProductInfoSections({
   returns,
 }: {
   description: string;
+  additionalInfo?: string | null;
   kind?: string;
   careItems: CareItem[];
   specGroups?: SpecGroupView[];
@@ -175,11 +177,13 @@ export function ProductInfoSections({
       else params.delete("tab");
       const qs = params.toString();
       setActive(id);
-      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}#reviews`);
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}#reviews`,
+      );
       window.dispatchEvent(new CustomEvent("ph:pdp-tab", { detail: id }));
-      document
-        .getElementById("reviews")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const element = document.getElementById(id);
@@ -219,7 +223,17 @@ export function ProductInfoSections({
       </div>
 
       <SectionCard id="overview" icon={Info} title={t("description")}>
-        <CollapsibleText text={description} />
+        {description.trim() ? (
+          <CollapsibleText text={description} />
+        ) : additionalInfo?.trim() ? null : (
+          <p className="text-sm text-muted-foreground">{t("noDescription")}</p>
+        )}
+        {additionalInfo?.trim() ? (
+          <div className="mt-4 grid gap-2 border-t border-border/60 pt-4">
+            <h3 className="text-sm font-semibold">{t("additionalInfoTitle")}</h3>
+            <CollapsibleText text={additionalInfo.trim()} />
+          </div>
+        ) : null}
       </SectionCard>
 
       {showSpecs ? (

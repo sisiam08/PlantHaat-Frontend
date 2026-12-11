@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, LayoutDashboard, LogOut, Package, User } from "lucide-react";
+import { Heart, LayoutDashboard, LogOut, Package, Store, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -44,11 +44,30 @@ export function UserMenu() {
       : user.role === "SELLER"
         ? { href: "/seller/dashboard", label: t("sellerDashboard") }
         : null;
+  const sellerApplication =
+    user.role === "CUSTOMER"
+      ? {
+          href: "/seller/apply",
+          label:
+            user.sellerStatus === "PENDING"
+              ? t("sellerApplicationPending")
+              : user.sellerStatus === "REJECTED"
+                ? t("continueSellerApplication")
+                : user.sellerStatus === "SUSPENDED"
+                  ? t("sellerApplicationSuspended")
+                  : t("becomeSeller"),
+        }
+      : null;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-lg" className="rounded-full" aria-label={t("accountMenu")}>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="rounded-full"
+          aria-label={t("accountMenu")}
+        >
           <Avatar size="sm">
             {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
             <AvatarFallback>{initial}</AvatarFallback>
@@ -64,6 +83,13 @@ export function UserMenu() {
           <DropdownMenuItem asChild>
             <Link href={dashboard.href}>
               <LayoutDashboard aria-hidden /> {dashboard.label}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {sellerApplication ? (
+          <DropdownMenuItem asChild>
+            <Link href={sellerApplication.href}>
+              <Store aria-hidden /> {sellerApplication.label}
             </Link>
           </DropdownMenuItem>
         ) : null}

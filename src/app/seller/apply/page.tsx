@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // seller, or a seller resuming an application). This page deliberately lives
 // outside the seller dashboard group so customers can reach it.
 export default async function SellerApplyPage() {
-  await requireSession();
+  await requireSession(["CUSTOMER", "SELLER"]);
   const t = await getTranslations("seller.apply");
   const tCommon = await getTranslations("common");
   return (

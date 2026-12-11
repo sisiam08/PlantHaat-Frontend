@@ -15,8 +15,9 @@ export function CartLink() {
   const t = useTranslations("shell");
   const { user } = useAuth();
   const guest = useGuestCart();
-  // The cart API is customer-only; sellers/admins must not call it (403 noise).
-  const canUseCart = user?.role === "CUSTOMER";
+  // Approved sellers keep shopping as customers; only admins must not call the
+  // customer cart API (403 noise).
+  const canUseCart = user?.role === "CUSTOMER" || user?.role === "SELLER";
   const cart = useQuery({
     queryKey: queryKeys.cart,
     queryFn: () => cartApi.get(),

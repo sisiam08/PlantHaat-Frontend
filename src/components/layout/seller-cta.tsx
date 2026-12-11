@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-provider";
 
 function useShowSellerCta(): boolean {
-  const { user, isLoading, hasSessionHint } = useAuth();
-  if (isLoading && hasSessionHint) return false;
-  return user?.role !== "SELLER" && user?.role !== "ADMIN";
+  const { user, isLoading } = useAuth();
+  if (isLoading) return false;
+  return !user;
 }
 
 export function SellerCta({ variant = "header" }: { variant?: "header" | "footer" }) {
@@ -25,7 +25,7 @@ export function SellerCta({ variant = "header" }: { variant?: "header" | "footer
         size="sm"
         className="hidden shrink-0 text-xs text-muted-foreground xl:inline-flex"
       >
-        <Link href="/register/seller">{t("sellerCtaButton")}</Link>
+        <Link href="/seller/apply">{t("sellerCtaButton")}</Link>
       </Button>
     );
   }
@@ -35,7 +35,7 @@ export function SellerCta({ variant = "header" }: { variant?: "header" | "footer
       <p className="text-sm font-medium text-foreground">{t("sellerCtaTitle")}</p>
       <p className="max-w-xs text-sm text-muted-foreground">{t("sellerCtaBody")}</p>
       <Button asChild variant="cta" size="sm" className="w-fit">
-        <Link href="/register/seller">{t("sellerCtaButton")}</Link>
+        <Link href="/seller/apply">{t("sellerCtaButton")}</Link>
       </Button>
     </div>
   );

@@ -500,7 +500,11 @@ function ProductEditorForm({
   const onCategoryChange = (categoryId: string) => {
     const next = options.find((option) => option.id === categoryId);
     if (next?.kind !== selectedKind) {
-      setAttributes({});
+      setAttributes((current) =>
+        typeof current.additionalInfo === "string" && current.additionalInfo.trim()
+          ? { additionalInfo: current.additionalInfo }
+          : {},
+      );
       setVariants((current) =>
         current.map((variant) => ({ ...variant, attributes: {}, name: "" })),
       );
@@ -730,7 +734,6 @@ function ProductEditorForm({
 
     if (!values.categoryId) add("categoryId", t("publishChecklist.category"));
     if (values.name.trim().length < 2) add("name", t("publishChecklist.name"));
-    if (!values.description.trim()) add("description", t("publishChecklist.description"));
 
     if (values.weightKg.trim()) {
       const weight = Number(values.weightKg);
@@ -775,10 +778,12 @@ function ProductEditorForm({
       if (!stockRaw.trim() || !Number.isInteger(stock) || stock < 0) {
         add(`${prefix}.stockQty`, t("publishChecklist.stock"));
       }
-      const thresholdRaw = row.lowStockThreshold;
-      const threshold = Number(thresholdRaw);
-      if (!thresholdRaw.trim() || !Number.isInteger(threshold) || threshold < 0) {
-        add(`${prefix}.lowStockThreshold`, t("validation.threshold"));
+      const thresholdRaw = row.lowStockThreshold.trim();
+      if (thresholdRaw) {
+        const threshold = Number(thresholdRaw);
+        if (!Number.isInteger(threshold) || threshold < 0) {
+          add(`${prefix}.lowStockThreshold`, t("validation.threshold"));
+        }
       }
       if (row.compareAtPrice.trim()) {
         const compareAt = Number(row.compareAtPrice);
@@ -819,7 +824,11 @@ function ProductEditorForm({
     // companions.
     const keepAttributes = (source: AttrState, fields: ProductKindField[]) => {
       const next: AttrState = {};
+      if (typeof source.additionalInfo === "string" && source.additionalInfo.trim()) {
+        next.additionalInfo = source.additionalInfo;
+      }
       for (const [attributeKey, value] of Object.entries(source)) {
+        if (attributeKey === "additionalInfo") continue;
         const allowed = fields.some(
           (field) =>
             attributeKey === field.key ||
@@ -863,7 +872,7 @@ function ProductEditorForm({
         price: Number(row.price),
         compareAtPrice: row.compareAtPrice.trim() ? Number(row.compareAtPrice) : null,
         stockQty: Number(row.stockQty),
-        lowStockThreshold: Number(row.lowStockThreshold),
+        lowStockThreshold: row.lowStockThreshold.trim() ? Number(row.lowStockThreshold) : 3,
         isActive: optionsEnabled ? row.isActive : true,
         sortOrder: index,
         attributes: resolvedVariantAttributes,
@@ -1106,14 +1115,10 @@ function ProductEditorForm({
         </div>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="description">
-            {t("description")}
-            <RequiredMark />
-          </Label>
+          <Label htmlFor="description">{t("description")}</Label>
           <Textarea
             id="description"
             rows={4}
-            aria-required
             value={basics.description}
             aria-invalid={errors.description ? true : undefined}
             onChange={(event) => {
@@ -1215,6 +1220,24 @@ function ProductEditorForm({
             {t("categoryKindHint")}
           </p>
         )}
+        <div className="grid gap-1.5">
+          <Label htmlFor="additionalInfo">{t("additionalInfo")}</Label>
+          <Textarea
+            id="additionalInfo"
+            rows={3}
+            maxLength={5000}
+            value={typeof attributes.additionalInfo === "string" ? attributes.additionalInfo : ""}
+            onChange={(event) => {
+              setAttributes((current) => ({
+                ...current,
+                additionalInfo: event.target.value,
+              }));
+              markDirty();
+            }}
+          />
+          <p className="text-xs text-muted-foreground">{t("additionalInfoHint")}</p>
+          <FieldError message={errors["attributes.additionalInfo"]} />
+        </div>
         <FormField
           label={t("tags")}
           id="tags"
@@ -1693,6 +1716,7 @@ function focusIdFor(path: string): string | null {
   if (path === "categoryId") return "categoryId";
   if (path === "name") return "name";
   if (path === "description") return "description";
+  if (path === "attributes.additionalInfo") return "additionalInfo";
   if (path === "images") return "image-upload";
   if (path === "variants") return "variant-add";
   if (path === "weightKg") return "weightKg";

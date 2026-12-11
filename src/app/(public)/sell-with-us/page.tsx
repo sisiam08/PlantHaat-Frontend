@@ -89,7 +89,7 @@ async function SellWithUsContent() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Button asChild variant="cta" size="lg">
-            <Link href="/register/seller">
+            <Link href="/seller/apply">
               {t("ctaButton")} <ArrowRight aria-hidden className="size-4" />
             </Link>
           </Button>

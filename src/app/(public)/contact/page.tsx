@@ -117,7 +117,7 @@ async function ContactContent() {
           <p className="max-w-xl text-muted-foreground">{t("sellerSupportBody")}</p>
         </div>
         <Button asChild variant="cta" size="lg">
-          <Link href="/register/seller">
+          <Link href="/seller/apply">
             <Store aria-hidden className="size-4" /> {t("sellerSupportCta")}
           </Link>
         </Button>

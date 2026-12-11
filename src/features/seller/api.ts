@@ -86,6 +86,8 @@ export const sellerApi = {
     apiGet<SellerDashboardCounters>("/seller/dashboard").then((result) => result.data),
 
   // Onboarding application
+  startApplication: () =>
+    apiPost<SellerApplication>("/seller/application/start").then((result) => result.data),
   getApplication: () =>
     apiGet<SellerApplication>("/seller/application").then((result) => result.data),
   updateApplication: (input: UpdateApplicationInput) =>
