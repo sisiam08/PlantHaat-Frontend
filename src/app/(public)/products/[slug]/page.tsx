@@ -235,14 +235,14 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
   const sellerCard = (
     <div className="flex items-center gap-3">
-      <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border/40">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-muted/30 ring-1 ring-border/40">
         {shop.logoUrl ? (
           <Image
             src={shop.logoUrl}
             alt={shopImageAlt(shop.name)}
             fill
             sizes="48px"
-            className="object-cover"
+            className="object-contain"
           />
         ) : null}
       </div>

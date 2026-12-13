@@ -40,7 +40,7 @@ export async function SiteFooter() {
     <footer className="mt-16 border-t border-border/60 bg-gradient-to-b from-background to-secondary/40 pb-24 md:pb-0">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 md:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0">
         <div className="grid content-start gap-3 lg:col-span-2">
-          <Logo />
+          <Logo variant="horizontal" />
           <p className="max-w-sm text-sm text-muted-foreground">{t("tagline")}</p>
         <SellerCta variant="footer" />
         </div>

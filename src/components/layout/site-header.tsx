@@ -39,7 +39,8 @@ export function SiteHeader() {
         {t("skipToContent")}
       </a>
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-1 px-3 sm:gap-2 sm:px-4">
-        <Logo wordmarkClassName="hidden sm:inline" />
+        <Logo variant="horizontal" className="hidden sm:inline-flex" />
+        <Logo variant="symbol" className="sm:hidden" />
         <SearchBar className="hidden flex-1 md:block" />
         <div className="ml-auto flex items-center gap-0 sm:gap-1">
           {!onStorefrontSearch ? <MobileSearch compact className="md:hidden" /> : null}

@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 
 import bn from "@/messages/bn.json";
 import en from "@/messages/en.json";
+import { SITE_URL } from "@/lib/seo";
 
 export const ogSize = { width: 1200, height: 630 };
 export const ogContentType = "image/png";
@@ -61,26 +62,15 @@ export function BrandOgImage({ title, subtitle, price }: BrandOgImageProps) {
         fontFamily: "Hind",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "60px",
-            height: "60px",
-            borderRadius: "18px",
-            background: "#F2A93B",
-            color: "#0F2A1D",
-            fontSize: "38px",
-            fontWeight: 700,
-          }}
-        >
-          P
-        </div>
-        <div style={{ display: "flex", color: "#E3EED4", fontSize: "36px", fontWeight: 700 }}>
-          PlantHaat
-        </div>
+      <div style={{ display: "flex", alignItems: "center" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`${SITE_URL}/branding/logo-primary(horizontal).png`}
+          alt="PlantHaat"
+          width={168}
+          height={56}
+          style={{ width: "168px", height: "56px", objectFit: "contain" }}
+        />
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
@@ -136,9 +126,7 @@ export function BrandOgImage({ title, subtitle, price }: BrandOgImageProps) {
         ) : (
           <div style={{ display: "flex" }} />
         )}
-        <div style={{ display: "flex", color: "#AEC3B0", fontSize: "28px" }}>
-          planthaat.com
-        </div>
+        <div style={{ display: "flex", color: "#AEC3B0", fontSize: "28px" }}>planthaat.com</div>
       </div>
     </div>
   );

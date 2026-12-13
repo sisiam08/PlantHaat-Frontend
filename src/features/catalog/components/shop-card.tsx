@@ -25,14 +25,14 @@ export function ShopCard({ shop }: { shop: ShopCardData }) {
         href={`/shops/${shop.slug}`}
         className="flex items-center gap-4 p-4 focus-visible:outline-none"
       >
-        <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border/40">
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-muted/30 ring-1 ring-border/40">
           {shop.logoUrl ? (
             <Image
               src={shop.logoUrl}
               alt={shopImageAlt(shop.name)}
               fill
               sizes="64px"
-              className="object-cover transition-transform duration-300 group-hover/card:scale-105 motion-reduce:transition-none"
+              className="object-contain"
             />
           ) : null}
         </div>

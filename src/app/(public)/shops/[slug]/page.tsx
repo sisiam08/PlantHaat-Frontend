@@ -17,7 +17,7 @@ import { parseProductQuery, type SearchParams } from "@/features/catalog/query";
 import { getShop, getShopProducts } from "@/features/catalog/server";
 import type { Paginated } from "@/lib/api/common";
 import type { ProductListItem, ShopDetail } from "@/lib/api/types";
-import { buildPageMetadata, shopImageAlt, truncateText } from "@/lib/seo";
+import { buildPageMetadata, truncateText } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -80,28 +80,28 @@ async function ShopContent({
     <PageContainer className="gap-8">
       <section className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[var(--shadow-soft)]">
         {shop.bannerUrl ? (
-          <div className="relative h-40 w-full overflow-hidden bg-muted/40 md:h-56">
+          <div className="relative aspect-[3/1] w-full overflow-hidden bg-muted/30">
             <Image
               src={shop.bannerUrl}
-              alt={shopImageAlt(shop.name)}
+              alt={t("bannerAlt", { name: shop.name })}
               fill
               priority
               sizes="100vw"
-              className="object-cover"
+              className="object-contain"
             />
           </div>
         ) : (
-          <div className="h-24 w-full bg-gradient-to-br from-primary to-primary/70 md:h-32" />
+          <div className="aspect-[3/1] w-full bg-gradient-to-br from-primary to-primary/70" />
         )}
         <div className="flex items-center gap-4 p-4 md:p-6">
-          <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-border/40 md:size-20">
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-muted/30 ring-1 ring-border/40 md:size-20">
             {shop.logoUrl ? (
               <Image
                 src={shop.logoUrl}
-                alt={shopImageAlt(shop.name)}
+                alt={t("logoAlt", { name: shop.name })}
                 fill
                 sizes="80px"
-                className="object-cover"
+                className="object-contain"
               />
             ) : null}
           </div>
