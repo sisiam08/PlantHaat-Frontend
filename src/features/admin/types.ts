@@ -93,7 +93,6 @@ export interface AdminSellerDocument {
   id: string;
   sellerProfileId: string;
   type: SellerDocumentType;
-  fileKey: string;
   createdAt: string;
 }
 

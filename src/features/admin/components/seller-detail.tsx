@@ -343,7 +343,7 @@ export function SellerDetail({ id }: { id: string }) {
                               <img
                                 src={shop.logoUrl}
                                 alt={t("shopLogo")}
-                                className="size-16 rounded-lg border border-border object-cover"
+                                className="size-16 rounded-lg border border-border bg-muted/30 object-contain"
                               />
                             ) : (
                               <span>-</span>
@@ -359,7 +359,7 @@ export function SellerDetail({ id }: { id: string }) {
                               <img
                                 src={shop.bannerUrl}
                                 alt={t("shopBanner")}
-                                className="h-16 w-40 rounded-lg border border-border object-cover"
+                                className="h-16 w-40 rounded-lg border border-border bg-muted/30 object-contain"
                               />
                             ) : (
                               <span>-</span>

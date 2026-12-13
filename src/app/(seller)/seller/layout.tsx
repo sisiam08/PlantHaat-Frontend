@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { DevRibbon } from "@/components/layout/dev-ribbon";
 import { VerificationBanner } from "@/features/auth/components/verification-banner";
+import { SellerSessionSync } from "@/features/seller/components/seller-session-sync";
 import { SellerUnverified } from "@/features/seller/components/seller-unverified";
 import { requireSession } from "@/server/session";
 
@@ -17,6 +18,7 @@ export default async function SellerLayout({ children }: { children: ReactNode }
   return (
     <>
       <DevRibbon />
+      <SellerSessionSync role={user.role} sellerStatus={user.sellerStatus} />
       <DashboardShell role="seller" banner={<VerificationBanner />}>
         {gated ? <SellerUnverified /> : children}
       </DashboardShell>

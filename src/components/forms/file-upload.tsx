@@ -41,6 +41,8 @@ export interface FileUploadProps {
   onRemove?: () => void;
   onReplace?: () => void;
   className?: string;
+  /** Use a wide 3:1 preview for banners instead of the square thumbnail. */
+  previewAspect?: "square" | "banner";
 }
 
 function matchesAccept(file: File, accept: string | undefined): boolean {
@@ -83,6 +85,7 @@ export function FileUpload({
   onRemove,
   onReplace,
   className,
+  previewAspect = "square",
 }: FileUploadProps) {
   const t = useTranslations("common.upload");
   const generatedId = useId();
@@ -163,11 +166,16 @@ export function FileUpload({
         )}
       >
         {value ? (
-          <div className="flex items-start gap-3">
-            <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-background">
+          <div className="flex flex-wrap items-start gap-3">
+            <span
+              className={cn(
+                "grid shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted/30",
+                previewAspect === "banner" ? "aspect-[3/1] w-full max-w-xs" : "size-14",
+              )}
+            >
               {isImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={value.url ?? ""} alt="" className="size-full object-cover" />
+                <img src={value.url ?? ""} alt="" className="size-full object-contain" />
               ) : value.name.toLowerCase().endsWith(".pdf") ? (
                 <FileText aria-hidden className="size-6 text-muted-foreground" />
               ) : (

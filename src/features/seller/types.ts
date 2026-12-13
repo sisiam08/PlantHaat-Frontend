@@ -84,8 +84,8 @@ export interface UpdateShopStepInput {
   pickupDistrictId?: number;
   pickupThanaId?: string;
   shopAddress?: string;
-  logoUrl?: string;
-  bannerUrl?: string;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
 }
 export type AddDocumentInput = Schemas["AddDocumentDto"];
 
@@ -104,7 +104,12 @@ export type SellerShop = Schemas["SellerShopDto"] & {
   } | null;
   pickupDistrict?: { id: number; name: string } | null;
 };
-export type UpdateShopInput = Schemas["UpdateShopDto"] & {
+export type UpdateShopInput = Omit<
+  Schemas["UpdateShopDto"],
+  "logoUrl" | "bannerUrl"
+> & {
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
   acceptsCod?: boolean;
   acceptsAdvance?: boolean;
   freeDeliveryEnabled?: boolean;

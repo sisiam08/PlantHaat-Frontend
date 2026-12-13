@@ -614,8 +614,8 @@ export function ShopStep({
         pickupDistrictId: Number(values.pickupDistrictId),
         pickupThanaId: values.pickupThanaId || undefined,
         shopAddress: values.shopAddress,
-        logoUrl: values.logoUrl || undefined,
-        bannerUrl: values.bannerUrl || undefined,
+        logoUrl: values.logoUrl || null,
+        bannerUrl: values.bannerUrl || null,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.shop });
@@ -778,7 +778,10 @@ export function ShopStep({
           id="shopLogo"
           label={t("logoUrl")}
           buttonLabel={t("uploadLogo")}
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
+          maxSizeMb={5}
+          help={t("logoHelp")}
+          previewAspect="square"
           value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
           uploading={uploading === "logo"}
           onFiles={(files) => {
@@ -792,7 +795,10 @@ export function ShopStep({
           id="shopBanner"
           label={t("bannerUrl")}
           buttonLabel={t("uploadBanner")}
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
+          maxSizeMb={5}
+          help={t("bannerHelp")}
+          previewAspect="banner"
           value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
           uploading={uploading === "banner"}
           onFiles={(files) => {
@@ -906,6 +912,7 @@ function DocumentsStep({
           application.documents.map((doc) => (
             <div
               key={doc.id}
+              data-doc-type={doc.type}
               className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 text-sm"
             >
               <span className="font-medium">{t(`docType.${doc.type}`)}</span>

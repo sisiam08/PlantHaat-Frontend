@@ -36,8 +36,11 @@ export function DocumentViewer({
       setError(null);
       try {
         const { blob, contentType } = await fetchAdminSellerDocument(sellerId, id);
-        const url = URL.createObjectURL(blob);
-        urlsRef.current[id] = url;
+        const endpoint = `/api/v1/admin/sellers/${encodeURIComponent(sellerId)}/documents/${encodeURIComponent(id)}`;
+        const url = contentType.includes("pdf") ? endpoint : URL.createObjectURL(blob);
+        if (url.startsWith("blob:")) {
+          urlsRef.current[id] = url;
+        }
         setUrls((prev) => ({ ...prev, [id]: { url, type: contentType } }));
       } catch {
         setError(t("documentError"));
@@ -101,11 +104,9 @@ export function DocumentViewer({
               />
             ) : null}
             {loaded && isPdf ? (
-              <iframe
-                src={loaded.url}
-                title={tDoc(doc.type)}
-                className="h-80 w-full rounded-lg border border-border"
-              />
+              <p className="text-xs text-muted-foreground">
+                {t("openDocumentHint")}
+              </p>
             ) : null}
           </div>
         );

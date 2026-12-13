@@ -143,8 +143,8 @@ function ShopForm({ shop }: { shop: SellerShop }) {
       sellerApi.updateShop({
         name: values.name,
         description: values.description || undefined,
-        logoUrl: values.logoUrl || undefined,
-        bannerUrl: values.bannerUrl || undefined,
+        logoUrl: values.logoUrl || null,
+        bannerUrl: values.bannerUrl || null,
         phone: values.phone || undefined,
         district: values.district || undefined,
         pickupDistrictId: values.pickupDistrictId
@@ -337,7 +337,10 @@ function ShopForm({ shop }: { shop: SellerShop }) {
               <FileUpload
                 label={t("logoUrl")}
                 buttonLabel={t("uploadLogo")}
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
+                maxSizeMb={5}
+                help={t("logoHelp")}
+                previewAspect="square"
                 value={logoUrl ? { name: "logo", url: logoUrl, type: "image/*" } : null}
                 uploading={uploading === "logo"}
                 onFiles={(files) => {
@@ -350,7 +353,10 @@ function ShopForm({ shop }: { shop: SellerShop }) {
               <FileUpload
                 label={t("bannerUrl")}
                 buttonLabel={t("uploadBanner")}
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
+                maxSizeMb={5}
+                help={t("bannerHelp")}
+                previewAspect="banner"
                 value={bannerUrl ? { name: "banner", url: bannerUrl, type: "image/*" } : null}
                 uploading={uploading === "banner"}
                 onFiles={(files) => {

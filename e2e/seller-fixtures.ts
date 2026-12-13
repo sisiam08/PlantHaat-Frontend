@@ -9,6 +9,31 @@ import { BASE } from "./part4-helpers";
 export const LOG_PATH = join(tmpdir(), "opencode", "ph-test-api.log");
 export const SELLER_PASSWORD = "Str0ngPass1!";
 
+/** A valid one-page PDF used only by browser tests, so Chromium's viewer can render content. */
+export function testPdf(): Buffer {
+  const stream = "BT /F1 18 Tf 40 120 Td (PlantHaat Test Document) Tj ET";
+  const bodies = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  bodies.forEach((body, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${bodies.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) {
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${bodies.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
 export interface SellerAccount {
   email: string;
   password: string;
@@ -49,7 +74,7 @@ export async function uploadDocument(api: APIRequestContext, type: string) {
       file: {
         name: `${type.toLowerCase()}.pdf`,
         mimeType: "application/pdf",
-        buffer: Buffer.from("%PDF-1.4\n% safe test fixture\n"),
+        buffer: testPdf(),
       },
     },
   });

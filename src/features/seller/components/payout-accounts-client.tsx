@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -56,6 +56,9 @@ export function PayoutAccountsClient() {
   const open = searchParams.get("payout") === "new";
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  // A synchronous lock is required because a double-click can fire before the
+  // disabled submit button re-renders.
+  const submitLock = useRef(false);
 
   const accounts = useQuery({
     queryKey: queryKeys.seller.payoutAccounts,
@@ -87,26 +90,35 @@ export function PayoutAccountsClient() {
     defaultValues: { method: "BKASH", accountName: "", accountNumber: "", isDefault: false },
   });
 
+  const dialogHref = (nextOpen: boolean) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextOpen) {
+      params.set("payout", "new");
+    } else {
+      params.delete("payout");
+    }
+    const query = params.toString();
+    return query ? `${pathname}?${query}` : pathname;
+  };
+
   const openDialog = () => {
     form.reset({ method: "BKASH", accountName: "", accountNumber: "", isDefault: false });
     setFormError(null);
-    router.push(`${pathname}?payout=new`, { scroll: false });
+    router.push(dialogHref(true), { scroll: false });
   };
 
   const closeDialog = () => {
     form.reset({ method: "BKASH", accountName: "", accountNumber: "", isDefault: false });
     setFormError(null);
-    router.replace(pathname, { scroll: false });
+    router.replace(dialogHref(false), { scroll: false });
   };
 
   const create = useMutation({
     mutationFn: (values: Values) => sellerApi.createPayoutAccount(values),
     onSuccess: async () => {
-      form.reset({ method: "BKASH", accountName: "", accountNumber: "", isDefault: false });
-      setFormError(null);
       await queryClient.invalidateQueries({ queryKey: queryKeys.seller.payoutAccounts });
       toast.success(t("created"));
-      router.replace(pathname, { scroll: false });
+      closeDialog();
     },
     onError: (error) => {
       const apiError = toApiError(error);
@@ -136,10 +148,27 @@ export function PayoutAccountsClient() {
     onError: (error) => toastApiError(error, tErrors),
   });
 
-  const onCreate = form.handleSubmit((values) => {
+  useEffect(() => {
+    if (!create.isPending) submitLock.current = false;
+  }, [create.isPending]);
+
+  useEffect(() => {
+    if (form.formState.isSubmitted && !form.formState.isValid) {
+      submitLock.current = false;
+    }
+  }, [form.formState.isSubmitted, form.formState.isValid]);
+
+  const handleCreate = (values: Values) => {
     setFormError(null);
     create.mutate(values);
-  });
+  };
+  const onCreate = form.handleSubmit(handleCreate);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
+    void onCreate(event);
+  };
   const isDefault = useWatch({ control: form.control, name: "isDefault" });
   const items = accounts.data ?? [];
 
@@ -215,7 +244,7 @@ export function PayoutAccountsClient() {
             <DialogTitle>{t("add")}</DialogTitle>
             <DialogDescription>{t("dialogHint")}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2" noValidate>
+          <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
             <div className="grid gap-1.5">
               <Label htmlFor="payoutMethod">
                 {t("method")}

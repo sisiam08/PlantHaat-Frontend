@@ -14,6 +14,7 @@ import {
 } from "@/server/cookie-names";
 import { accessTokenExpiresAt, decodeAccessToken } from "@/server/jwt";
 import { RefreshError, refreshSession } from "@/server/refresh";
+import { BRANDING_ASSETS } from "@/lib/branding";
 
 const REFRESH_SKEW_MS = 30_000;
 const DEFAULT_ACCESS_MAX_AGE = 15 * 60;
@@ -167,6 +168,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return new NextResponse("Not Found", { status: 404 });
   }
 
+  // Keep the owner-provided Apple touch icon at its supplied path without
+  // duplicating or renaming it into the app directory. The favicon is served
+  // by Next from the owner's src/app/favicon.ico file convention.
+  if (request.nextUrl.pathname === "/apple-touch-icon.png") {
+    return NextResponse.redirect(new URL(BRANDING_ASSETS.appleTouch, request.url));
+  }
+
   if (isPrefetch(request)) {
     return NextResponse.next();
   }
@@ -190,8 +198,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       accessToken = tokens.accessToken;
       refreshAccessMaxAge = tokens.accessMaxAgeSeconds;
       refreshMaxAge = tokens.refreshMaxAgeSeconds;
-      // Grace-window replies do not rotate the refresh token; keep the cookie
-      // the winner already installed in the browser.
+      // Grace-window replies return the committed successor; if absent, keep
+      // the cookie the winner already installed in the browser.
       if (tokens.refreshToken) {
         refreshToken = tokens.refreshToken;
       }
@@ -221,27 +229,30 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  const applyRotatedCookies = (response: NextResponse): NextResponse => {
+    if (!rotated || !accessToken) return response;
+    response.cookies.set(ACCESS_COOKIE, accessToken, {
+      ...cookieOptions(),
+      maxAge: refreshAccessMaxAge ?? DEFAULT_ACCESS_MAX_AGE,
+    });
+    if (refreshToken) {
+      const refreshCookieMaxAge = refreshMaxAge ?? refreshAccessMaxAge;
+      response.cookies.set(REFRESH_COOKIE, refreshToken, {
+        ...cookieOptions(),
+        ...(refreshCookieMaxAge !== undefined ? { maxAge: refreshCookieMaxAge } : {}),
+      });
+    }
+    clearLegacyCookies(response);
+    return response;
+  };
+
   if (authEntry) {
     if (accessToken && !failedTransiently) {
       const role = decodeAccessToken(accessToken)?.role;
       const response = NextResponse.redirect(
         new URL(roleAwareReturnTo(role, safeAuthReturnTo(request)), request.url),
       );
-      if (rotated) {
-        response.cookies.set(ACCESS_COOKIE, accessToken, {
-          ...cookieOptions(),
-          maxAge: refreshAccessMaxAge ?? DEFAULT_ACCESS_MAX_AGE,
-        });
-        if (refreshToken) {
-          const refreshCookieMaxAge = refreshMaxAge ?? refreshAccessMaxAge;
-          response.cookies.set(REFRESH_COOKIE, refreshToken, {
-            ...cookieOptions(),
-            ...(refreshCookieMaxAge !== undefined ? { maxAge: refreshCookieMaxAge } : {}),
-          });
-        }
-        clearLegacyCookies(response);
-      }
-      return response;
+      return applyRotatedCookies(response);
     }
     return NextResponse.next();
   }
@@ -267,15 +278,50 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return sessionEndResponse(request);
   }
 
-  const role = accessToken ? decodeAccessToken(accessToken)?.role : undefined;
+  const isSellerApply = pathname === "/seller/apply" || pathname.startsWith("/seller/apply/");
+  const isSellerArea = pathname.startsWith("/seller") && !isSellerApply;
+  let role = accessToken ? decodeAccessToken(accessToken)?.role : undefined;
+
+  // The access-token role can lag a seller-role upgrade until the next refresh.
+  // The backend refresh reloads the current role from the database, so rotate
+  // once when entering the seller area with a non-seller claim. On a transient
+  // refresh failure, let the server layout enforce the DB-backed role instead
+  // of incorrectly redirecting a newly approved seller.
+  if (
+    isSellerArea &&
+    role !== "SELLER" &&
+    role !== "ADMIN" &&
+    refreshToken &&
+    !rotated &&
+    !failedTransiently
+  ) {
+    try {
+      const tokens = await refreshSession(refreshToken);
+      accessToken = tokens.accessToken;
+      refreshAccessMaxAge = tokens.accessMaxAgeSeconds;
+      refreshMaxAge = tokens.refreshMaxAgeSeconds;
+      if (tokens.refreshToken) {
+        refreshToken = tokens.refreshToken;
+      }
+      rotated = true;
+      role = decodeAccessToken(accessToken)?.role;
+    } catch (error) {
+      if (error instanceof RefreshError && error.kind === "transient") {
+        failedTransiently = true;
+      } else {
+        return sessionEndResponse(request);
+      }
+    }
+  }
+
   if (pathname.startsWith("/admin") && role !== "ADMIN") {
-    return NextResponse.redirect(new URL(roleHome(role), request.url));
+    return applyRotatedCookies(NextResponse.redirect(new URL(roleHome(role), request.url)));
   }
   // Customers may open the seller application while signed in; everything else
-  // under /seller needs a seller (or admin) role.
-  const isSellerApply = pathname === "/seller/apply" || pathname.startsWith("/seller/apply/");
-  if (pathname.startsWith("/seller") && !isSellerApply && role !== "SELLER" && role !== "ADMIN") {
-    return NextResponse.redirect(new URL(roleHome(role), request.url));
+  // under /seller needs a seller (or admin) role. The backend remains the
+  // source of truth for the role and seller approval.
+  if (isSellerArea && !failedTransiently && role !== "SELLER" && role !== "ADMIN") {
+    return applyRotatedCookies(NextResponse.redirect(new URL(roleHome(role), request.url)));
   }
 
   const requestHeaders = new Headers(request.headers);
@@ -291,20 +337,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (failedTransiently) {
     response.headers.set("x-auth-refresh", "transient");
   }
-  if (rotated && accessToken) {
-    response.cookies.set(ACCESS_COOKIE, accessToken, {
-      ...cookieOptions(),
-      maxAge: refreshAccessMaxAge ?? DEFAULT_ACCESS_MAX_AGE,
-    });
-    if (refreshToken) {
-      const refreshCookieMaxAge = refreshMaxAge ?? refreshAccessMaxAge;
-      response.cookies.set(REFRESH_COOKIE, refreshToken, {
-        ...cookieOptions(),
-        ...(refreshCookieMaxAge !== undefined ? { maxAge: refreshCookieMaxAge } : {}),
-      });
-    }
-    clearLegacyCookies(response);
-  }
+  applyRotatedCookies(response);
   return response;
 }
 
@@ -322,5 +355,6 @@ export const config = {
     "/login",
     "/register",
     "/register/seller",
+    "/apple-touch-icon.png",
   ],
 };

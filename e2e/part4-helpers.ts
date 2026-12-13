@@ -34,7 +34,9 @@ export async function loginApi(
     baseURL: API,
     extraHTTPHeaders: { Origin: BASE },
   });
-  const response = await context.post("/api/v1/auth/login", { data: account });
+  const response = await context.post("/api/v1/auth/login", {
+    data: { email: account.email, password: account.password },
+  });
   expect(response.ok()).toBeTruthy();
   return context;
 }
@@ -46,7 +48,7 @@ export async function loginBrowser(
 ) {
   await context.addCookies([{ name: "NEXT_LOCALE", value: locale, domain: "localhost", path: "/" }]);
   const response = await context.request.post(`${BASE}/api/v1/auth/login`, {
-    data: account,
+    data: { email: account.email, password: account.password },
     headers: { origin: BASE },
   });
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();

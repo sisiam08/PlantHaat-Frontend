@@ -18,9 +18,8 @@ export class RefreshError extends Error {
 
 export interface RefreshedTokens {
   accessToken: string;
-  /** Only present when the backend rotated the refresh token. A grace-window
-   * reply deliberately returns access only; callers must keep the current
-   * refresh cookie in that case. */
+  /** The backend returns the committed successor on a grace reply. Keep the
+   * current refresh cookie if a response omits it. */
   refreshToken?: string;
   accessTokenExpiresAt?: number;
   accessMaxAgeSeconds?: number;
