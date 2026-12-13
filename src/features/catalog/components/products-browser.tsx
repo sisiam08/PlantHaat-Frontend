@@ -3,8 +3,15 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowUp, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -77,30 +84,56 @@ function apiParamsOf(query: ProductQuery): Record<string, unknown> {
   return params;
 }
 
-/** Reads/writes catalog filters in the URL (source of truth). */
-function useCatalogParams() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const query = useMemo(
-    () => parseProductQuery(Object.fromEntries(searchParams.entries()) as SearchParams),
-    [searchParams],
+function queryFromLocation(): ProductQuery {
+  return parseProductQuery(
+    Object.fromEntries(new URLSearchParams(window.location.search).entries()) as SearchParams,
   );
+}
 
-  const update = useCallback(
-    (mutate: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
-      mutate(params);
-      params.delete("page");
-      const qs = params.toString();
-      const next = qs ? `${pathname}?${qs}` : pathname;
-      const current = searchParams.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
-      if (next === current) return;
+interface CatalogParamsValue {
+  query: ProductQuery;
+  update: (mutate: (params: URLSearchParams) => void) => void;
+  setParam: (key: string, value: string | undefined) => void;
+  setList: (key: string, values: string[]) => void;
+  toggleListValue: (key: string, value: string) => void;
+}
 
-      router.replace(next, { scroll: false });
-    },
-    [router, pathname, searchParams],
-  );
+const CatalogParamsContext = createContext<CatalogParamsValue | null>(null);
+
+/**
+ * Catalog filters live in client state and are mirrored to the URL with
+ * history.replaceState. This keeps deep links and back/forward working while
+ * avoiding a server round-trip (RSC navigation) on every filter change.
+ */
+function useCatalogParamsState(initialQuery: ProductQuery): CatalogParamsValue {
+  const [query, setQuery] = useState<ProductQuery>(initialQuery);
+
+  useEffect(() => {
+    const onPop = () => setQuery(queryFromLocation());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // External navigations (header search, category links) re-render the server
+  // route with a new initialQuery but fire no popstate; adopt that state.
+  const initialSignature = useMemo(() => signatureOf(initialQuery), [initialQuery]);
+  const [appliedInitial, setAppliedInitial] = useState(initialSignature);
+  if (appliedInitial !== initialSignature) {
+    setAppliedInitial(initialSignature);
+    setQuery(initialQuery);
+  }
+
+  const update = useCallback((mutate: (params: URLSearchParams) => void) => {
+    const params = new URLSearchParams(window.location.search);
+    mutate(params);
+    params.delete("page");
+    const qs = params.toString();
+    const next = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (next === current) return;
+    window.history.replaceState(window.history.state, "", next);
+    setQuery(parseProductQuery(Object.fromEntries(params.entries()) as SearchParams));
+  }, []);
 
   const setParam = useCallback(
     (key: string, value: string | undefined) => {
@@ -138,7 +171,13 @@ function useCatalogParams() {
     [update],
   );
 
-  return { query, searchParams, update, setParam, setList, toggleListValue };
+  return { query, update, setParam, setList, toggleListValue };
+}
+
+function useCatalogParams(): CatalogParamsValue {
+  const value = useContext(CatalogParamsContext);
+  if (!value) throw new Error("useCatalogParams must be used inside ProductsBrowser");
+  return value;
 }
 
 function PriceRange({
@@ -664,16 +703,20 @@ export function ProductsBrowser({
   locale,
   initialPage,
   initialSignature,
+  initialQuery,
 }: {
   categories: CategoryFilterOption[];
   locale: string;
   /** Server-rendered first page (skipped when it does not match the URL). */
   initialPage?: CatalogPage;
   initialSignature?: string;
+  /** URL query parsed on the server; seeds the client filter state. */
+  initialQuery: ProductQuery;
 }) {
   const t = useTranslations("catalog");
   const tp = useTranslations("product");
-  const { query } = useCatalogParams();
+  const params = useCatalogParamsState(initialQuery);
+  const { query } = params;
   const sentinelRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -776,6 +819,7 @@ export function ProductsBrowser({
         : undefined;
 
   return (
+    <CatalogParamsContext.Provider value={params}>
     <PageContainer className="gap-8 lg:grid-cols-[280px_1fr]">
       <aside className="hidden lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:block lg:self-start">
         <div className="grid max-h-[calc(100dvh-7rem)] gap-4 overflow-y-auto rounded-xl border border-border/60 bg-card p-4 shadow-[var(--shadow-soft)]">
@@ -940,6 +984,7 @@ export function ProductsBrowser({
         </button>
       ) : null}
     </PageContainer>
+    </CatalogParamsContext.Provider>
   );
 }
 

@@ -123,6 +123,7 @@ async function ProductsSection({ searchParams }: { searchParams: Promise<SearchP
       locale={locale}
       initialPage={initialPage}
       initialSignature={signatureOf(query)}
+      initialQuery={query}
     />
   );
 }
