@@ -22,11 +22,6 @@ export const ordersApi = {
     apiPost<unknown>(`/orders/shop-orders/${encodeURIComponent(shopOrderId)}/cancel`, {}).then(
       () => undefined,
     ),
-  requestCancellation: (shopOrderId: string, reason: string) =>
-    apiPost<unknown>(
-      `/orders/shop-orders/${encodeURIComponent(shopOrderId)}/cancellation-request`,
-      { reason },
-    ).then(() => undefined),
 };
 
 export const orderSettlementApi = {

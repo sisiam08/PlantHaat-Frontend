@@ -25,7 +25,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastApiError } from "@/features/auth/components/error-toast";
@@ -36,6 +35,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { paymentsApi } from "@/features/payments/api";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { orderSettlementApi, ordersApi } from "../api";
+import { isCustomerCancellable } from "../cancel-policy";
 import { refundsApi, type CustomerRefundCase } from "../refund-case-api";
 import { RefundCasePanel } from "./refund-case-panel";
 import type { ShopOrderView } from "../types";
@@ -52,8 +52,11 @@ export function OrderDetail({
   const tErrors = useTranslations("errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const [reasonFor, setReasonFor] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const order = useQuery({
     queryKey: queryKeys.order(orderId),
@@ -76,17 +79,6 @@ export function OrderDetail({
     onSuccess: refresh,
     onError: (error) => toastApiError(error, tErrors),
   });
-  const requestCancellation = useMutation({
-    mutationFn: ({ id, reason: text }: { id: string; reason: string }) =>
-      ordersApi.requestCancellation(id, text),
-    onSuccess: async () => {
-      setReasonFor(null);
-      setReason("");
-      toast.success(t("cancellationRequested"));
-      await refresh();
-    },
-    onError: (error) => toastApiError(error, tErrors),
-  });
 
   if (order.isLoading) {
     return <Skeleton className="h-52 w-full rounded-2xl" />;
@@ -96,6 +88,7 @@ export function OrderDetail({
   }
 
   const detail = order.data;
+  const canCancel = (status: string) => isCustomerCancellable(status, detail.createdAt, now);
 
   return (
     <div className="grid gap-5">
@@ -127,12 +120,12 @@ export function OrderDetail({
           locale={locale}
           t={t}
           cancelling={cancel.isPending}
+          canCancel={canCancel(shopOrder.status)}
           onCancel={() => {
             if (window.confirm(t("cancelConfirm"))) {
               cancel.mutate(shopOrder.id);
             }
           }}
-          onRequest={() => setReasonFor(shopOrder.id)}
           earlyRelease={earlyRelease}
           paymentMethod={detail.paymentMethod}
           refundCases={(refundCases.data ?? []).filter(
@@ -179,27 +172,6 @@ export function OrderDetail({
           ) : null}
         </CardContent>
       </Card>
-
-      {reasonFor ? (
-        <Card className="rounded-2xl">
-          <CardContent className="grid gap-3">
-            <p className="font-medium">{t("cancellationReason")}</p>
-            <Input value={reason} onChange={(event) => setReason(event.target.value)} />
-            <div className="flex gap-2">
-              <Button
-                variant="cta"
-                disabled={reason.trim().length < 3 || requestCancellation.isPending}
-                onClick={() => requestCancellation.mutate({ id: reasonFor, reason: reason.trim() })}
-              >
-                {t("submitCancellation")}
-              </Button>
-              <Button variant="ghost" onClick={() => setReasonFor(null)}>
-                {t("cancelConfirmNo")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }
@@ -311,7 +283,7 @@ function ShopOrderCard({
   t,
   cancelling,
   onCancel,
-  onRequest,
+  canCancel,
   earlyRelease,
   paymentMethod,
   refundCases,
@@ -323,7 +295,7 @@ function ShopOrderCard({
   t: (key: string, values?: Record<string, string | number>) => string;
   cancelling: boolean;
   onCancel: () => void;
-  onRequest: () => void;
+  canCancel: boolean;
   earlyRelease: boolean;
   paymentMethod: string;
   refundCases?: CustomerRefundCase[];
@@ -420,35 +392,10 @@ function ShopOrderCard({
         </div>
 
         <Separator />
-        <div className="grid gap-1 text-sm">
-          <div className="flex justify-between">
-            <span>{t("itemsSubtotal")}</span>
-            <span>
-              <Price value={shopOrder.subtotal} locale={locale} size="sm" />
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span>{t("delivery")}</span>
-            <span>
-              <Price value={shopOrder.deliveryCharge} locale={locale} size="sm" />
-            </span>
-          </div>
-          <div className="flex justify-between font-semibold">
-            <span>{t("total")}</span>
-            <span>
-              <Price value={shopOrder.total} locale={locale} size="sm" />
-            </span>
-          </div>
-        </div>
 
-        {shopOrder.status === "PENDING" ? (
+        {canCancel ? (
           <Button variant="outline" disabled={cancelling} onClick={onCancel}>
             {t("cancel")}
-          </Button>
-        ) : null}
-        {shopOrder.status === "CONFIRMED" || shopOrder.status === "PACKED" ? (
-          <Button variant="outline" onClick={onRequest}>
-            {t("cancellationRequest")}
           </Button>
         ) : null}
         {shopOrder.status === "DELIVERED" ? (
@@ -456,11 +403,6 @@ function ShopOrderCard({
             shopOrder={shopOrder}
             earlyRelease={earlyRelease}
           />
-        ) : null}
-        {shopOrder.status === "SHIPPED" || shopOrder.status === "FAILED_DELIVERY" ? (
-          <Button asChild variant="ghost" size="sm">
-            <Link href={`/complaints/new?shopOrderId=${shopOrder.id}`}>{t("reportProblem")}</Link>
-          </Button>
         ) : null}
       </CardContent>
     </Card>
