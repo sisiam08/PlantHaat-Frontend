@@ -89,6 +89,7 @@ export function CheckoutSummary({
                     unitPrice={item.unitPrice}
                     lineTotal={item.lineTotal}
                     locale={locale}
+                    hidePlaceholderVariant
                   />
                 ))}
                 <div className="flex justify-between gap-3 text-xs text-muted-foreground">

@@ -6,7 +6,7 @@ import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -23,17 +23,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type AddressView, type CreateAddressInput } from "@/features/addresses/api";
-import {
-  FormField,
-  RequiredMark,
-} from "@/features/auth/components/form-field";
-import { toastApiError } from "@/features/auth/components/error-toast";
+import { accountApi } from "@/features/account/api";
+import { useAuth } from "@/features/auth/auth-provider";
+import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
+import { FormField } from "@/features/auth/components/form-field";
 import { cartApi } from "@/features/cart/api";
+import { getRememberedDistrictId, getRememberedThanaId } from "@/features/cart/district-store";
+import { cartQuoteKey } from "@/features/cart/query-key";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
+import { SearchableSelect } from "@/features/locations/searchable-select";
 import { clearGuestCart, markGuestCartHandled } from "@/features/cart/guest-cart";
 import type { CartView } from "@/features/cart/types";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -42,6 +43,7 @@ import type { District } from "@/lib/api/types";
 import { Price } from "@/components/product/price";
 import { cn } from "@/lib/utils";
 import { checkoutApi } from "../api";
+import { resolveCheckoutDistrict } from "../district";
 import { CheckoutSummary } from "./checkout-summary";
 
 interface PriceChangeLine {
@@ -82,7 +84,10 @@ export interface CheckoutInitialData {
   settings?: Record<string, unknown>;
   previewCart?: CartView;
   districtId?: number;
+  customerPhone?: string | null;
 }
+
+const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 
 export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const t = useTranslations("checkout");
@@ -93,12 +98,31 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user, refreshUser } = useAuth();
   const idempotencyKey = useRef<string>(crypto.randomUUID());
   const expectedGrandTotal = useRef<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [priceChange, setPriceChange] = useState<PriceChangeDetails | null>(null);
   const [deliveryChange, setDeliveryChange] = useState<DeliveryChangeDetails | null>(null);
+  const [rememberedDistrictId, setRememberedDistrictId] = useState<number | null>(null);
+  const [rememberedThanaId, setRememberedThanaId] = useState<string | null>(null);
+  const initialDistrictId = initial?.districtId ?? null;
+  const accountPhone = (user?.phone ?? initial?.customerPhone ?? "").trim();
+  const hasAccountPhone = BD_PHONE.test(accountPhone);
+
+  // Carry the district the customer already selected on the cart into checkout.
+  // Read it after mount so server and client markup match.
+  useEffect(() => {
+    const district = getRememberedDistrictId();
+    const thana = getRememberedThanaId();
+    const frame = requestAnimationFrame(() => {
+      setRememberedDistrictId(district);
+      setRememberedThanaId(thana);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const addresses = useQuery({
     queryKey: queryKeys.addresses,
@@ -122,11 +146,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
 
   const addressSchema = z
     .object({
-      recipientName: z.string().trim().min(1, t("required")),
-      phone: z
-        .string()
-        .trim()
-        .regex(/^(?:\+?88)?01[3-9]\d{8}$/, t("invalidPhone")),
+      phone: z.string().trim().optional(),
       districtId: z.string().min(1, t("required")),
       thanaId: z.string(),
       area: z.string().trim().min(1, t("required")),
@@ -134,6 +154,20 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
       postalCode: z.string().trim().max(10).optional(),
     })
     .superRefine((values, ctx) => {
+      const phone = values.phone?.trim() ?? "";
+      if (!hasAccountPhone && !phone) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phone"],
+          message: t("required"),
+        });
+      } else if (phone && !BD_PHONE.test(phone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phone"],
+          message: t("invalidPhone"),
+        });
+      }
       const district = districts.data?.find(
         (entry) => String(entry.id) === values.districtId,
       );
@@ -150,7 +184,6 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const form = useForm<AddressForm>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
-      recipientName: "",
       phone: "",
       districtId: "",
       thanaId: "",
@@ -170,6 +203,53 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     enabled: formRequiresThana && formDistrictId !== "",
     staleTime: 60 * 60 * 1000,
   });
+  const formThanaId = useWatch({ control: form.control, name: "thanaId" });
+  const formVisible = !addresses.isLoading && showForm;
+  const prefilledForOpen = useRef(false);
+
+  // Prefill the new-address form from the address/district already in context
+  // so the customer does not have to choose it again.
+  useEffect(() => {
+    if (!formVisible) {
+      prefilledForOpen.current = false;
+      return;
+    }
+    if (prefilledForOpen.current) return;
+    if (form.getValues("districtId")) {
+      prefilledForOpen.current = true;
+      return;
+    }
+    const preferred = resolveCheckoutDistrict({
+      selectedAddress,
+      formVisible: false,
+      formDistrictId: "",
+      formThanaId: "",
+      rememberedDistrictId,
+      rememberedThanaId,
+      initialDistrictId,
+    });
+    if (preferred.districtId <= 0) return;
+    prefilledForOpen.current = true;
+    form.setValue("districtId", String(preferred.districtId));
+    if (preferred.thanaId) form.setValue("thanaId", preferred.thanaId);
+  }, [
+    formVisible,
+    selectedAddress,
+    rememberedDistrictId,
+    rememberedThanaId,
+    initialDistrictId,
+    form,
+  ]);
+
+  const quoteDistrict = resolveCheckoutDistrict({
+    selectedAddress,
+    formVisible,
+    formDistrictId: formDistrictId ?? "",
+    formThanaId: formThanaId ?? "",
+    rememberedDistrictId,
+    rememberedThanaId,
+    initialDistrictId,
+  });
 
   const publicSettings = useQuery({
     queryKey: ["settings", "public"],
@@ -182,17 +262,13 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   // The delivery-neutral preview (or the previous quote) keeps the summary
   // painted while the district-scoped quote refreshes; heights never collapse.
   const cart = useQuery({
-    queryKey: [
-      ...queryKeys.cart,
-      selectedAddress?.districtId ?? 0,
-      selectedAddress?.thanaId ?? "none",
-    ],
+    queryKey: cartQuoteKey(quoteDistrict.districtId, quoteDistrict.thanaId),
     queryFn: () =>
       cartApi.get(
-        selectedAddress?.districtId,
-        selectedAddress?.thanaId ?? undefined,
+        quoteDistrict.districtId || undefined,
+        quoteDistrict.thanaId,
       ),
-    enabled: Boolean(selectedAddress),
+    enabled: quoteDistrict.districtId > 0,
     placeholderData: (previous: CartView | undefined) => previous ?? initial?.previewCart,
     staleTime: 30_000,
   });
@@ -211,15 +287,29 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
       setSelectedId(address.id);
       setShowForm(false);
+      setFormError(null);
       form.reset();
     },
-    onError: (error) => toastApiError(error, tErrors),
+    onError: (error) => {
+      setFormError(apiErrorMessage(error, tErrors));
+      toastApiError(error, tErrors);
+    },
   });
 
   const codEnabled = publicSettings.data?.["payment.cod.enabled"] !== false;
   const codMax = Number(publicSettings.data?.["order.codMaxAmount"] ?? 0);
   const codOverLimit = codMax > 0 && Number(cart.data?.grandTotal ?? 0) > codMax;
   const shops = cart.data?.shops ?? [];
+  const districtOptions = (districts.data ?? []).map((district) => ({
+    value: String(district.id),
+    label: locale === "bn" ? district.nameBn : district.name,
+    searchText: `${district.name} ${district.nameBn} ${district.division ?? ""}`,
+  }));
+  const thanaOptions = selectableThanas(formThanas.data ?? []).map((thana) => ({
+    value: thana.id,
+    label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
+    searchText: `${thana.name} ${thana.nameBn ?? ""}`,
+  }));
   const codAllowedByShops = shops.length > 0 && shops.every((shop) => shop.codAllowed !== false);
   const advanceAllowedByShops =
     shops.length > 0 && shops.every((shop) => shop.advanceAllowed !== false);
@@ -306,10 +396,28 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     placeOrder.mutate();
   };
 
-  const onSubmitAddress = form.handleSubmit((values) => {
+  const onSubmitAddress = form.handleSubmit(async (values) => {
+    setFormError(null);
+    let phone: string | undefined;
+    if (!hasAccountPhone) {
+      phone = values.phone?.trim();
+      if (!phone) {
+        form.setError("phone", { type: "required", message: t("required") });
+        return;
+      }
+      try {
+        await accountApi.updateProfile({ phone });
+        await refreshUser();
+      } catch (error) {
+        const message = apiErrorMessage(error, tErrors);
+        form.setError("phone", { type: "server", message });
+        setFormError(message);
+        toastApiError(error, tErrors);
+        return;
+      }
+    }
     createAddress.mutate({
-      recipientName: values.recipientName,
-      phone: values.phone,
+      ...(phone ? { phone } : {}),
       districtId: Number(values.districtId),
       thanaId: values.thanaId || undefined,
       area: values.area,
@@ -326,21 +434,22 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
         <section data-checkout-section className="grid content-start gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{t("address")}</h2>
-            {list.length > 0 ? (
-              <Button variant="outline" size="sm" onClick={() => setShowForm((value) => !value)}>
-                {t("addNewAddress")}
+            {!addresses.isLoading && !formVisible ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setFormError(null);
+                  setShowForm(true);
+                }}
+              >
+                {list.length > 0 ? t("addNewAddress") : t("addDeliveryAddress")}
               </Button>
             ) : null}
           </div>
 
           <div data-section-cards className="grid gap-3">
             {addresses.isLoading ? <AddressCardsSkeleton /> : null}
-
-            {!addresses.isLoading && list.length === 0 && !showForm ? (
-              <Button variant="outline" onClick={() => setShowForm(true)}>
-                {t("addNewAddress")}
-              </Button>
-            ) : null}
 
             {!addresses.isLoading && list.map((address) => (
               <div
@@ -407,91 +516,60 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               </Link>
             </div>
           ) : null}
-          {!addresses.isLoading && (showForm || list.length === 0) ? (
+          {formVisible ? (
             <Card data-section-card className="rounded-2xl [--card-spacing:0px]">
               <CardContent className="p-4">
                 <form onSubmit={onSubmitAddress} className="grid gap-3" noValidate>
-                  <FormField
-                    label={t("recipientName")}
+                  {!hasAccountPhone ? (
+                    <FormField
+                      label={t("phone")}
+                      required
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="01XXXXXXXXX"
+                      error={form.formState.errors.phone?.message}
+                      {...form.register("phone")}
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t("accountPhoneNote", { phone: accountPhone })}
+                    </p>
+                  )}
+                  <SearchableSelect
+                    id="districtId"
+                    label={t("district")}
                     required
-                    autoComplete="name"
-                    error={form.formState.errors.recipientName?.message}
-                    {...form.register("recipientName")}
+                    value={formDistrictId ?? ""}
+                    onChange={(value) => {
+                      form.setValue("districtId", value, { shouldValidate: true });
+                      form.setValue("thanaId", "");
+                    }}
+                    options={districtOptions}
+                    placeholder={t("district")}
+                    searchLabel={tCommon("searchLocation", { location: t("district") })}
+                    emptyLabel={tCommon("noLocationMatch", { location: t("district") })}
+                    error={form.formState.errors.districtId?.message}
+                    errorId="districtId-error"
                   />
-                  <FormField
-                    label={t("phone")}
-                    required
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="01XXXXXXXXX"
-                    error={form.formState.errors.phone?.message}
-                    {...form.register("phone")}
-                  />
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="districtId">
-                      {t("district")}
-                      <RequiredMark />
-                    </Label>
-                    <select
-                      id="districtId"
-                      aria-required
-                      aria-invalid={form.formState.errors.districtId ? true : undefined}
-                      aria-describedby={
-                        form.formState.errors.districtId ? "districtId-error" : undefined
-                      }
-                      className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      value={formDistrictId}
-                      onChange={(event) => {
-                        form.setValue("districtId", event.target.value, {
-                          shouldValidate: true,
-                        });
-                        form.setValue("thanaId", "");
-                      }}
-                    >
-                      <option value="">{t("district")}</option>
-                      {(districts.data ?? []).map((district) => (
-                        <option key={district.id} value={district.id}>
-                          {locale === "bn" ? district.nameBn : district.name}
-                        </option>
-                      ))}
-                    </select>
-                    {form.formState.errors.districtId ? (
-                      <p id="districtId-error" className="text-sm text-destructive">
-                        {form.formState.errors.districtId.message}
-                      </p>
-                    ) : null}
-                  </div>
 
                   {formRequiresThana ? (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="thanaId">
-                        {t("thana")}
-                        <RequiredMark />
-                      </Label>
-                      <select
-                        id="thanaId"
-                        aria-required
-                        aria-invalid={form.formState.errors.thanaId ? true : undefined}
-                        aria-describedby={
-                          form.formState.errors.thanaId ? "thanaId-error" : undefined
-                        }
-                        className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                        {...form.register("thanaId")}
-                      >
-                        <option value="">{t("selectThana")}</option>
-                        {selectableThanas(formThanas.data ?? []).map((thana) => (
-                          <option key={thana.id} value={thana.id}>
-                            {locale === "bn" && thana.nameBn ? thana.nameBn : thana.name}
-                          </option>
-                        ))}
-                      </select>
-                      {form.formState.errors.thanaId ? (
-                        <p id="thanaId-error" className="text-sm text-destructive">
-                          {form.formState.errors.thanaId.message}
-                        </p>
-                      ) : null}
-                    </div>
+                    <SearchableSelect
+                      key={`checkout-thana-${formDistrictId}`}
+                      id="thanaId"
+                      label={t("thana")}
+                      required
+                      value={formThanaId ?? ""}
+                      onChange={(value) => {
+                        form.setValue("thanaId", value, { shouldValidate: true });
+                      }}
+                      options={thanaOptions}
+                      placeholder={t("selectThana")}
+                      searchLabel={tCommon("searchLocation", { location: t("thana") })}
+                      emptyLabel={tCommon("noLocationMatch", { location: t("thana") })}
+                      error={form.formState.errors.thanaId?.message}
+                      errorId="thanaId-error"
+                    />
                   ) : null}
 
                   <FormField
@@ -515,9 +593,27 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                     error={form.formState.errors.postalCode?.message}
                     {...form.register("postalCode")}
                   />
-                  <Button type="submit" variant="cta" disabled={createAddress.isPending}>
-                    {t("saveAddress")}
-                  </Button>
+                  {formError ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {formError}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" variant="cta" disabled={createAddress.isPending}>
+                      {t("saveAddress")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setShowForm(false);
+                        setFormError(null);
+                        form.reset();
+                      }}
+                    >
+                      {t("cancel")}
+                    </Button>
+                  </div>
                 </form>
               </CardContent>
             </Card>

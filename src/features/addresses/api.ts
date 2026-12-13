@@ -36,8 +36,10 @@ export interface AddressView {
 
 export interface CreateAddressInput {
   label?: string;
-  recipientName: string;
-  phone: string;
+  /** Optional: the server uses the authenticated account name when omitted. */
+  recipientName?: string;
+  /** Optional: the server uses the authenticated account phone when omitted. */
+  phone?: string;
   districtId: number;
   thanaId?: string;
   area: string;

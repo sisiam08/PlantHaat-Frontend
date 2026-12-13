@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-provider";
 import { cartApi } from "@/features/cart/api";
+import { cartLineCount, guestCartLineCount } from "@/features/cart/line-count";
 import { useGuestCart } from "@/features/cart/use-guest-cart";
 import { queryKeys } from "@/lib/api/query-keys";
 
@@ -25,10 +26,10 @@ export function CartLink() {
   });
 
   const count = canUseCart
-    ? (cart.data?.itemCount ?? 0)
+    ? cartLineCount(cart.data)
     : user
       ? 0
-      : guest.reduce((sum, line) => sum + line.quantity, 0);
+      : guestCartLineCount(guest);
   const label = count > 0 ? t("cartAria", { count }) : t("cartEmptyAria");
 
   return (

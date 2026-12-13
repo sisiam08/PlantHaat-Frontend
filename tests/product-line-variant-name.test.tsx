@@ -45,7 +45,7 @@ const messages = {
   },
 };
 
-function renderLine(variantName: string) {
+function renderLine(variantName: string, hidePlaceholderVariant = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ProductLine
@@ -55,6 +55,7 @@ function renderLine(variantName: string) {
         unitPrice="100"
         lineTotal="100"
         locale="en"
+        hidePlaceholderVariant={hidePlaceholderVariant}
       />
     </NextIntlClientProvider>,
   );
@@ -71,5 +72,48 @@ describe("order/checkout product line variant names", () => {
     renderLine("[object Object]");
     expect(screen.getByText(/Standard/)).toBeInTheDocument();
     expect(screen.queryByText(/\[object/)).not.toBeInTheDocument();
+  });
+
+  it("hides placeholder variants when requested", () => {
+    const { rerender } = renderLine("Standard", true);
+    expect(screen.queryByText(/Standard/)).not.toBeInTheDocument();
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ProductLine
+          name="Test Pot"
+          variantName="Default"
+          quantity={1}
+          unitPrice="100"
+          lineTotal="100"
+          locale="en"
+          hidePlaceholderVariant
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByText(/Default/)).not.toBeInTheDocument();
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ProductLine
+          name="Test Pot"
+          variantName=""
+          quantity={1}
+          unitPrice="100"
+          lineTotal="100"
+          locale="en"
+          hidePlaceholderVariant
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByText(/Standard/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a genuine variant such as 100ml visible", () => {
+    renderLine("100ml", true);
+    expect(screen.getByText(/100ml/)).toBeInTheDocument();
+  });
+
+  it("uses smaller secondary quantity metadata", () => {
+    renderLine("100ml");
+    expect(document.querySelector("[data-quantity-line]")).toHaveClass("text-[0.7rem]");
   });
 });

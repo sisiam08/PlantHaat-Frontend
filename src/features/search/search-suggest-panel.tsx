@@ -9,6 +9,7 @@ import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/componen
 import { Price } from "@/components/product/price";
 import { PLANT_PLACEHOLDER } from "@/lib/images/cloudinary-loader";
 import { categoryImageAlt, productImageAlt, shopImageAlt } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 import { EMPTY_SUGGESTIONS, fetchSearchSuggestions, type SuggestPayload } from "./api";
 import {
   removeRecentSearch,
@@ -51,12 +52,22 @@ function PlantThumbFallback({ alt }: { alt: string }) {
   );
 }
 
-function Thumb({ src, alt, fallback }: { src: string | null; alt: string; fallback: ReactNode }) {
+function Thumb({
+  src,
+  alt,
+  fallback,
+  fit = "cover",
+}: {
+  src: string | null;
+  alt: string;
+  fallback: ReactNode;
+  fit?: "cover" | "contain";
+}) {
   return (
     <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-muted/50">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className="size-full object-cover" />
+        <img src={src} alt={alt} className={cn("size-full", fit === "contain" ? "object-contain" : "object-cover")} />
       ) : (
         fallback
       )}
@@ -264,6 +275,7 @@ export default function SearchSuggestPanel({ query, onPickQuery, onNavigate }: P
                         src={shop.logoUrl}
                         alt={shopImageAlt(shop.name)}
                         fallback={<Store aria-hidden className="size-4" />}
+                        fit="contain"
                       />
                       <span className="min-w-0 flex-1 truncate">
                         <Highlight text={shop.name} query={trimmed} />

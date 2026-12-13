@@ -325,9 +325,13 @@ export function formatVariantName({
     .join(" · ");
 }
 
+export function isPlaceholderVariantName(name: string | null | undefined): boolean {
+  const trimmed = (name ?? "").trim();
+  return trimmed === "" || /^(?:standard|default|option\s*\d+|variant\s*\d+)$/i.test(trimmed);
+}
+
 /** Guard used by rendering tests: no JSON, object leaks, i18n keys or raw codes. */
-export function containsRawSpecText(text: string): boolean {
-  if (/[{}]/.test(text) || /\[object/i.test(text) || /productKinds\./i.test(text)) {
+export function containsRawSpecText(text: string): boolean {  if (/[{}]/.test(text) || /\[object/i.test(text) || /productKinds\./i.test(text)) {
     return true;
   }
   const codes = text.match(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g) ?? [];

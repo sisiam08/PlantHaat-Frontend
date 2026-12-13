@@ -4,6 +4,7 @@ import { serverGet } from "@/server/backend";
 import { readAuthCookies } from "@/server/cookies";
 import { ApiError } from "@/lib/api/common";
 import type { AddressView } from "@/features/addresses/api";
+import type { PublicUser } from "@/lib/api/types";
 import type { CartView } from "./types";
 
 export interface CartServerData {
@@ -50,6 +51,7 @@ export interface CheckoutServerData {
    */
   previewCart?: CartView;
   districtId: number;
+  customerPhone?: string | null;
 }
 
 /**
@@ -63,10 +65,11 @@ export async function getCheckoutServerData(): Promise<CheckoutServerData> {
     return { signedIn: false, districtId: 0 };
   }
   try {
-    const [addresses, settings, previewCart] = await Promise.all([
+    const [addresses, settings, previewCart, me] = await Promise.all([
       serverGet<AddressView[]>("/addresses", { token }),
       serverGet<Record<string, unknown>>("/settings/public", { token }),
       serverGet<CartView>("/cart", { token }).catch(() => undefined),
+      serverGet<PublicUser>("/auth/me", { token }).catch(() => undefined),
     ]);
     const list = addresses.data ?? [];
     const selected = list.find((address) => address.isDefault) ?? list[0];
@@ -76,6 +79,7 @@ export async function getCheckoutServerData(): Promise<CheckoutServerData> {
       settings: settings.data,
       previewCart: previewCart?.data,
       districtId: selected?.districtId ?? 0,
+      customerPhone: me?.data?.phone ?? null,
     };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {

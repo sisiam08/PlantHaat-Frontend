@@ -23,7 +23,7 @@ export function ShopCardHeader({
   return (
     <div className="flex items-center gap-3">
       <Avatar className="size-10 rounded-xl border border-border/60">
-        <AvatarImage src={shop.logoUrl ?? undefined} alt={shop.name} />
+        <AvatarImage src={shop.logoUrl ?? undefined} alt={shop.name} className="object-contain" />
         <AvatarFallback className="rounded-xl bg-primary/10 text-primary">
           {shop.name.slice(0, 1)}
         </AvatarFallback>

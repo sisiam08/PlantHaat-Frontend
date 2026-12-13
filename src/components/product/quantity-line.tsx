@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { formatCount } from "@/lib/format/number";
+import { isPlaceholderVariantName } from "@/lib/format/product-specs";
 import { cn } from "@/lib/utils";
 
 import { Price } from "./price";
@@ -31,7 +32,7 @@ export function QuantityLine({
     <span
       data-quantity-line
       className={cn(
-        "inline-flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground",
+        "inline-flex flex-wrap items-baseline gap-x-1.5 text-[0.7rem] text-muted-foreground",
         className,
       )}
     >
@@ -62,6 +63,7 @@ export function ProductLine({
   lineTotal,
   locale,
   className,
+  hidePlaceholderVariant = false,
 }: {
   name: string;
   variantName?: string | null;
@@ -70,13 +72,18 @@ export function ProductLine({
   lineTotal: string | number | null | undefined;
   locale: string;
   className?: string;
+  hidePlaceholderVariant?: boolean;
 }) {
+  const showVariant =
+    Boolean(variantName) &&
+    !(hidePlaceholderVariant && isPlaceholderVariantName(variantName));
+
   return (
     <div data-product-line className={cn("flex items-start justify-between gap-3", className)}>
       <div className="min-w-0">
         <p className="line-clamp-2 font-medium leading-snug" title={name}>
           {name}
-          {variantName ? (
+          {showVariant ? (
             <span className="font-normal text-muted-foreground"> · <VariantName name={variantName} /></span>
           ) : null}
         </p>

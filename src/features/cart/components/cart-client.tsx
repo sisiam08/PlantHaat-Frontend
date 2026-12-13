@@ -13,7 +13,6 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryError } from "@/components/feedback/query-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi } from "@/features/addresses/api";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -30,7 +29,9 @@ import { Price } from "@/components/product/price";
 import { QuantityLine } from "@/components/product/quantity-line";
 import { formatCount } from "@/lib/format/number";
 import { cartApi } from "../api";
+import { cartQuoteKey } from "../query-key";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
+import { SearchableSelect } from "@/features/locations/searchable-select";
 import {
   getRememberedDistrictId,
   getRememberedThanaId,
@@ -120,6 +121,7 @@ function parseGuestPrice(value: string): number | null {
 
 function GuestCart({ lines }: { lines: ReturnType<typeof useGuestCart> }) {
   const t = useTranslations("cart");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const { showCheckoutPrompt } = useSessionExpired();
   const [chosenDistrict, setChosenDistrict] = useState<number | "">("");
@@ -210,6 +212,16 @@ function GuestCart({ lines }: { lines: ReturnType<typeof useGuestCart> }) {
   const quoteByShop = new Map(
     (preview.data?.shops ?? []).map((quote) => [quote.shopId, quote]),
   );
+  const districtOptions = (districts.data ?? []).map((district) => ({
+    value: String(district.id),
+    label: locale === "bn" ? district.nameBn : district.name,
+    searchText: `${district.name} ${district.nameBn} ${district.division ?? ""}`,
+  }));
+  const thanaOptions = selectableThanas(thanas.data ?? []).map((thana) => ({
+    value: thana.id,
+    label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
+    searchText: `${thana.name} ${thana.nameBn ?? ""}`,
+  }));
 
   if (lines.length === 0) {
     return <EmptyCart />;
@@ -221,48 +233,37 @@ function GuestCart({ lines }: { lines: ReturnType<typeof useGuestCart> }) {
         {t("guestNote")}
       </p>
       <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label htmlFor="guest-district">{t("deliveryDistrict")}</Label>
-          <select
-            id="guest-district"
-            value={districtId}
-            onChange={(event) => {
-              const value = event.target.value === "" ? "" : Number(event.target.value);
-              setChosenDistrict(value);
-              setChosenThana("");
-              rememberDistrictId(value === "" ? null : value);
-              rememberThanaId(null);
-            }}
-            className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm"
-          >
-            <option value="">{t("selectDistrict")}</option>
-            {(districts.data ?? []).map((district) => (
-              <option key={district.id} value={district.id}>
-                {locale === "bn" ? district.nameBn : district.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SearchableSelect
+          id="guest-district"
+          label={t("deliveryDistrict")}
+          value={districtId === "" ? "" : String(districtId)}
+          onChange={(value) => {
+            const next = value === "" ? "" : Number(value);
+            setChosenDistrict(next);
+            setChosenThana("");
+            rememberDistrictId(next === "" ? null : next);
+            rememberThanaId(null);
+          }}
+          options={districtOptions}
+          placeholder={t("selectDistrict")}
+          searchLabel={tc("searchLocation", { location: t("deliveryDistrict") })}
+          emptyLabel={tc("noLocationMatch", { location: t("deliveryDistrict") })}
+        />
         {requiresThana ? (
-          <div className="grid gap-1.5">
-            <Label htmlFor="guest-thana">{t("deliveryThana")}</Label>
-            <select
-              id="guest-thana"
-              value={chosenThana}
-              onChange={(event) => {
-                setChosenThana(event.target.value);
-                rememberThanaId(event.target.value || null);
-              }}
-              className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm"
-            >
-              <option value="">{t("selectThana")}</option>
-              {selectableThanas(thanas.data ?? []).map((thana) => (
-                <option key={thana.id} value={thana.id}>
-                  {locale === "bn" && thana.nameBn ? thana.nameBn : thana.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SearchableSelect
+            key={`guest-thana-${districtId}`}
+            id="guest-thana"
+            label={t("deliveryThana")}
+            value={chosenThana}
+            onChange={(value) => {
+              setChosenThana(value);
+              rememberThanaId(value || null);
+            }}
+            options={thanaOptions}
+            placeholder={t("selectThana")}
+            searchLabel={tc("searchLocation", { location: t("deliveryThana") })}
+            emptyLabel={tc("noLocationMatch", { location: t("deliveryThana") })}
+          />
         ) : null}
       </div>
       {districtId === "" || (requiresThana && chosenThana === "") ? (
@@ -421,11 +422,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
 
   const deliveryContextReady = districtId !== "" && (!requiresThana || thanaId !== "");
   const cartKey = useMemo(
-    () => [
-      ...queryKeys.cart,
-      districtId === "" ? 0 : districtId,
-      thanaId || "none",
-    ],
+    () => cartQuoteKey(districtId, thanaId),
     [districtId, thanaId],
   );
   const cart = useQuery({
@@ -505,6 +502,7 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
       // The PUT response has no district delivery context. Reconcile with a
       // district-scoped GET instead of writing that partial view into the cache.
       void queryClient.invalidateQueries({ queryKey: cartKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
     },
   });
 
@@ -526,7 +524,10 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
       if (context?.previous) queryClient.setQueryData(cartKey, context.previous);
       toast.error(apiErrorMessage(error, tErrors));
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cartKey }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cartKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+    },
   });
 
   const changeDistrict = () => {
@@ -585,46 +586,46 @@ function ServerCart({ initialCart }: { initialCart?: CartView }) {
     </Button>
   );
 
+  const districtOptions = (districts.data ?? []).map((district) => ({
+    value: String(district.id),
+    label: locale === "bn" ? district.nameBn : district.name,
+    searchText: `${district.name} ${district.nameBn} ${district.division ?? ""}`,
+  }));
+  const thanaOptions = selectableThanas(thanas.data ?? []).map((thana) => ({
+    value: thana.id,
+    label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
+    searchText: `${thana.name} ${thana.nameBn ?? ""}`,
+  }));
+
   return (
     <div className="grid gap-4 pb-[calc(var(--flowbar-h)+1.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <AdminWriteNotice />
       <div ref={districtSectionRef} className="grid gap-3 sm:max-w-md sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label htmlFor="cart-district">{t("deliveryDistrict")}</Label>
-          <select
-            id="cart-district"
-            value={districtId}
-            onChange={(event) =>
-              onDistrictChange(event.target.value === "" ? "" : Number(event.target.value))
-            }
-            className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm"
-          >
-            <option value="">{t("selectDistrict")}</option>
-            {(districts.data ?? []).map((district) => (
-              <option key={district.id} value={district.id}>
-                {locale === "bn" ? district.nameBn : district.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SearchableSelect
+          id="cart-district"
+          label={t("deliveryDistrict")}
+          value={districtId === "" ? "" : String(districtId)}
+          onChange={(value) =>
+            onDistrictChange(value === "" ? "" : Number(value))
+          }
+          options={districtOptions}
+          placeholder={t("selectDistrict")}
+          searchLabel={tc("searchLocation", { location: t("deliveryDistrict") })}
+          emptyLabel={tc("noLocationMatch", { location: t("deliveryDistrict") })}
+        />
         {requiresThana || thanaRowPending ? (
-          <div className="grid gap-1.5">
-            <Label htmlFor="cart-thana">{t("deliveryThana")}</Label>
-            <select
-              id="cart-thana"
-              value={thanaId}
-              onChange={(event) => onThanaChange(event.target.value)}
-              className="h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 text-sm"
-              disabled={thanaRowPending || thanas.isLoading}
-            >
-              <option value="">{t("selectThana")}</option>
-              {selectableThanas(thanas.data ?? []).map((thana) => (
-                <option key={thana.id} value={thana.id}>
-                  {locale === "bn" && thana.nameBn ? thana.nameBn : thana.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SearchableSelect
+            key={`cart-thana-${districtId}`}
+            id="cart-thana"
+            label={t("deliveryThana")}
+            value={thanaId}
+            onChange={onThanaChange}
+            options={thanaOptions}
+            placeholder={t("selectThana")}
+            searchLabel={tc("searchLocation", { location: t("deliveryThana") })}
+            emptyLabel={tc("noLocationMatch", { location: t("deliveryThana") })}
+            disabled={thanaRowPending || thanas.isLoading}
+          />
         ) : null}
       </div>
       {requiresThana && thanaId === "" ? (
