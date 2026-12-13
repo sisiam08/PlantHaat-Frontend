@@ -102,7 +102,15 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const idempotencyKey = useRef<string>(crypto.randomUUID());
   const expectedGrandTotal = useRef<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectAddress = (id: string | null) => {
+    setSelectedId(id);
+    if (typeof window !== "undefined") {
+      if (id) window.sessionStorage.setItem("ph_checkout_address", id);
+      else window.sessionStorage.removeItem("ph_checkout_address");
+    }
+  };
   const [formError, setFormError] = useState<string | null>(null);
   const [priceChange, setPriceChange] = useState<PriceChangeDetails | null>(null);
   const [deliveryChange, setDeliveryChange] = useState<DeliveryChangeDetails | null>(null);
@@ -130,6 +138,18 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     initialData: initial?.addresses,
     staleTime: 30_000,
   });
+
+  // Keep the selected address across reloads (current checkout session).
+  useEffect(() => {
+    if (addresses.isLoading) return;
+    const stored = window.sessionStorage.getItem("ph_checkout_address");
+    if (stored && (addresses.data ?? []).some((address) => address.id === stored)) {
+      // Restore after hydration; reading sessionStorage during render would
+      // mismatch the server HTML.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedId(stored);
+    }
+  }, [addresses.isLoading, addresses.data]);
   const districts = useQuery({
     queryKey: queryKeys.catalog.districts,
     queryFn: () =>
@@ -285,7 +305,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     mutationFn: (input: CreateAddressInput) => addressesApi.create(input),
     onSuccess: async (address) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
-      setSelectedId(address.id);
+      selectAddress(address.id);
       setShowForm(false);
       setFormError(null);
       form.reset();
@@ -295,6 +315,44 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
       toastApiError(error, tErrors);
     },
   });
+
+  const updateAddress = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: CreateAddressInput }) =>
+      addressesApi.update(id, input),
+    onSuccess: async (address) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
+      selectAddress(address.id);
+      setShowForm(false);
+      setEditingId(null);
+      setFormError(null);
+      form.reset();
+    },
+    onError: (error) => {
+      setFormError(apiErrorMessage(error, tErrors));
+      toastApiError(error, tErrors);
+    },
+  });
+
+  const openAdd = () => {
+    setFormError(null);
+    setEditingId(null);
+    form.reset();
+    setShowForm(true);
+  };
+
+  const openEdit = (address: AddressView) => {
+    setFormError(null);
+    setEditingId(address.id);
+    form.reset({
+      phone: address.phone,
+      districtId: String(address.districtId),
+      thanaId: address.thanaId ?? "",
+      area: address.area,
+      addressLine: address.addressLine,
+      postalCode: address.postalCode ?? "",
+    });
+    setShowForm(true);
+  };
 
   const codEnabled = publicSettings.data?.["payment.cod.enabled"] !== false;
   const codMax = Number(publicSettings.data?.["order.codMaxAmount"] ?? 0);
@@ -399,7 +457,10 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
   const onSubmitAddress = form.handleSubmit(async (values) => {
     setFormError(null);
     let phone: string | undefined;
-    if (!hasAccountPhone) {
+    if (editingId) {
+      // Editing updates the address's own phone; the account phone is untouched.
+      phone = values.phone?.trim() || undefined;
+    } else if (!hasAccountPhone) {
       phone = values.phone?.trim();
       if (!phone) {
         form.setError("phone", { type: "required", message: t("required") });
@@ -416,15 +477,20 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
         return;
       }
     }
-    createAddress.mutate({
+    const input: CreateAddressInput = {
       ...(phone ? { phone } : {}),
       districtId: Number(values.districtId),
       thanaId: values.thanaId || undefined,
       area: values.area,
       addressLine: values.addressLine,
       postalCode: values.postalCode || undefined,
-      isDefault: list.length === 0,
-    });
+      ...(editingId ? {} : { isDefault: list.length === 0 }),
+    };
+    if (editingId) {
+      updateAddress.mutate({ id: editingId, input });
+    } else {
+      createAddress.mutate(input);
+    }
   });
 
   return (
@@ -438,10 +504,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setFormError(null);
-                  setShowForm(true);
-                }}
+                onClick={openAdd}
               >
                 {list.length > 0 ? t("addNewAddress") : t("addDeliveryAddress")}
               </Button>
@@ -468,7 +531,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                   name="address"
                   className="mt-1"
                   checked={selectedAddress?.id === address.id}
-                  onChange={() => setSelectedId(address.id)}
+                  onChange={() => selectAddress(address.id)}
                 />
                 <label
                   htmlFor={`address-${address.id}`}
@@ -485,12 +548,13 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                   <span className="block text-muted-foreground">{address.phone}</span>
                 </label>
                 <div className="grid shrink-0 gap-1 text-end">
-                  <Link
-                    href="/account/addresses"
+                  <button
+                    type="button"
                     className="inline-flex min-h-11 items-center justify-end text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    onClick={() => openEdit(address)}
                   >
                     {t("edit")}
-                  </Link>
+                  </button>
                   {!address.isDefault ? (
                     <button
                       type="button"
@@ -508,19 +572,20 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
           {selectedAddress?.district?.name === "Dhaka" && !selectedAddress.thanaId ? (
             <div className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning-foreground">
               <p>{t("thanaRequiredAddress")}</p>
-              <Link
-                href="/account/addresses"
+              <button
+                type="button"
                 className="mt-1 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                onClick={() => openEdit(selectedAddress)}
               >
                 {t("edit")}
-              </Link>
+              </button>
             </div>
           ) : null}
           {formVisible ? (
             <Card data-section-card className="rounded-2xl [--card-spacing:0px]">
               <CardContent className="p-4">
                 <form onSubmit={onSubmitAddress} className="grid gap-3" noValidate>
-                  {!hasAccountPhone ? (
+                  {!hasAccountPhone || editingId ? (
                     <FormField
                       label={t("phone")}
                       required
@@ -599,7 +664,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                     </p>
                   ) : null}
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" variant="cta" disabled={createAddress.isPending}>
+                    <Button type="submit" variant="cta" disabled={createAddress.isPending || updateAddress.isPending}>
                       {t("saveAddress")}
                     </Button>
                     <Button
@@ -607,6 +672,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
                       variant="ghost"
                       onClick={() => {
                         setShowForm(false);
+                        setEditingId(null);
                         setFormError(null);
                         form.reset();
                       }}
