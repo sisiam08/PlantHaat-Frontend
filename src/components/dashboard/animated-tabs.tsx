@@ -117,14 +117,27 @@ export function AnimatedTabs({
       listeners.current.forEach((listener) => listener());
     }
     requestAnimationFrame(() => {
+      const list = listRef.current;
       const trigger = triggerRefs.current.get(next);
-      if (trigger && typeof trigger.scrollIntoView === "function") {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        trigger.scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-          behavior: reduce ? "auto" : "smooth",
-        });
+      if (!list || !trigger) return;
+      const reduce =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const left = trigger.offsetLeft;
+      const right = left + trigger.offsetWidth;
+      // Keep the selected tab visible in the horizontal strip only. Never call
+      // scrollIntoView here: it scrolls the whole page and resets the viewport.
+      let target: number | null = null;
+      if (left < list.scrollLeft) {
+        target = left;
+      } else if (right > list.scrollLeft + list.clientWidth) {
+        target = right - list.clientWidth;
+      }
+      if (target === null) return;
+      if (typeof list.scrollTo === "function") {
+        list.scrollTo({ left: target, behavior: reduce ? "auto" : "smooth" });
+      } else {
+        list.scrollLeft = target;
       }
     });
   }
