@@ -345,6 +345,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/application/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start or resume a seller application for the current account */
+        post: operations["SellerApplicationController_startApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/application": {
         parameters: {
             query?: never;
@@ -361,6 +378,74 @@ export interface paths {
         head?: never;
         /** Update the seller application */
         patch: operations["SellerApplicationController_updateApplication"];
+        trace?: never;
+    };
+    "/api/v1/seller/application/you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save personal details and shop details atomically */
+        patch: operations["SellerApplicationController_updateOnboarding"];
+        trace?: never;
+    };
+    "/api/v1/seller/application/personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save the personal information step */
+        patch: operations["SellerApplicationController_updatePersonal"];
+        trace?: never;
+    };
+    "/api/v1/seller/application/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save the shop information step */
+        patch: operations["SellerApplicationController_updateShopStep"];
+        trace?: never;
+    };
+    "/api/v1/seller/application/payout/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the optional payout step visited and continue or skip */
+        post: operations["SellerApplicationController_acknowledgePayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/seller/application/documents": {
@@ -456,7 +541,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the seller's shop */
+        /** Get the seller's shop (including an application draft) */
         get: operations["SellerShopController_getShop"];
         put?: never;
         post?: never;
@@ -1189,7 +1274,7 @@ export interface paths {
         /** List answers for a question (seller answers first) */
         get: operations["QaPublicController_listAnswers"];
         put?: never;
-        /** Answer a question (verified users only) */
+        /** Answer a question */
         post: operations["QaPublicController_answer"];
         delete?: never;
         options?: never;
@@ -1207,7 +1292,7 @@ export interface paths {
         /** List replies under an answer */
         get: operations["QaPublicController_listAnswerReplies"];
         put?: never;
-        /** Reply to an answer (verified users only) */
+        /** Reply to an answer */
         post: operations["QaPublicController_replyToAnswer"];
         delete?: never;
         options?: never;
@@ -1225,7 +1310,7 @@ export interface paths {
         /** List replies under a review */
         get: operations["QaPublicController_listReviewReplies"];
         put?: never;
-        /** Reply to a review (verified users only) */
+        /** Reply to a review */
         post: operations["QaPublicController_replyToReview"];
         delete?: never;
         options?: never;
@@ -1242,7 +1327,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask a question (verified users only) */
+        /** Ask a question */
         post: operations["QaPublicController_ask"];
         delete?: never;
         options?: never;
@@ -3304,8 +3389,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete your review */
-        delete: operations["ReviewsController_remove"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Edit your review (within 7 days) */
@@ -4775,9 +4859,9 @@ export interface components {
             /** @example Home */
             label?: string;
             /** @example Rahim Uddin */
-            recipientName: string;
+            recipientName?: string;
             /** @example 01712345678 */
-            phone: string;
+            phone?: string;
             /** @example 1 */
             districtId: number;
             /** @description Steadfast thana id. Required when the district is Dhaka; optional elsewhere. */
@@ -4867,15 +4951,29 @@ export interface components {
             slug: string;
             /** @enum {string} */
             status: "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
+            phone: string | null;
+            district: string | null;
+            pickupDistrictId: number | null;
+            pickupThanaId: string | null;
+            address: string | null;
         };
         SellerApplicationDto: {
             id: string;
             /** @enum {string} */
             sellerType: "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
             businessName: string;
+            fullName: string;
+            email: string | null;
+            emailVerified: boolean;
+            personalPhone: string;
+            personalAddress: string;
             contactPhone: string;
             tradeLicenseNo: string | null;
             businessAddress: string;
+            /** Format: date-time */
+            payoutAcknowledgedAt: string | null;
+            steps: Record<string, never>;
+            currentStep: string;
             /** @enum {string} */
             status: "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
             rejectionReason: string | null;
@@ -4889,8 +4987,6 @@ export interface components {
             shop: components["schemas"]["SellerShopRefDto"] | null;
         };
         UpdateApplicationDto: {
-            /** @example Green Valley Nursery */
-            businessName?: string;
             /** @enum {string} */
             sellerType?: "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
             /** @example 01712345678 */
@@ -4899,6 +4995,52 @@ export interface components {
             businessAddress?: string;
             /** @example TRAD/12345 */
             tradeLicenseNo?: string;
+        };
+        UpdateOnboardingDto: {
+            /** @enum {string} */
+            sellerType?: "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
+            contactPhone?: string;
+            businessAddress?: string;
+            tradeLicenseNo?: string;
+            shopName?: string;
+            shopDescription?: string;
+            shopPhone?: string;
+            shopDistrict?: string;
+            pickupDistrictId?: number;
+            pickupThanaId?: string;
+            shopAddress?: string;
+            logoUrl?: Record<string, never>;
+            bannerUrl?: Record<string, never>;
+            latitude?: number;
+            longitude?: number;
+        };
+        UpdatePersonalStepDto: {
+            /** @example Rahim Uddin */
+            fullName?: string;
+            /** @enum {string} */
+            sellerType?: "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
+            /** @example 01712345678 */
+            contactPhone?: string;
+            /** @example House 12, Mirpur, Dhaka */
+            businessAddress?: string;
+            /** @example TRAD/12345 */
+            tradeLicenseNo?: string;
+        };
+        UpdateShopStepDto: {
+            /** @example Green Valley Nursery */
+            shopName?: string;
+            /** @example 01712345678 */
+            shopPhone?: string;
+            /** @example We grow seasonal plants in Sylhet. */
+            shopDescription?: string;
+            pickupDistrictId?: number;
+            pickupThanaId?: string;
+            /** @example Zindabazar, Sylhet */
+            shopAddress?: string;
+            logoUrl?: Record<string, never>;
+            bannerUrl?: Record<string, never>;
+            latitude?: number;
+            longitude?: number;
         };
         AddDocumentDto: {
             /** @enum {string} */
@@ -4909,7 +5051,7 @@ export interface components {
         SellerPayoutAccountDto: {
             id: string;
             /** @enum {string} */
-            method: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             accountName: string;
             accountMasked: string;
             isDefault: boolean;
@@ -4920,7 +5062,7 @@ export interface components {
         };
         CreatePayoutAccountDto: {
             /** @enum {string} */
-            method: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             /** @example Green Valley Nursery */
             accountName: string;
             /** @example 01712345678 */
@@ -4946,6 +5088,11 @@ export interface components {
             latitude: string | null;
             /** @description Decimal as string */
             longitude: string | null;
+            acceptsCod: boolean;
+            acceptsAdvance: boolean;
+            freeDeliveryEnabled: boolean;
+            /** @description Decimal as string */
+            freeDeliveryAbove: string | null;
             /** @enum {string} */
             status: "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
             isOnVacation: boolean;
@@ -4964,8 +5111,8 @@ export interface components {
             /** @example Green Valley Nursery */
             name?: string;
             description?: string;
-            logoUrl?: string;
-            bannerUrl?: string;
+            logoUrl?: Record<string, never>;
+            bannerUrl?: Record<string, never>;
             /** @example 01712345678 */
             phone?: string;
             /** @example Dhaka */
@@ -4979,6 +5126,23 @@ export interface components {
             latitude?: number;
             /** @example 90.4125 */
             longitude?: number;
+            /**
+             * @description Shop accepts cash on delivery
+             * @default true
+             */
+            acceptsCod: boolean;
+            /**
+             * @description Shop accepts advance payment
+             * @default true
+             */
+            acceptsAdvance: boolean;
+            /** @default false */
+            freeDeliveryEnabled: boolean;
+            /**
+             * @description Seller-funded free delivery above this order amount
+             * @example 1500
+             */
+            freeDeliveryAbove?: number | null;
         };
         SetVacationDto: {
             /** @example 2026-12-31T00:00:00.000Z */
@@ -5346,7 +5510,7 @@ export interface components {
             /** @example Monstera deliciosa */
             scientificName?: string;
             /** @example A popular tropical houseplant. */
-            description: string;
+            description?: string;
             careInstructions?: string;
             /** @enum {string} */
             lightRequirement?: "FULL_SUN" | "PARTIAL_SHADE" | "SHADE" | "BRIGHT_INDIRECT" | "LOW_LIGHT";
@@ -6402,7 +6566,7 @@ export interface components {
             /** @enum {string} */
             status: "PENDING" | "PROCESSING" | "PAID" | "FAILED" | "REJECTED";
             /** @enum {string|null} */
-            method: "BKASH" | "NAGAD" | "ROCKET" | "BANK" | null;
+            method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK" | null;
             accountMasked: string | null;
             reference: string | null;
             note: string | null;
@@ -6421,7 +6585,7 @@ export interface components {
             /** @example 1500 */
             amount: number;
             /** @enum {string} */
-            method?: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method?: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             reference?: string;
             note?: string;
             periodFrom?: string;
@@ -6431,7 +6595,7 @@ export interface components {
             /** @enum {string} */
             status?: "PENDING" | "PROCESSING" | "PAID" | "FAILED" | "REJECTED";
             /** @enum {string} */
-            method?: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method?: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             reference?: string;
             note?: string;
         };
@@ -6472,7 +6636,7 @@ export interface components {
             /** @example 500 */
             amount: number;
             /** @enum {string} */
-            method?: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method?: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             reference?: string;
             note?: string;
         };
@@ -6548,7 +6712,7 @@ export interface components {
         CreateCustomerRefundDto: Record<string, never>;
         PayoutProfileDto: {
             /** @enum {string} */
-            method: "BKASH" | "NAGAD" | "BANK";
+            method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY";
             /** @example 01712345678 */
             accountNumber: string;
             /** @example Rahim Uddin */
@@ -6558,7 +6722,7 @@ export interface components {
             /** @example 750 */
             amount: number;
             /** @enum {string} */
-            method?: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method?: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
         };
         PayWithdrawalDto: {
             /** @example BKASH-889912 */
@@ -6619,7 +6783,7 @@ export interface components {
         };
         ProductReviewListItemDto: {
             id: string;
-            productId: string;
+            productId: string | null;
             shopId: string;
             customerId: string;
             orderItemId: string;
@@ -6628,6 +6792,8 @@ export interface components {
             comment: string | null;
             /** @enum {string} */
             status: "VISIBLE" | "HIDDEN";
+            /** Format: date-time */
+            refundHiddenAt: string | null;
             sellerReply: string | null;
             /** Format: date-time */
             sellerRepliedAt: string | null;
@@ -6635,6 +6801,13 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Last instant the reviewing customer may edit; fixed from createdAt.
+             */
+            editableUntil: string;
+            /** @description Whether the seven-day customer editing window is currently open */
+            canEdit: boolean;
             images: components["schemas"]["ReviewImageDto"][];
             customer: components["schemas"]["ReviewAuthorRefDto"];
             replyCount: number;
@@ -6643,7 +6816,7 @@ export interface components {
         };
         ReviewDto: {
             id: string;
-            productId: string;
+            productId: string | null;
             shopId: string;
             customerId: string;
             orderItemId: string;
@@ -6652,6 +6825,8 @@ export interface components {
             comment: string | null;
             /** @enum {string} */
             status: "VISIBLE" | "HIDDEN";
+            /** Format: date-time */
+            refundHiddenAt: string | null;
             sellerReply: string | null;
             /** Format: date-time */
             sellerRepliedAt: string | null;
@@ -6659,6 +6834,13 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Last instant the reviewing customer may edit; fixed from createdAt.
+             */
+            editableUntil: string;
+            /** @description Whether the seven-day customer editing window is currently open */
+            canEdit: boolean;
         };
         CreateReviewDto: {
             /** @example 5 */
@@ -6680,7 +6862,7 @@ export interface components {
         };
         SellerReviewListItemDto: {
             id: string;
-            productId: string;
+            productId: string | null;
             shopId: string;
             customerId: string;
             orderItemId: string;
@@ -6689,6 +6871,8 @@ export interface components {
             comment: string | null;
             /** @enum {string} */
             status: "VISIBLE" | "HIDDEN";
+            /** Format: date-time */
+            refundHiddenAt: string | null;
             sellerReply: string | null;
             /** Format: date-time */
             sellerRepliedAt: string | null;
@@ -7627,6 +7811,14 @@ export interface components {
             slug: string;
             /** @enum {string} */
             status: "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
+            phone: string | null;
+            description: string | null;
+            logoUrl: string | null;
+            bannerUrl: string | null;
+            district: string | null;
+            address: string | null;
+            pickupThanaId: string | null;
+            pickupThana: Record<string, never> | null;
         };
         AdminSellerListItemDto: {
             id: string;
@@ -7657,14 +7849,13 @@ export interface components {
             sellerProfileId: string;
             /** @enum {string} */
             type: "NID_FRONT" | "NID_BACK" | "TRADE_LICENSE" | "NURSERY_PHOTO" | "OTHER";
-            fileKey: string;
             /** Format: date-time */
             createdAt: string;
         };
         AdminSellerPayoutAccountDto: {
             id: string;
             /** @enum {string} */
-            method: "BKASH" | "NAGAD" | "ROCKET" | "BANK";
+            method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY" | "BANK";
             accountName: string;
             accountMasked: string;
             isDefault: boolean;
@@ -7694,6 +7885,8 @@ export interface components {
             createdAt: string;
             user: components["schemas"]["AdminUserRefDto"];
             shops: components["schemas"]["AdminShopRefDto"][];
+            /** Format: date-time */
+            payoutAcknowledgedAt: string | null;
             /** Format: date-time */
             reviewedAt: string | null;
             reviewedById: string | null;
@@ -7919,6 +8112,8 @@ export interface components {
              * @example 1750000000000
              */
             accessTokenExpiresAt: number;
+            /** @description Whether the verification email was accepted by the mail provider on registration */
+            verificationEmailSent?: boolean;
         };
         RegisterDto: {
             /** @example customer@example.com */
@@ -7939,8 +8134,6 @@ export interface components {
             name: string;
             /** @example 01712345678 */
             phone?: string;
-            /** @example Green Valley Nursery */
-            businessName: string;
             /** @example 01712345678 */
             contactPhone: string;
             /**
@@ -8620,6 +8813,29 @@ export interface operations {
             };
         };
     };
+    SellerApplicationController_startApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerApplicationDto"];
+                    };
+                };
+            };
+        };
+    };
     SellerApplicationController_getApplication: {
         parameters: {
             query?: never;
@@ -8655,6 +8871,110 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateApplicationDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerApplicationDto"];
+                    };
+                };
+            };
+        };
+    };
+    SellerApplicationController_updateOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOnboardingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerApplicationDto"];
+                    };
+                };
+            };
+        };
+    };
+    SellerApplicationController_updatePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePersonalStepDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerApplicationDto"];
+                    };
+                };
+            };
+        };
+    };
+    SellerApplicationController_updateShopStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateShopStepDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["SellerApplicationDto"];
+                    };
+                };
+            };
+        };
+    };
+    SellerApplicationController_acknowledgePayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -13484,26 +13804,6 @@ export interface operations {
             };
         };
     };
-    ReviewsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Review deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     ReviewsController_update: {
         parameters: {
             query?: never;
@@ -14997,7 +15297,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The document file (binary); an S3-compatible driver redirects to a short-lived presigned URL instead */
+            /** @description The document file (binary), proxied through the same-origin admin endpoint */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15473,7 +15773,9 @@ export interface operations {
     AuthController_register: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "accept-language": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -15524,7 +15826,9 @@ export interface operations {
     AuthController_registerSeller: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "accept-language": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -15849,7 +16153,9 @@ export interface operations {
     AuthController_forgotPassword: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "accept-language": string;
+            };
             path?: never;
             cookie?: never;
         };
