@@ -1930,25 +1930,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a shop order while it is still PENDING */
+        /** Cancel a shop order before PACKED and within 2 hours of placement */
         post: operations["OrdersController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/shop-orders/{id}/cancellation-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request cancellation of a CONFIRMED/PACKED shop order */
-        post: operations["OrdersController_requestCancellation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6398,33 +6381,6 @@ export interface components {
         CancelOrderDto: {
             reason?: string;
         };
-        SellerCancellationShopOrderRefDto: {
-            id: string;
-            shopOrderNumber: string;
-            /** @enum {string} */
-            status: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
-            /** @description Decimal as string */
-            total: string;
-        };
-        SellerCancellationRequestDto: {
-            id: string;
-            shopOrderId: string;
-            requestedById: string;
-            reason: string;
-            /** @enum {string} */
-            status: "PENDING" | "APPROVED" | "REJECTED";
-            respondedById: string | null;
-            responseNote: string | null;
-            /** Format: date-time */
-            respondedAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            shopOrder: components["schemas"]["SellerCancellationShopOrderRefDto"];
-        };
-        CancellationRequestDto: {
-            /** @example Changed my mind */
-            reason: string;
-        };
         TransitionOrderDto: {
             courierName?: string;
             trackingCode?: string;
@@ -6451,6 +6407,29 @@ export interface components {
             trackingUrl?: string;
             /** @description Expected delivery date (not in the past) */
             expectedDeliveryDate?: string;
+        };
+        SellerCancellationShopOrderRefDto: {
+            id: string;
+            shopOrderNumber: string;
+            /** @enum {string} */
+            status: "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED_DELIVERY";
+            /** @description Decimal as string */
+            total: string;
+        };
+        SellerCancellationRequestDto: {
+            id: string;
+            shopOrderId: string;
+            requestedById: string;
+            reason: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            respondedById: string | null;
+            responseNote: string | null;
+            /** Format: date-time */
+            respondedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            shopOrder: components["schemas"]["SellerCancellationShopOrderRefDto"];
         };
         CancellationRespondResultDto: {
             /** @example true */
@@ -11654,35 +11633,6 @@ export interface operations {
                         /** @example true */
                         success: boolean;
                         data: components["schemas"]["SellerShopOrderDto"];
-                    };
-                };
-            };
-        };
-    };
-    OrdersController_requestCancellation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CancellationRequestDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @example true */
-                        success: boolean;
-                        data: components["schemas"]["SellerCancellationRequestDto"];
                     };
                 };
             };
