@@ -68,13 +68,16 @@ test("unverified customer can checkout with account name/phone, searchable addre
   await expect(page.locator("#recipientName")).toHaveCount(0);
   await expect(page.locator("#phone")).toBeVisible();
 
-  const districtSearch = page.locator("#districtId-search");
-  await districtSearch.fill("zzzz");
+  const districtBox = page.locator("#districtId");
+  await districtBox.click();
+  await districtBox.fill("zzzz");
   await expect(page.getByText(/No matching .*district found/i)).toBeVisible();
-  await districtSearch.fill(buyerAddress.district.name.slice(0, 3));
-  await page.locator("#districtId").selectOption(String(buyerAddress.districtId));
+  await districtBox.fill(buyerAddress.district.name.slice(0, 3));
+  await page.getByRole("option", { name: buyerAddress.district.name, exact: true }).click();
+  await expect(districtBox).toHaveValue(buyerAddress.district.name);
   if (buyerAddress.thanaId) {
-    await expect(page.locator("#thanaId")).toBeVisible({ timeout: 10_000 });
+    const thanaBox = page.locator("#thanaId");
+    await expect(thanaBox).toBeVisible({ timeout: 10_000 });
     const thana = (
       await (
         await customerApi.get(
@@ -82,8 +85,10 @@ test("unverified customer can checkout with account name/phone, searchable addre
         )
       ).json()
     ).data.find((entry: { id: string }) => entry.id === buyerAddress.thanaId);
-    await page.locator("#thanaId-search").fill(thana.name.slice(0, 2));
-    await page.locator("#thanaId").selectOption(buyerAddress.thanaId);
+    await thanaBox.click();
+    await thanaBox.fill(thana.name.slice(0, 2));
+    await page.getByRole("option", { name: thana.name, exact: true }).click();
+    await expect(thanaBox).toHaveValue(thana.name);
   }
 
   const phone = `019${Date.now().toString().slice(-8)}`;
@@ -130,7 +135,7 @@ test("unverified customer can checkout with account name/phone, searchable addre
   await expect(page.getByText("Checkout Customer").first()).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByRole("link", { name: /edit/i }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^edit$/i }).first()).toBeVisible();
 
   await page.getByRole("button", { name: /add new address/i }).click();
   await expect(page.locator("#phone")).toHaveCount(0);

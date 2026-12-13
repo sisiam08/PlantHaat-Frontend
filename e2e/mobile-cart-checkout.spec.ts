@@ -64,23 +64,28 @@ for (const width of widths) {
 
     const badge = page.locator('header a[href="/cart"] span').last();
     await expect(badge).toHaveText("1");
-    const search = page.locator("#guest-district-search");
-    await expect(search).toBeVisible();
-    await search.fill("zzzz");
+    const districtBox = page.locator("#guest-district");
+    await expect(districtBox).toBeVisible();
+    await districtBox.click();
+    await districtBox.fill("zzzz");
     await expect(page.getByText(/No matching delivery district found/i)).toBeVisible();
 
     const districts = await (await buyerApi.get("/api/v1/locations/districts")).json();
     const district = (districts.data as { id: number; name: string; requiresThana?: boolean }[])[0];
-    await search.fill(district.name.slice(0, 3));
-    await page.locator("#guest-district").selectOption(String(district.id));
+    await districtBox.fill(district.name.slice(0, 3));
+    await page.getByRole("option", { name: district.name, exact: true }).click();
+    await expect(districtBox).toHaveValue(district.name);
     if (district.requiresThana) {
-      await expect(page.locator("#guest-thana")).toBeVisible({ timeout: 10_000 });
+      const thanaBox = page.locator("#guest-thana");
+      await expect(thanaBox).toBeVisible({ timeout: 10_000 });
       const thanas = await (
         await buyerApi.get(`/api/v1/locations/thanas?districtId=${district.id}`)
       ).json();
       const thana = (thanas.data as { id: string; name: string }[])[0];
-      await page.locator("#guest-thana-search").fill(thana.name.slice(0, 2));
-      await page.locator("#guest-thana").selectOption(thana.id);
+      await thanaBox.click();
+      await thanaBox.fill(thana.name.slice(0, 2));
+      await page.getByRole("option", { name: thana.name, exact: true }).click();
+      await expect(thanaBox).toHaveValue(thana.name);
     }
     await expect(page.getByText("Delivery", { exact: true }).first()).toBeVisible({
       timeout: 30_000,
@@ -151,12 +156,16 @@ for (const width of widths) {
     });
     await expect(page.locator("#districtId")).toBeVisible();
 
-    await page.locator("#districtId-search").fill("zzzz");
+    const districtBox = page.locator("#districtId");
+    await districtBox.click();
+    await districtBox.fill("zzzz");
     await expect(page.getByText(/No matching .*district found/i)).toBeVisible();
-    await page.locator("#districtId-search").fill(buyerAddress.district.name.slice(0, 3));
-    await page.locator("#districtId").selectOption(String(buyerAddress.districtId));
+    await districtBox.fill(buyerAddress.district.name.slice(0, 3));
+    await page.getByRole("option", { name: buyerAddress.district.name, exact: true }).click();
+    await expect(districtBox).toHaveValue(buyerAddress.district.name);
     if (buyerAddress.thanaId) {
-      await expect(page.locator("#thanaId")).toBeVisible({ timeout: 10_000 });
+      const thanaBox = page.locator("#thanaId");
+      await expect(thanaBox).toBeVisible({ timeout: 10_000 });
       const thanas = await (
         await customerApi.get(
           `${BASE}/api/v1/locations/thanas?districtId=${buyerAddress.districtId}`,
@@ -165,8 +174,10 @@ for (const width of widths) {
       const thana = thanas.data.find(
         (entry: { id: string }) => entry.id === buyerAddress.thanaId,
       );
-      await page.locator("#thanaId-search").fill(thana.name.slice(0, 2));
-      await page.locator("#thanaId").selectOption(buyerAddress.thanaId);
+      await thanaBox.click();
+      await thanaBox.fill(thana.name.slice(0, 2));
+      await page.getByRole("option", { name: thana.name, exact: true }).click();
+      await expect(thanaBox).toHaveValue(thana.name);
     }
     await page.locator("#phone").fill(`019${Date.now().toString().slice(-8)}`);
     await page.locator("#area").fill("Mirpur");

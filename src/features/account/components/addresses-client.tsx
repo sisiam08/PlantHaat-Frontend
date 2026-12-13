@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -14,18 +14,18 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type CreateAddressInput } from "@/features/addresses/api";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import {
-  FormField,
-  RequiredMark,
-} from "@/features/auth/components/form-field";
+import { FormField } from "@/features/auth/components/form-field";
 import { apiGet } from "@/lib/api/client";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
+import { SearchableSelect } from "@/features/locations/searchable-select";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { District } from "@/lib/api/types";
 
 export function AddressesClient() {
   const t = useTranslations("account.addresses");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const locale = useLocale();
   const queryClient = useQueryClient();
 
   const list = useQuery({ queryKey: queryKeys.addresses, queryFn: addressesApi.list });
@@ -119,6 +119,20 @@ export function AddressesClient() {
     });
   });
 
+  const districtOptions = (districts.data ?? []).map((district) => {
+    const nameBn = (district as { nameBn?: string }).nameBn;
+    return {
+      value: String(district.id),
+      label: locale === "bn" && nameBn ? nameBn : district.name,
+      searchText: `${district.name} ${nameBn ?? ""}`,
+    };
+  });
+  const thanaOptions = selectableThanas(thanas.data ?? []).map((thana) => ({
+    value: thana.id,
+    label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
+    searchText: `${thana.name} ${thana.nameBn ?? ""}`,
+  }));
+
   return (
     <div className="grid gap-6">
       <div className="grid gap-3">
@@ -189,59 +203,39 @@ export function AddressesClient() {
               error={form.formState.errors.phone?.message}
               {...form.register("phone")}
             />
-            <div className="grid gap-1.5">
-              <Label htmlFor="districtId">
-                {t("district")}
-                <RequiredMark />
-              </Label>
-              <select
-                id="districtId"
-                aria-required
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                value={form.watch("districtId")}
-                onChange={(event) => {
-                  form.setValue("districtId", event.target.value);
-                  form.setValue("thanaId", "");
-                }}
-              >
-                <option value="">{t("selectDistrict")}</option>
-                {(districts.data ?? []).map((district) => (
-                  <option key={district.id} value={district.id}>
-                    {district.name}
-                  </option>
-                ))}
-              </select>
-              {form.formState.errors.districtId ? (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.districtId.message}
-                </p>
-              ) : null}
-            </div>
+            <SearchableSelect
+              id="districtId"
+              label={t("district")}
+              required
+              value={form.watch("districtId")}
+              onChange={(value) => {
+                form.setValue("districtId", value, { shouldValidate: true });
+                form.setValue("thanaId", "");
+              }}
+              options={districtOptions}
+              placeholder={t("selectDistrict")}
+              searchLabel={tCommon("searchLocation", { location: t("district") })}
+              emptyLabel={tCommon("noLocationMatch", { location: t("district") })}
+              error={form.formState.errors.districtId?.message}
+              errorId="districtId-error"
+            />
             {requiresThana ? (
-              <div className="grid gap-1.5">
-                <Label htmlFor="thanaId">
-                  {t("thana")}
-                  <RequiredMark />
-                </Label>
-                <select
-                  id="thanaId"
-                  aria-required
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  {...form.register("thanaId")}
-                >
-                  <option value="">{t("selectThana")}</option>
-                  {selectableThanas(thanas.data ?? []).map((thana) => (
-                    <option key={thana.id} value={thana.id}>
-                      {thana.name}
-                    </option>
-                  ))}
-                </select>
-                {form.formState.errors.thanaId ? (
-                  <p className="text-sm text-destructive">
-                    {form.formState.errors.thanaId.message}
-                  </p>
-                ) : null}
-              </div>
+              <SearchableSelect
+                key={`account-thana-${form.watch("districtId")}`}
+                id="thanaId"
+                label={t("thana")}
+                required
+                value={form.watch("thanaId")}
+                onChange={(value) => {
+                  form.setValue("thanaId", value, { shouldValidate: true });
+                }}
+                options={thanaOptions}
+                placeholder={t("selectThana")}
+                searchLabel={tCommon("searchLocation", { location: t("thana") })}
+                emptyLabel={tCommon("noLocationMatch", { location: t("thana") })}
+                error={form.formState.errors.thanaId?.message}
+                errorId="thanaId-error"
+              />
             ) : null}
             {selectedDistrict?.metro ? (
               <div className="grid gap-1.5">
