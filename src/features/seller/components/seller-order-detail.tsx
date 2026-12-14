@@ -23,6 +23,7 @@ import { RequiredMark } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { sellerApi } from "../api";
 import {
@@ -321,7 +322,13 @@ export function SellerOrderDetail({ id }: { id: string }) {
                   className="block size-20 overflow-hidden rounded-lg border border-border/60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={proof.url} alt="" className="size-full object-cover" loading="lazy" />
+                  <img
+                    src={attachmentThumbnailUrl(proof.url, 192) ?? proof.url}
+                    alt=""
+                    className="size-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </a>
               ))}
             </div>
@@ -504,7 +511,13 @@ export function SellerOrderDetail({ id }: { id: string }) {
                               aria-label={t("deliveryProofRemove")}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={url} alt="" className="size-full object-cover" />
+                              <img
+                                src={attachmentThumbnailUrl(url, 192) ?? url}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="size-full object-cover"
+                              />
                             </button>
                           ))}
                         </div>

@@ -6,12 +6,13 @@ import { Suspense } from "react";
 
 import { PageLoading } from "@/components/layout/page-skeleton";
 import { StaticPage } from "@/components/layout/static-page";
+import { buildPageMetadata } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("static.sellWithUs");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return buildPageMetadata({ title: `${t("metaTitle")} · PlantHaat`, description: t("metaDescription"), path: "/sell-with-us" });
 }
 
 export default function SellWithUsPage() {

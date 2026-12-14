@@ -24,6 +24,7 @@ export function NotificationDetailDialog({
   item: NotificationItem | null;
   onClose: () => void;
 }) {
+  const t = useTranslations("notifications");
   const tTypes = useTranslations("notifications.types");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -52,9 +53,10 @@ export function NotificationDetailDialog({
         <p className="whitespace-pre-wrap text-sm">{body}</p>
         {metadata.length > 0 ? (
           <dl className="grid gap-1 rounded-xl bg-secondary/40 p-3 text-sm">
+            <dt className="text-xs font-medium text-muted-foreground">{t("details")}</dt>
             {metadata.map((entry) => (
               <div key={entry.key} className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">{entry.key}</dt>
+                <dt className="text-muted-foreground">{t(entry.key)}</dt>
                 <dd className="font-medium">{entry.value}</dd>
               </div>
             ))}
@@ -68,9 +70,4 @@ export function NotificationDetailDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Human label for a notification type that has no page destination. */
-export function isInformationalNotification(href: string | null): boolean {
-  return href === null;
 }

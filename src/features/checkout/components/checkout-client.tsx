@@ -757,7 +757,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               </label>
             ) : null}
 
-            {payment.availableMethods.length === 0 ? (
+            {cart.data && shops.length > 0 && payment.availableMethods.length === 0 ? (
               <p className="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
                 {t("orderingUnavailable")}
               </p>

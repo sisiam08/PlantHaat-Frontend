@@ -30,6 +30,7 @@ import { reviewsApi, type ReviewView } from "@/features/reviews/api";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { formatCount } from "@/lib/format/number";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 
 type Tab = "reviews" | "qa";
 
@@ -268,7 +269,13 @@ function ReviewCard({ review }: { review: ReviewView }) {
               aria-label={t("openPhoto")}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.url} alt="" className="size-full object-cover" />
+              <img
+                src={attachmentThumbnailUrl(image.url, 160) ?? image.url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+              />
             </button>
           ))}
         </div>

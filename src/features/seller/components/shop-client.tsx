@@ -205,7 +205,12 @@ function ShopForm({ shop }: { shop: SellerShop }) {
       apiGet<Record<string, unknown>>("/settings/public").then((result) => result.data),
     staleTime: 60 * 1000,
   });
-  const platformCod = platformSettings.data?.["payment.cod.enabled"] !== false;
+  // While the public settings are loading (or fail), keep both controls usable
+  // instead of falsely showing a platform restriction. Checkout still enforces
+  // the authoritative platform flags.
+  const platformKnown = platformSettings.isSuccess;
+  const platformCod =
+    !platformKnown || platformSettings.data?.["payment.cod.enabled"] !== false;
   const advanceProviderLive = [
     "payment.bkash.enabled",
     "payment.nagad.enabled",
@@ -213,7 +218,8 @@ function ShopForm({ shop }: { shop: SellerShop }) {
     "payment.upay.enabled",
   ].some((key) => platformSettings.data?.[key] === true);
   const platformAdvance =
-    platformSettings.data?.["payment.advance.enabled"] === true && advanceProviderLive;
+    !platformKnown ||
+    (platformSettings.data?.["payment.advance.enabled"] === true && advanceProviderLive);
 
   const locale = useLocale();
   const tCommon = useTranslations("common");
@@ -301,7 +307,7 @@ function ShopForm({ shop }: { shop: SellerShop }) {
                 <label className="flex min-h-11 items-center gap-2 text-sm">
                   <Checkbox
                     checked={form.watch("acceptsCod")}
-                    disabled={!platformCod || save.isPending}
+                    disabled={(platformKnown && !platformCod) || save.isPending}
                     onCheckedChange={(value) =>
                       form.setValue("acceptsCod", value === true, { shouldValidate: true })
                     }
@@ -309,7 +315,7 @@ function ShopForm({ shop }: { shop: SellerShop }) {
                   {t("acceptCod")}
                 </label>
                 <p className="text-xs text-muted-foreground">{t("codHelp")}</p>
-                {!platformCod ? (
+                {platformKnown && !platformCod ? (
                   <p className="text-xs text-warning-foreground">{t("platformDisabled")}</p>
                 ) : null}
               </div>
@@ -317,7 +323,7 @@ function ShopForm({ shop }: { shop: SellerShop }) {
                 <label className="flex min-h-11 items-center gap-2 text-sm">
                   <Checkbox
                     checked={form.watch("acceptsAdvance")}
-                    disabled={!platformAdvance || save.isPending}
+                    disabled={(platformKnown && !platformAdvance) || save.isPending}
                     onCheckedChange={(value) =>
                       form.setValue("acceptsAdvance", value === true, { shouldValidate: true })
                     }
@@ -325,7 +331,7 @@ function ShopForm({ shop }: { shop: SellerShop }) {
                   {t("acceptAdvance")}
                 </label>
                 <p className="text-xs text-muted-foreground">{t("advanceHelp")}</p>
-                {!platformAdvance ? (
+                {platformKnown && !platformAdvance ? (
                   <p className="text-xs text-warning-foreground">{t("advanceUnavailable")}</p>
                 ) : null}
               </div>

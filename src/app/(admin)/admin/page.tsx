@@ -8,7 +8,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { DashboardClient } from "@/features/admin/components/dashboard-client";
-import { getAdminPanelsServer, getAdminRecentOrdersServer } from "@/features/admin/server";
+import { getAdminOverviewServer, getAdminPanelsServer, getAdminRecentOrdersServer } from "@/features/admin/server";
 import { resolveDashboardRange } from "@/server/dashboard-range";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,14 +45,16 @@ export default async function AdminDashboardPage() {
 
 async function AdminDashboardData() {
   const range = await resolveDashboardRange("30d");
-  const [initialPanels, initialOrders] = await Promise.all([
+  const [initialPanels, initialOrders, initialOverview] = await Promise.all([
     getAdminPanelsServer(range),
     getAdminRecentOrdersServer(5),
+    getAdminOverviewServer(range),
   ]);
   return (
     <DashboardClient
       initialPanels={initialPanels}
       initialOrders={initialOrders}
+      initialOverview={initialOverview}
       initialRange={{ ...range, preset: "30d", compare: true }}
     />
   );

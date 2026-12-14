@@ -26,7 +26,17 @@ export function resolveImageSrc(src: string | null | undefined): string {
 const CLOUDINARY_HOST = "res.cloudinary.com";
 
 export function isCloudinaryUrl(src: string | null | undefined): boolean {
-  return Boolean(src && src.includes(CLOUDINARY_HOST) && src.includes("/upload/"));
+  if (!src) return false;
+  try {
+    const url = new URL(src);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === CLOUDINARY_HOST &&
+      url.pathname.includes("/upload/")
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Inserts a transformation segment right after `/upload/`. */

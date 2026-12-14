@@ -126,7 +126,7 @@ export function BrandOgImage({ title, subtitle, price }: BrandOgImageProps) {
         ) : (
           <div style={{ display: "flex" }} />
         )}
-        <div style={{ display: "flex", color: "#AEC3B0", fontSize: "28px" }}>planthaat.com</div>
+          <div style={{ display: "flex", color: "#AEC3B0", fontSize: "28px" }}>planthaat.app</div>
       </div>
     </div>
   );

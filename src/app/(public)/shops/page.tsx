@@ -18,7 +18,6 @@ export function generateMetadata(): Metadata {
     description:
       "Browse verified plant nurseries and garden shops across Bangladesh. Shop plants, pots, seeds, and gardening essentials with cash on delivery from PlantHaat.",
     path: "/shops",
-    image: "/hero/monstera.webp",
   });
 }
 

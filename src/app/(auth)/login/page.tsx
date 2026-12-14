@@ -9,7 +9,7 @@ import { redirectIfAuthenticated } from "@/server/auth-entry";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
-  return { title: t("loginTitle") };
+  return { title: t("loginTitle"), robots: { index: false, follow: false } };
 }
 
 export default async function LoginPage({

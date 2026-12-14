@@ -15,6 +15,7 @@ import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { complaintsApi } from "../api";
 import { ComplaintComposer } from "./complaint-composer";
 import { ComplaintThread } from "./complaint-thread";
@@ -124,14 +125,16 @@ export function ComplaintDetail({ id }: { id: string }) {
                 href={attachment.url}
                 target="_blank"
                 rel="noreferrer"
+                aria-label={t("attachmentsTitle")}
                 className="block size-24 overflow-hidden rounded-xl border border-border/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={attachment.url}
+                  src={attachmentThumbnailUrl(attachment.url, 192) ?? attachment.url}
                   alt=""
                   className="size-full object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
               </a>
             ))}
@@ -185,7 +188,7 @@ export function ComplaintDetail({ id }: { id: string }) {
             customer: tc("customer"),
             seller: tc("seller"),
             admin: tc("admin"),
-            system: tp4("timeline"),
+            conversation: t("conversation"),
             internal: tc("admin"),
             noMessages: t("noMessages"),
             attachments: t("attachmentsTitle"),
@@ -200,6 +203,7 @@ export function ComplaintDetail({ id }: { id: string }) {
           placeholder={t("commentPlaceholder")}
           sendLabel={t("send")}
           hint={tc("messageHint")}
+          required
           label={
             <>
               {t("commentLabel")}

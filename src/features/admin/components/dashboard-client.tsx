@@ -39,7 +39,7 @@ import { formatCount } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 import { adminApi } from "../api";
 import { orderStatusVariant } from "../status";
-import type { AdminPanels, AdminShopOrderSummary } from "../types";
+import type { AdminAnalyticsOverview, AdminPanels, AdminShopOrderSummary } from "../types";
 
 function toNumber(value: string | number | null | undefined): number {
   const numeric = Number(value ?? 0);
@@ -49,10 +49,12 @@ function toNumber(value: string | number | null | undefined): number {
 export function DashboardClient({
   initialPanels,
   initialOrders,
+  initialOverview,
   initialRange,
 }: {
   initialPanels?: AdminPanels;
   initialOrders?: AdminShopOrderSummary[];
+  initialOverview?: AdminAnalyticsOverview;
   initialRange?: DateRangeValue;
 } = {}) {
   const t = useTranslations("admin.dashboard");
@@ -86,6 +88,7 @@ export function DashboardClient({
   const overview = useQuery({
     queryKey: queryKeys.admin.analytics({ from: range.from, to: range.to }),
     queryFn: () => adminApi.analytics({ from: range.from, to: range.to }),
+    initialData: seeded ? initialOverview : undefined,
     placeholderData: keepPreviousData,
     retry: false,
   });

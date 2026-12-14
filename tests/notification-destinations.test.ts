@@ -23,6 +23,48 @@ describe("notificationHref", () => {
     expect(notificationHref(n, "ADMIN")).toBe("/admin/orders/s1");
   });
 
+  it("deep-links underpaid/rejected payment notifications to the payment page", () => {
+    const underpaid = item("ORDER_STATUS_CHANGED", {
+      orderId: "o1",
+      intentId: "i1",
+      status: "UNDERPAID",
+    });
+    const rejected = item("ORDER_STATUS_CHANGED", {
+      orderId: "o1",
+      intentId: "i1",
+      status: "REJECTED",
+    });
+    expect(notificationHref(underpaid, "CUSTOMER")).toBe("/checkout/payment/o1");
+    expect(notificationHref(rejected, "CUSTOMER")).toBe("/checkout/payment/o1");
+  });
+
+  it("does not send staff to a customer order route without a shop order id", () => {
+    const n = item("ORDER_STATUS_CHANGED", { orderId: "o1" });
+    expect(notificationHref(n, "SELLER")).toBe("/seller/orders");
+    expect(notificationHref(n, "ADMIN")).toBe("/admin/orders");
+  });
+
+  it("routes stuck orders to the role's order view", () => {
+    const n = item("ORDER_STUCK", { shopOrderId: "s1" });
+    expect(notificationHref(n, "SELLER")).toBe("/seller/orders/s1");
+    expect(notificationHref(n, "ADMIN")).toBe("/admin/orders/s1");
+  });
+
+  it("routes answer replies to Q&A and review replies to reviews", () => {
+    expect(
+      notificationHref(
+        item("REPLY_RECEIVED", { productSlug: "monstera", answerId: "a1", replyId: "r1" }),
+        "CUSTOMER",
+      ),
+    ).toBe("/products/monstera?tab=qa");
+    expect(
+      notificationHref(
+        item("REPLY_RECEIVED", { productSlug: "monstera", reviewId: "rv1", replyId: "r2" }),
+        "CUSTOMER",
+      ),
+    ).toBe("/products/monstera?tab=reviews");
+  });
+
   it("routes complaints per role using the complaint id", () => {
     const n = item("COMPLAINT_UPDATED", { complaintId: "c1" });
     expect(notificationHref(n, "CUSTOMER")).toBe("/complaints/c1");

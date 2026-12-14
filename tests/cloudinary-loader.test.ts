@@ -13,6 +13,12 @@ describe("cloudinary loader", () => {
   it("detects Cloudinary delivery URLs only", () => {
     expect(isCloudinaryUrl(CLOUD)).toBe(true);
     expect(isCloudinaryUrl("http://localhost:5000/uploads/images/x.webp")).toBe(false);
+    expect(
+      isCloudinaryUrl("https://evil.example/res.cloudinary.com/image/upload/a.webp"),
+    ).toBe(false);
+    expect(isCloudinaryUrl("https://res.cloudinary.com.evil.example/demo/image/upload/a.webp")).toBe(
+      false,
+    );
     expect(isCloudinaryUrl(PLANT_PLACEHOLDER)).toBe(false);
     expect(isCloudinaryUrl(null)).toBe(false);
   });

@@ -23,6 +23,13 @@ export function RatingStars({
   idPrefix?: string;
 }) {
   const t = useTranslations("reviews");
+  const activeStar = STARS.includes(value as (typeof STARS)[number]) ? value : 1;
+
+  function move(next: number) {
+    const clamped = Math.min(5, Math.max(1, next));
+    onChange(clamped);
+    document.getElementById(`${idPrefix}-${clamped}`)?.focus();
+  }
 
   return (
     <div className="grid gap-1.5">
@@ -37,9 +44,25 @@ export function RatingStars({
               role="radio"
               aria-checked={value === star}
               aria-label={`${t("rating")} ${star} / 5`}
+              tabIndex={star === activeStar ? 0 : -1}
               disabled={disabled}
               data-rating={star}
               onClick={() => onChange(star)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                  event.preventDefault();
+                  move(star + 1);
+                } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  move(star - 1);
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  move(1);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  move(5);
+                }
+              }}
               className={cn(
                 "grid size-11 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
                 selected ? "text-cta" : "text-muted-foreground hover:text-cta/80",

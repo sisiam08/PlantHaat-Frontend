@@ -32,6 +32,8 @@ export function notificationHref(
   const productId = text(data, "productId");
   const productSlug = text(data, "productSlug");
   const intentId = text(data, "intentId");
+  const reviewId = text(data, "reviewId");
+  const answerId = text(data, "answerId");
 
   switch (item.type) {
     case "ORDER_PLACED":
@@ -45,10 +47,23 @@ export function notificationHref(
     case "ORDER_CANCELLED":
     case "ORDER_DELAYED":
     case "REPLACEMENT_CREATED":
-    case "ORDERS_BULK_CANCELLED":
+    case "ORDERS_BULK_CANCELLED": {
+      if (intentId && orderId) {
+        const status = text(data, "status");
+        if (status === "UNDERPAID" || status === "REJECTED") {
+          return `/checkout/payment/${orderId}`;
+        }
+      }
       if (role === "SELLER" && shopOrderId) return `/seller/orders/${shopOrderId}`;
       if (role === "ADMIN" && shopOrderId) return `/admin/orders/${shopOrderId}`;
-      if (orderId) return `/orders/${orderId}`;
+      if (role === "SELLER") return "/seller/orders";
+      if (role === "ADMIN") return "/admin/orders";
+      return orderId ? `/orders/${orderId}` : null;
+    }
+
+    case "ORDER_STUCK":
+      if (role === "SELLER" && shopOrderId) return `/seller/orders/${shopOrderId}`;
+      if (role === "ADMIN" && shopOrderId) return `/admin/orders/${shopOrderId}`;
       return role === "SELLER" ? "/seller/orders" : role === "ADMIN" ? "/admin/orders" : null;
 
     case "CANCELLATION_REQUESTED":
@@ -103,7 +118,11 @@ export function notificationHref(
       return productSlug ? `/products/${productSlug}?tab=qa` : null;
 
     case "REPLY_RECEIVED":
-      return productSlug ? `/products/${productSlug}?tab=reviews` : null;
+      if (!productSlug) return null;
+      // Answer replies carry answerId; review replies carry reviewId.
+      return reviewId && !answerId
+        ? `/products/${productSlug}?tab=reviews`
+        : `/products/${productSlug}?tab=qa`;
 
     case "ANNOUNCEMENT":
     case "SYSTEM":

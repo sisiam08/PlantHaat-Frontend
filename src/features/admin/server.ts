@@ -4,7 +4,12 @@ import { serverGet } from "@/server/backend";
 import { readAuthCookies } from "@/server/cookies";
 import { resolveDashboardRange } from "@/server/dashboard-range";
 import type { DateRange } from "@/components/dashboard/range";
-import type { AdminComplaintView, AdminPanels, AdminShopOrderSummary } from "./types";
+import type {
+  AdminAnalyticsOverview,
+  AdminComplaintView,
+  AdminPanels,
+  AdminShopOrderSummary,
+} from "./types";
 
 async function token(): Promise<string | undefined> {
   return (await readAuthCookies()).accessToken;
@@ -26,6 +31,25 @@ export async function getAdminPanelsServer(
     const result = await serverGet<AdminPanels>(`/admin/analytics/panels?${params.toString()}`, {
       token: accessToken,
     });
+    return result.data;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Server first paint for the six legacy overview counters (same period). */
+export async function getAdminOverviewServer(
+  range?: DateRange,
+): Promise<AdminAnalyticsOverview | undefined> {
+  const resolved = range ?? (await resolveDashboardRange("30d"));
+  const accessToken = await token();
+  if (!accessToken) return undefined;
+  const params = new URLSearchParams({ from: resolved.from, to: resolved.to });
+  try {
+    const result = await serverGet<AdminAnalyticsOverview>(
+      `/admin/analytics/overview?${params.toString()}`,
+      { token: accessToken },
+    );
     return result.data;
   } catch {
     return undefined;

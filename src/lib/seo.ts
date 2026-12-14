@@ -4,7 +4,8 @@ export const SITE_URL = "https://www.planthaat.app";
 export const SITE_NAME = "PlantHaat";
 export const SUPPORT_EMAIL = "support@planthaat.app";
 export const SUPPORT_PHONE = "01516603630";
-export const DEFAULT_OG_IMAGE = "/hero/monstera.webp";
+/** Large 1200x630 fallback derived from the approved banner artwork. */
+export const DEFAULT_OG_IMAGE = "/branding/og-default.jpg";
 
 const LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/i;
 
@@ -69,7 +70,8 @@ export function buildPageMetadata({
   type?: "website" | "article";
 }): Metadata {
   const canonical = absoluteUrl(path);
-  const imageUrl = toAbsoluteHttpsUrl(image) ?? absoluteUrl(DEFAULT_OG_IMAGE);
+  const explicitImage = image ? toAbsoluteHttpsUrl(image) : undefined;
+  const imageUrl = explicitImage ?? absoluteUrl(DEFAULT_OG_IMAGE);
   const cleanDescription = description.replace(/\s+/g, " ").trim();
 
   return {
@@ -83,7 +85,13 @@ export function buildPageMetadata({
       siteName: SITE_NAME,
       locale: "en_BD",
       type,
-      images: [{ url: imageUrl, alt: title }],
+      images: [
+        {
+          url: imageUrl,
+          alt: title,
+          ...(explicitImage ? {} : { width: 1200, height: 630 }),
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",

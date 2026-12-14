@@ -54,6 +54,26 @@ describe("seo", () => {
     });
   });
 
+  it("uses the large approved fallback image when no page image is supplied", () => {
+    const metadata = buildPageMetadata({
+      title: "About us | PlantHaat",
+      description: "About PlantHaat",
+      path: "/about",
+    });
+    expect(metadata.openGraph?.images).toEqual([
+      {
+        url: "https://www.planthaat.app/branding/og-default.jpg",
+        alt: "About us | PlantHaat",
+        width: 1200,
+        height: 630,
+      },
+    ]);
+    expect(metadata.twitter?.images).toEqual([
+      "https://www.planthaat.app/branding/og-default.jpg",
+    ]);
+    expect(metadata.alternates?.canonical).toBe("https://www.planthaat.app/about");
+  });
+
   it("creates descriptive storefront image alt text", () => {
     expect(productImageAlt("Monstera")).toBe("Monstera - Buy Online in Bangladesh | PlantHaat");
     expect(categoryImageAlt("Indoor Plants")).toBe(

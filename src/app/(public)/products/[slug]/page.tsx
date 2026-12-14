@@ -31,12 +31,10 @@ import { ProductEngagement } from "@/features/qa/components/product-engagement";
 import { VariantPicker, type VariantView } from "@/features/catalog/components/variant-picker";
 import { ProductViewBeacon } from "@/features/catalog/components/product-view-beacon";
 import { getProduct, getProductKinds } from "@/features/catalog/server";
-import type { ProductDetail } from "@/lib/api/types";
 import { formatBdt } from "@/lib/format/money";
 import { formatCount } from "@/lib/format/number";
 import { buildSpecGroups, type SpecLabels } from "@/lib/format/product-specs";
 import {
-  DEFAULT_OG_IMAGE,
   absoluteUrl,
   buildPageMetadata,
   productImageAlt,
@@ -124,19 +122,22 @@ function ProductSkeleton() {
 
 async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product: ProductDetail | null = await getProduct(slug);
+  // Product + independent locale/messages/settings/kinds start together.
+  const [product, locale, t, tn, tc, tKinds, settings, registry] = await Promise.all([
+    getProduct(slug),
+    getLocale(),
+    getTranslations("product"),
+    getTranslations("nav"),
+    getTranslations("catalog"),
+    getTranslations("productKinds"),
+    getPublicSettings(),
+    getProductKinds(),
+  ]);
   if (!product) {
     // Only a real backend 404 is "not found"; a network/gateway failure from
     // `getProduct` throws and reaches error.tsx where the user can retry.
     notFound();
   }
-
-  const locale = await getLocale();
-  const t = await getTranslations("product");
-  const tn = await getTranslations("nav");
-  const tc = await getTranslations("catalog");
-  const tKinds = await getTranslations("productKinds");
-  const settings = await getPublicSettings();
   const returnHours = Number(settings["return.windowHours"] ?? 48);
   const images = product.images as unknown as DetailImage[];
   const variants = product.variants as unknown as VariantView[];
@@ -172,7 +173,6 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       return t.has(key) ? t(key) : code;
     },
   };
-  const registry = await getProductKinds();
   const definition = registry.kinds.find((entry) => entry.kind === productKind);
   const variantAttributes = variants.map(
     (variant) => (variant.attributes ?? {}) as Record<string, unknown>,
@@ -272,7 +272,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    image: imageUrls.length > 0 ? imageUrls : [absoluteUrl(DEFAULT_OG_IMAGE)],
+    ...(imageUrls.length > 0 ? { image: imageUrls } : {}),
     description: product.description,
     sku: product.id,
     url: productUrl,

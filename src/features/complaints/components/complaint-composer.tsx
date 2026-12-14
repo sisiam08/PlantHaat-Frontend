@@ -22,6 +22,7 @@ export function ComplaintComposer({
   leading,
   label,
   textareaId,
+  required = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -34,8 +35,10 @@ export function ComplaintComposer({
   leading?: ReactNode;
   label?: ReactNode;
   textareaId?: string;
+  required?: boolean;
 }) {
   const canSend = value.trim().length > 0 && !pending;
+  const hintId = textareaId ? `${textareaId}-hint` : undefined;
 
   return (
     <div className="sticky bottom-0 grid w-full min-w-0 gap-2 rounded-2xl border border-border/60 bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -53,10 +56,14 @@ export function ComplaintComposer({
         }}
         rows={2}
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={label ? undefined : placeholder}
+        aria-required={required || undefined}
+        aria-describedby={hintId}
       />
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground">{hint}</span>
+        <span id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
         <Button
           type="button"
           variant="cta"

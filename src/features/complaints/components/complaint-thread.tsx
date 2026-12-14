@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 import type { ComplaintCommentView } from "../api";
@@ -11,7 +12,7 @@ export interface ComplaintThreadLabels {
   customer: string;
   seller: string;
   admin: string;
-  system: string;
+  conversation: string;
   internal: string;
   noMessages: string;
   attachments: string;
@@ -54,7 +55,8 @@ export function ComplaintThread({
       ref={scroller}
       data-complaint-thread
       className="grid max-h-[60dvh] gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-border/60 bg-secondary/20 p-3"
-      aria-label={labels.system}
+      role="log"
+      aria-label={labels.conversation}
     >
       {comments.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">{labels.noMessages}</p>
@@ -101,7 +103,13 @@ export function ComplaintThread({
                           aria-label={labels.attachments}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
+                          <img
+                            src={attachmentThumbnailUrl(photo.url, 160) ?? photo.url}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="h-20 w-20 object-cover"
+                          />
                         </button>
                       ) : (
                         <a
@@ -112,7 +120,13 @@ export function ComplaintThread({
                           aria-label={labels.attachments}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photo.url} alt="" className="h-20 w-20 rounded-lg object-cover" />
+                          <img
+                            src={attachmentThumbnailUrl(photo.url, 160) ?? photo.url}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="h-20 w-20 rounded-lg object-cover"
+                          />
                         </a>
                       ),
                     )}

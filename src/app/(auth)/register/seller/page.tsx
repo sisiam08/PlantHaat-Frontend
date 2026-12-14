@@ -8,7 +8,7 @@ import { redirectIfAuthenticated } from "@/server/auth-entry";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
-  return { title: t("sellerTitle") };
+  return { title: t("sellerTitle"), robots: { index: false, follow: false } };
 }
 
 export default async function RegisterSellerPage() {

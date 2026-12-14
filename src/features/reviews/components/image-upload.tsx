@@ -105,7 +105,7 @@ export function MultiImageUpload({
             className="relative size-20 overflow-hidden rounded-xl ring-1 ring-border/50"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.previewUrl} alt={item.name} className="size-full object-cover" />
+            <img src={item.previewUrl} alt="" className="size-full object-cover" />
             {item.status === "uploading" ? (
               <span className="absolute inset-0 grid place-items-center bg-background/70">
                 <Loader2 aria-hidden className="size-4 animate-spin text-primary" />

@@ -48,13 +48,13 @@ export function NotificationsClient() {
     onSuccess: invalidate,
   });
 
-  const open = (item: NotificationItem) => {
+  const open = (item: NotificationItem, navigate = true) => {
     if (item.readAt === null) {
       markRead.mutate(item.id);
     }
     const href = notificationHref(item, user?.role);
     if (href) {
-      router.push(href);
+      if (navigate) router.push(href);
       return;
     }
     setDetail(item);
@@ -94,7 +94,7 @@ export function NotificationsClient() {
                   {href ? (
                     <Link
                       href={href}
-                      onClick={() => open(item)}
+                      onClick={() => open(item, false)}
                       className={cn(
                         "inline-flex min-h-11 items-center text-sm hover:underline",
                         isUnread && "font-semibold",
@@ -105,7 +105,7 @@ export function NotificationsClient() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => open(item)}
+                      onClick={() => open(item, false)}
                       className={cn(
                         "inline-flex min-h-11 items-center text-left text-sm hover:underline",
                         isUnread && "font-semibold",

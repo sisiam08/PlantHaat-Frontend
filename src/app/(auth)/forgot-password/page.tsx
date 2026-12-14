@@ -6,7 +6,7 @@ import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-f
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
-  return { title: t("forgotTitle") };
+  return { title: t("forgotTitle"), robots: { index: false, follow: false } };
 }
 
 export default async function ForgotPasswordPage() {

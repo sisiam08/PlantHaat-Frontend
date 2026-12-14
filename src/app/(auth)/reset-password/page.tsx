@@ -7,7 +7,7 @@ import { ResetPasswordForm } from "@/features/auth/components/reset-password-for
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
-  return { title: t("resetTitle") };
+  return { title: t("resetTitle"), robots: { index: false, follow: false } };
 }
 
 export default async function ResetPasswordPage() {

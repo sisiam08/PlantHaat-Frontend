@@ -25,6 +25,7 @@ import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { Price } from "@/components/product/price";
 import { ComplaintComposer } from "@/features/complaints/components/complaint-composer";
 import { ComplaintThread } from "@/features/complaints/components/complaint-thread";
@@ -72,12 +73,19 @@ export function ComplaintDetail({ id }: { id: string }) {
   });
 
   const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.admin.complaints() });
-    await queryClient.invalidateQueries({ queryKey: queryKeys.admin.complaints({ id }) });
+    // Include the shell's OPEN-complaint badge key, which is a sibling filter
+    // object rather than a prefix of the empty filter.
+    await queryClient.invalidateQueries({ queryKey: ["admin", "complaints"] });
     // Keep the buyer/seller views and dashboard counters in step as well.
     await queryClient.invalidateQueries({ queryKey: ["complaints"] });
     await queryClient.invalidateQueries({ queryKey: ["seller", "complaints"] });
     await queryClient.invalidateQueries({ queryKey: ["admin", "panels"] });
+    await queryClient.invalidateQueries({ queryKey: ["admin", "analytics"] });
+  };
+
+  const invalidateRefunds = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "refunds"] });
+    await queryClient.invalidateQueries({ queryKey: ["admin", "refund-cases"] });
   };
 
   const status = useMutation({
@@ -104,6 +112,7 @@ export function ComplaintDetail({ id }: { id: string }) {
     onSuccess: async (updated) => {
       queryClient.setQueryData(queryKeys.admin.complaints({ id }), updated);
       await invalidate();
+      await invalidateRefunds();
       toast.success(t("resolved"));
     },
     onError: (error) => toastApiError(error, tErrors),
@@ -128,6 +137,7 @@ export function ComplaintDetail({ id }: { id: string }) {
       // reconciles any related order/refund panels in the background.
       queryClient.setQueryData(queryKeys.admin.complaints({ id }), updated);
       await invalidate();
+      await invalidateRefunds();
       toast.success(tp4("decisionSaved"));
     },
     onError: (error) => toastApiError(error, tErrors),
@@ -229,7 +239,13 @@ export function ComplaintDetail({ id }: { id: string }) {
                     aria-label={tp4("evidence")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={proof.url} alt="" className="h-20 w-20 object-cover" />
+                    <img
+                      src={attachmentThumbnailUrl(proof.url, 160) ?? proof.url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-20 w-20 object-cover"
+                    />
                   </button>
                 ))}
               </div>
@@ -246,7 +262,13 @@ export function ComplaintDetail({ id }: { id: string }) {
                   aria-label={tp4("evidence")}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={attachment.url} alt="" className="h-20 w-20 object-cover" />
+                  <img
+                    src={attachmentThumbnailUrl(attachment.url, 160) ?? attachment.url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-20 w-20 object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -471,7 +493,7 @@ export function ComplaintDetail({ id }: { id: string }) {
             customer: tc("customer"),
             seller: tc("seller"),
             admin: tc("admin"),
-            system: t("conversation"),
+            conversation: t("conversation"),
             internal: t("internalNote"),
             noMessages: t("noMessages"),
             attachments: tp4("evidence"),
@@ -487,6 +509,7 @@ export function ComplaintDetail({ id }: { id: string }) {
           placeholder={t("commentPlaceholder")}
           sendLabel={t("send")}
           hint={tc("messageHint")}
+          required
           label={
             <>
               {t("commentLabel")}

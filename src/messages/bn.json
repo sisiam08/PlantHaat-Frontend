@@ -812,6 +812,12 @@
     "seeAll": "সব নোটিফিকেশন দেখুন",
     "retry": "আবার চেষ্টা করুন",
     "loadError": "নোটিফিকেশন লোড করা যায়নি।",
+    "details": "বিস্তারিত",
+    "status": "অবস্থা",
+    "amount": "পরিমাণ",
+    "reason": "কারণ",
+    "orderNumber": "অর্ডার",
+    "shopOrderNumber": "দোকানের অর্ডার",
     "types": {
       "QUESTION_ASKED": {
         "title": "নতুন প্রশ্ন",
@@ -1852,6 +1858,7 @@
       "commentPlaceholder": "একটি বার্তা লিখুন…",
       "send": "পাঠান",
       "responsePhotos": "উত্তরের ছবি (ঐচ্ছিক, সর্বোচ্চ 5)",
+      "refundAmount": "রিফান্ডের পরিমাণ",
       "responsePhotosHelp": "অ্যাডমিন ও ক্রেতার জন্য প্যাকিং বা পণ্যের ছবি দিন।",
       "removePhoto": "ছবি সরান"
     },

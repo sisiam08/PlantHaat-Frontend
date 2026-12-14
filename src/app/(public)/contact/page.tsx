@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { PageLoading } from "@/components/layout/page-skeleton";
 import { StaticPage } from "@/components/layout/static-page";
+import { buildPageMetadata } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { clientEnv } from "@/env/client";
@@ -17,7 +18,7 @@ function text(value: unknown): string {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("static.contact");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return buildPageMetadata({ title: `${t("metaTitle")} · PlantHaat`, description: t("metaDescription"), path: "/contact" });
 }
 
 export default function ContactPage() {

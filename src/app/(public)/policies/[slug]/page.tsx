@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { PageLoading } from "@/components/layout/page-skeleton";
 import { StaticPage } from "@/components/layout/static-page";
+import { buildPageMetadata } from "@/lib/seo";
 import { Card, CardContent } from "@/components/ui/card";
 
 const POLICY_SLUGS = ["terms", "privacy", "refund-cancellation", "delivery"] as const;
@@ -35,7 +36,12 @@ export async function generateMetadata({
     return {};
   }
   const t = await getTranslations("static.policies");
-  return { title: t(`${POLICY_KEYS[slug]}.title`), description: t("metaDescription") };
+  const key = POLICY_KEYS[slug];
+  return buildPageMetadata({
+    title: `${t(`${key}.title`)} · PlantHaat`,
+    description: t(`${key}.intro`),
+    path: `/policies/${slug}`,
+  });
 }
 
 export default function PolicyPage({ params }: { params: Promise<{ slug: string }> }) {

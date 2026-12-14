@@ -20,6 +20,7 @@ import { StarRating } from "@/features/catalog/components/product-card";
 import { ReviewReplies } from "@/features/qa/components/product-engagement";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { sellerApi } from "../api";
 
 export function SellerReviewsClient({ initialPage }: { initialPage: number }) {
@@ -99,8 +100,10 @@ export function SellerReviewsClient({ initialPage }: { initialPage: number }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       key={image.id}
-                      src={image.url}
+                      src={attachmentThumbnailUrl(image.url, 160) ?? image.url}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="h-16 w-16 rounded-lg object-cover"
                     />
                   ))}

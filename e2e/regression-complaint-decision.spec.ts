@@ -115,13 +115,30 @@ test("admin dispute decision updates the admin UI and is visible to buyer and se
 }) => {
   const { complaintId } = await createDeliveredComplaint(playwright);
 
+  let openBadgeRequests = 0;
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname.endsWith("/api/v1/admin/complaints") &&
+      url.searchParams.get("status") === "OPEN" &&
+      url.searchParams.get("limit") === "1"
+    ) {
+      openBadgeRequests += 1;
+    }
+  });
+
   await loginBrowser(page.context(), ADMIN);
   await page.goto(`${BASE}/admin/complaints/${complaintId}`, {
     waitUntil: "domcontentloaded",
   });
+  await expect.poll(() => openBadgeRequests).toBeGreaterThan(0);
+  const initialOpenBadgeRequests = openBadgeRequests;
   await page.locator("#decisionReason").fill("The photos show the ordered variety.");
   await page.getByRole("button", { name: /confirm decision/i }).click();
   await expect(page.getByText(/dispute decision saved/i)).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => openBadgeRequests)
+    .toBeGreaterThan(initialOpenBadgeRequests);
   await expect(page.getByText(/already decided: reject the dispute/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /confirm decision/i })).toBeDisabled();
 

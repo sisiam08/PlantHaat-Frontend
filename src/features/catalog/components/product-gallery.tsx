@@ -24,6 +24,11 @@ interface GalleryImage {
   altText?: string | null;
 }
 
+/**
+ * One image tree for every breakpoint: a single carousel supplies desktop and
+ * mobile navigation, while the thumbnail strip changes direction with CSS.
+ * This avoids mounting/downloading a second desktop/mobile gallery.
+ */
 export function ProductGallery({
   images,
   alt,
@@ -37,27 +42,22 @@ export function ProductGallery({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
-  const [mobileApi, setMobileApi] = useState<CarouselApi>();
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
 
-  const current = images[active] ?? images[0];
   const hasImages = images.length > 0;
   const altFor = (image: GalleryImage, index: number) =>
     image.altText?.trim() || `${alt}${index > 0 ? ` - image ${index + 1}` : ""}`;
   const slides = images.map((image, index) => ({ src: image.url, alt: altFor(image, index) }));
 
-  // Keep `active` in sync with the mobile carousel so the thumbnail strip
-  // highlights the slide the user swiped/tapped to.
   useEffect(() => {
-    if (!mobileApi) {
-      return;
-    }
-    const onSelect = () => setActive(mobileApi.selectedScrollSnap());
-    mobileApi.on("select", onSelect);
+    if (!carouselApi) return;
+    const onSelect = () => setActive(carouselApi.selectedScrollSnap());
+    carouselApi.on("select", onSelect);
     return () => {
-      mobileApi.off("select", onSelect);
+      carouselApi.off("select", onSelect);
     };
-  }, [mobileApi]);
+  }, [carouselApi]);
 
   if (!hasImages) {
     return (
@@ -71,73 +71,38 @@ export function ProductGallery({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3" aria-label={label}>
-      {/* Desktop: thumbnail column + large image */}
-      <div className="hidden gap-3 md:grid md:grid-cols-[auto_1fr]">
-        {images.length > 1 ? (
-          <div className="flex max-h-[520px] w-20 flex-col gap-2 overflow-y-auto pr-1">
-            {images.map((image, index) => (
-              <button
-                key={`${image.url}-${index}`}
-                type="button"
-                onClick={() => setActive(index)}
-                aria-label={`${label} ${index + 1}`}
-                aria-current={index === active}
-                className={cn(
-                  "relative aspect-square w-full shrink-0 overflow-hidden rounded-xl border bg-muted/40 transition-colors",
-                  index === active
-                    ? "border-primary ring-2 ring-ring/40"
-                    : "border-border/60 hover:border-primary/40",
-                )}
-              >
-                <PlantImage
-                  src={image.url}
-                  alt={altFor(image, index)}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              </button>
-            ))}
-          </div>
-        ) : null}
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[auto_1fr]" aria-label={label}>
+      {images.length > 1 ? (
+        <div className="order-2 flex max-w-full gap-2 overflow-x-auto pb-1 md:order-1 md:max-h-[520px] md:w-20 md:flex-col md:overflow-y-auto md:pr-1 md:pb-0">
+          {images.map((image, index) => (
+            <button
+              key={`${image.url}-${index}`}
+              type="button"
+              onClick={() => carouselApi?.scrollTo(index)}
+              aria-label={`${label} ${index + 1}`}
+              aria-current={index === active}
+              className={cn(
+                "relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border bg-muted/40 transition-colors md:w-full",
+                index === active
+                  ? "border-primary ring-2 ring-ring/40"
+                  : "border-border/60 hover:border-primary/40",
+              )}
+            >
+              <PlantImage
+                src={image.url}
+                alt={altFor(image, index)}
+                fill
+                sizes="(max-width: 768px) 64px, 80px"
+                className="object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          onMouseEnter={() => finePointer && setZoom(true)}
-          onMouseLeave={() => setZoom(false)}
-          onMouseMove={(event) => {
-            if (!finePointer) return;
-            const rect = event.currentTarget.getBoundingClientRect();
-            setOrigin(
-              `${((event.clientX - rect.left) / rect.width) * 100}% ${
-                ((event.clientY - rect.top) / rect.height) * 100
-              }%`,
-            );
-          }}
-          aria-label={label}
-          className="group relative aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl border border-border/60 bg-muted/40 ring-1 ring-border/40"
-        >
-          <PlantImage
-            src={current.url}
-            alt={altFor(current, active)}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 600px"
-            style={{ transformOrigin: origin, transform: zoom ? "scale(2.2)" : "scale(1)" }}
-            className="object-cover transition-transform duration-200 motion-reduce:transition-none"
-          />
-          <span className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-background/85 text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-            <ZoomIn aria-hidden className="size-4" />
-          </span>
-        </button>
-      </div>
-
-      {/* Mobile: swipeable main image + thumbnail strip + dots */}
-      <div className="md:hidden">
+      <div className="order-1 min-w-0 md:order-2">
         <Carousel
-          setApi={setMobileApi}
+          setApi={setCarouselApi}
           opts={{ loop: false }}
           aria-label={label}
           className="overflow-hidden"
@@ -148,8 +113,19 @@ export function ProductGallery({
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
+                  onMouseEnter={() => finePointer && index === active && setZoom(true)}
+                  onMouseLeave={() => setZoom(false)}
+                  onMouseMove={(event) => {
+                    if (!finePointer || index !== active) return;
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setOrigin(
+                      `${((event.clientX - rect.left) / rect.width) * 100}% ${
+                        ((event.clientY - rect.top) / rect.height) * 100
+                      }%`,
+                    );
+                  }}
                   aria-label={label}
-                  className="relative block aspect-square w-full overflow-hidden rounded-3xl border border-border/60 bg-muted/40 ring-1 ring-border/40"
+                  className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl border border-border/60 bg-muted/40 ring-1 ring-border/40"
                 >
                   <PlantImage
                     src={image.url}
@@ -157,41 +133,20 @@ export function ProductGallery({
                     fill
                     priority={index === 0}
                     sizes="(max-width: 1024px) 100vw, 600px"
-                    className="object-cover"
+                    style={{
+                      transformOrigin: origin,
+                      transform: zoom && index === active ? "scale(2.2)" : "scale(1)",
+                    }}
+                    className="object-cover transition-transform duration-200 motion-reduce:transition-none"
                   />
+                  <span className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-background/85 text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <ZoomIn aria-hidden className="size-4" />
+                  </span>
                 </button>
               </CarouselItem>
             ))}
           </CarouselContent>
         </Carousel>
-
-        {images.length > 1 ? (
-          <>
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-              {images.map((image, index) => (
-                <button
-                  key={`thumb-${image.url}-${index}`}
-                  type="button"
-                  onClick={() => mobileApi?.scrollTo(index)}
-                  aria-label={`${label} ${index + 1}`}
-                  aria-current={index === active}
-                  className={cn(
-                    "relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border bg-muted/40",
-                    index === active ? "border-primary ring-2 ring-ring/40" : "border-border/60",
-                  )}
-                >
-                  <PlantImage
-                    src={image.url}
-                    alt={altFor(image, index)}
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
       </div>
 
       {lightboxOpen ? (

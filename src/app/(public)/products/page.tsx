@@ -99,12 +99,13 @@ function ListSkeleton() {
 
 async function ProductsSection({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const locale = await getLocale();
-  const categories = await getCategories();
   const query = parseProductQuery(params);
-
-  // Cached, server-rendered first page (seeds the infinite list).
-  const initialPage = await getProductsCursorPage(query, LIST_LIMIT);
+  const [locale, categories, initialPage] = await Promise.all([
+    getLocale(),
+    getCategories(),
+    // Cached, server-rendered first page (seeds the infinite list).
+    getProductsCursorPage(query, LIST_LIMIT),
+  ]);
 
   const options: CategoryFilterOption[] = categories.map((category) => ({
     value: category.slug,

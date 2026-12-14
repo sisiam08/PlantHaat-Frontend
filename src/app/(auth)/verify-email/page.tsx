@@ -7,7 +7,7 @@ import { VerifyEmailClient } from "@/features/auth/components/verify-email-clien
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
-  return { title: t("verifyTitle") };
+  return { title: t("verifyTitle"), robots: { index: false, follow: false } };
 }
 
 export default async function VerifyEmailPage() {

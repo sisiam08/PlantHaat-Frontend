@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileInput } from "@/components/forms/file-upload";
@@ -298,7 +298,7 @@ export function CategoryDialogHost() {
                     {imageUrl ? (
                       <Image
                         src={imageUrl}
-                        alt="Category image preview"
+                        alt=""
                         fill
                         sizes="80px"
                         className="object-cover"

@@ -183,52 +183,83 @@ const ADMIN_GROUPS: { key: string; items: NavItem[] }[] = [
   },
 ];
 
-function DashboardNav({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
-  const t = useTranslations(`${role}.nav`);
-  const ts = useTranslations("shell");
-  const pathname = usePathname();
+/**
+ * One owner for the shell badge queries. The desktop sidebar and mobile sheet
+ * both render `DashboardNav`, so querying inside the nav duplicated every
+ * badge request on each admin page.
+ */
+function useDashboardBadges(role: Role) {
   const { user } = useAuth();
-  const groups = groupsFor(role, user?.sellerStatus);
-
   const dashboard = useQuery({
     queryKey: queryKeys.seller.dashboard,
     queryFn: sellerApi.dashboard,
     enabled: role === "seller" && user?.sellerStatus === "APPROVED",
+    staleTime: 60_000,
     retry: false,
   });
-  const unanswered = role === "seller" ? (dashboard.data?.unansweredQuestions ?? 0) : 0;
   const adminOverview = useQuery({
     queryKey: [...queryKeys.admin.analytics({ days: 30 }), "nav"],
     queryFn: () => adminApi.analytics({}),
     enabled: role === "admin",
+    staleTime: 60_000,
     retry: false,
   });
-  const suspendedOpenOrders =
-    role === "admin" ? (adminOverview.data?.suspendedSellerOpenOrders ?? 0) : 0;
   const advancePending = useQuery({
     queryKey: queryKeys.admin.advancePayments("pending"),
     queryFn: () => paymentsApi.admin.list("pending"),
     enabled: role === "admin",
+    staleTime: 60_000,
     retry: false,
   });
   const advanceRefunds = useQuery({
     queryKey: queryKeys.admin.advanceRefunds,
     queryFn: paymentsApi.admin.refunds,
     enabled: role === "admin",
+    staleTime: 60_000,
     retry: false,
   });
   const adminWithdrawals = useQuery({
     queryKey: queryKeys.admin.withdrawals({ status: "PENDING", limit: 1 }),
     queryFn: () => adminSettlementApi.listWithdrawals({ status: "PENDING", limit: 1 }),
     enabled: role === "admin",
+    staleTime: 60_000,
     retry: false,
   });
   const adminComplaints = useQuery({
     queryKey: queryKeys.admin.complaints({ status: "OPEN", limit: 1 }),
     queryFn: () => adminApi.listComplaints({ status: "OPEN", limit: 1 }),
     enabled: role === "admin",
+    staleTime: 60_000,
     retry: false,
   });
+
+  return {
+    unanswered: role === "seller" ? (dashboard.data?.unansweredQuestions ?? 0) : 0,
+    suspendedOpenOrders:
+      role === "admin" ? (adminOverview.data?.suspendedSellerOpenOrders ?? 0) : 0,
+    advancePending: advancePending.data?.length ?? 0,
+    advanceRefunds: advanceRefunds.data?.length ?? 0,
+    withdrawals: adminWithdrawals.data?.meta?.total ?? 0,
+    complaints: adminComplaints.data?.meta?.total ?? 0,
+  };
+}
+
+type DashboardBadges = ReturnType<typeof useDashboardBadges>;
+
+function DashboardNav({
+  role,
+  badges,
+  onNavigate,
+}: {
+  role: Role;
+  badges: DashboardBadges;
+  onNavigate?: () => void;
+}) {
+  const t = useTranslations(`${role}.nav`);
+  const ts = useTranslations("shell");
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const groups = groupsFor(role, user?.sellerStatus);
 
   return (
     <nav className="grid gap-4 md:gap-3" aria-label={ts("navLabel")}>
@@ -241,18 +272,18 @@ function DashboardNav({ role, onNavigate }: { role: Role; onNavigate?: () => voi
             const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
             const badge =
-              item.key === "questions" && unanswered > 0
-                ? unanswered
-                : item.key === "suspendedSellers" && suspendedOpenOrders > 0
-                  ? suspendedOpenOrders
-                  : item.key === "advancePayments" && (advancePending.data?.length ?? 0) > 0
-                    ? advancePending.data?.length
-                    : item.key === "advanceRefunds" && (advanceRefunds.data?.length ?? 0) > 0
-                      ? advanceRefunds.data?.length
-                      : item.key === "withdrawals" && (adminWithdrawals.data?.meta?.total ?? 0) > 0
-                        ? adminWithdrawals.data?.meta?.total
-                        : item.key === "complaints" && (adminComplaints.data?.meta?.total ?? 0) > 0
-                          ? adminComplaints.data?.meta?.total
+              item.key === "questions" && badges.unanswered > 0
+                ? badges.unanswered
+                : item.key === "suspendedSellers" && badges.suspendedOpenOrders > 0
+                  ? badges.suspendedOpenOrders
+                  : item.key === "advancePayments" && badges.advancePending > 0
+                    ? badges.advancePending
+                    : item.key === "advanceRefunds" && badges.advanceRefunds > 0
+                      ? badges.advanceRefunds
+                      : item.key === "withdrawals" && badges.withdrawals > 0
+                        ? badges.withdrawals
+                        : item.key === "complaints" && badges.complaints > 0
+                          ? badges.complaints
                           : null;
             const locked =
               role === "seller" &&
@@ -358,6 +389,7 @@ export function DashboardShell({
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const groups = groupsFor(role, user?.sellerStatus);
+  const badges = useDashboardBadges(role);
   const activeItem = groups
     .flatMap((group) => group.items)
     .find((item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href)));
@@ -371,7 +403,7 @@ export function DashboardShell({
         <div className="hidden px-2 lg:block">
           <Logo variant="horizontal" tone="sidebar" />
         </div>
-        <DashboardNav role={role} />
+        <DashboardNav role={role} badges={badges} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -393,7 +425,7 @@ export function DashboardShell({
                   </SheetTitle>
                 </SheetHeader>
                 <div className="px-2">
-                  <DashboardNav role={role} onNavigate={() => setOpen(false)} />
+                  <DashboardNav role={role} badges={badges} onNavigate={() => setOpen(false)} />
                 </div>
               </SheetContent>
             </Sheet>

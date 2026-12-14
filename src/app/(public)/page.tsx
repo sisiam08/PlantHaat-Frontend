@@ -21,7 +21,6 @@ import { PRODUCT_GRID_CLASS, PRODUCT_PAGE_SIZE } from "@/features/catalog/compon
 import { getPlaceholderCategoryImageUrls } from "@/features/catalog/category-image.server";
 import { getHomeHighlights } from "@/features/catalog/highlights.server";
 import { getHomeFeed, getCategories } from "@/features/catalog/server";
-import type { HomeHighlights } from "@/lib/api/types";
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE, buildPageMetadata } from "@/lib/seo";
 
 const FEED_LIMIT = 12;
@@ -65,7 +64,6 @@ export const metadata: Metadata = {
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
     path: "/",
-    image: "/hero/monstera.webp",
   }),
   verification: {
     google: "S3LazPNpvA4qz0mna-6dfABm0DRL3hU6kf-S0sN1S_Q",
@@ -152,15 +150,12 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const highlights = await getHomeHighlights();
-  const homeHighlights: HomeHighlights | null = highlights;
-  const th = await getTranslations("home");
-  let categories: Awaited<ReturnType<typeof getCategories>> | null = null;
-  try {
-    categories = await getCategories();
-  } catch {
-    categories = null;
-  }
+  // Independent reads start together; category failure keeps the shelf fallback.
+  const [highlights, categories, th] = await Promise.all([
+    getHomeHighlights(),
+    getCategories().catch(() => null),
+    getTranslations("home"),
+  ]);
   const safeCategories = categories ?? [];
   const placeholderImageUrls = await getPlaceholderCategoryImageUrls(safeCategories);
 

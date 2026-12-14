@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { PageLoading } from "@/components/layout/page-skeleton";
 import { StaticPage } from "@/components/layout/static-page";
+import { buildPageMetadata } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -13,7 +14,7 @@ const VALUE_ICONS = [ShieldCheck, Leaf, Sprout] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("static.about");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return buildPageMetadata({ title: `${t("metaTitle")} · PlantHaat`, description: t("metaDescription"), path: "/about" });
 }
 
 export default function AboutPage() {

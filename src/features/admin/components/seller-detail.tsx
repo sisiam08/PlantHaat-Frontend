@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { adminApi } from "../api";
 import { sellerStatusVariant } from "../status";
 import { DocumentViewer } from "./documents-viewer";
@@ -343,7 +344,7 @@ export function SellerDetail({ id }: { id: string }) {
                             {shop.logoUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                src={shop.logoUrl}
+                                src={attachmentThumbnailUrl(shop.logoUrl, 160) ?? shop.logoUrl}
                                 alt={t("shopLogo")}
                                 className="size-16 rounded-lg border border-border bg-muted/30 object-contain"
                               />
@@ -359,7 +360,7 @@ export function SellerDetail({ id }: { id: string }) {
                             {shop.bannerUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                src={shop.bannerUrl}
+                                src={attachmentThumbnailUrl(shop.bannerUrl, 320) ?? shop.bannerUrl}
                                 alt={t("shopBanner")}
                                 className="h-16 w-40 rounded-lg border border-border bg-muted/30 object-contain"
                               />

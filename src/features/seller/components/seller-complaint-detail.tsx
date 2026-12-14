@@ -18,6 +18,7 @@ import { ComplaintComposer } from "@/features/complaints/components/complaint-co
 import { ComplaintThread } from "@/features/complaints/components/complaint-thread";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { sellerApi } from "../api";
 import { complaintStatusVariant } from "../status";
 
@@ -105,7 +106,7 @@ export function SellerComplaintDetail({ id }: { id: string }) {
           ) : null}
           {(complaint as { refundAmount?: string | null }).refundAmount ? (
             <p className="text-xs">
-              {td("decisionRefundPartial")}: ৳
+              {t("refundAmount")}: ৳
               {(complaint as { refundAmount?: string | null }).refundAmount}
             </p>
           ) : null}
@@ -117,10 +118,17 @@ export function SellerComplaintDetail({ id }: { id: string }) {
                   href={attachment.url}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label={t("responsePhotos")}
                   className="text-primary hover:underline"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={attachment.url} alt="" className="h-20 w-20 rounded-lg object-cover" />
+                  <img
+                    src={attachmentThumbnailUrl(attachment.url, 160) ?? attachment.url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-20 w-20 rounded-lg object-cover"
+                  />
                 </a>
               ))}
             </div>
@@ -172,13 +180,14 @@ export function SellerComplaintDetail({ id }: { id: string }) {
             customer: tc("customer"),
             seller: tc("seller"),
             admin: tc("admin"),
-            system: t("conversation"),
+            conversation: t("conversation"),
             internal: tc("admin"),
             noMessages: t("noMessages"),
             attachments: t("responsePhotos"),
           }}
         />
         <ComplaintComposer
+          textareaId="sellerComplaintComment"
           value={body}
           onChange={setBody}
           onSend={() => comment.mutate()}
@@ -186,6 +195,7 @@ export function SellerComplaintDetail({ id }: { id: string }) {
           placeholder={t("commentPlaceholder")}
           sendLabel={t("send")}
           hint={tc("messageHint")}
+          required
           leading={
             <div className="grid min-w-0 gap-1.5">
               <Label htmlFor="responsePhotos">{t("responsePhotos")}</Label>
@@ -228,7 +238,13 @@ export function SellerComplaintDetail({ id }: { id: string }) {
                       aria-label={t("removePhoto")}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="size-full object-cover" />
+                      <img
+                        src={attachmentThumbnailUrl(url, 160) ?? url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                      />
                     </button>
                   ))}
                 </div>

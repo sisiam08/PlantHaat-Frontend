@@ -33,6 +33,7 @@ import { ReviewForm } from "@/features/reviews/components/review-form";
 import { formatDateTime } from "@/lib/format/date";
 import { formatCount } from "@/lib/format/number";
 import { queryKeys } from "@/lib/api/query-keys";
+import { attachmentThumbnailUrl } from "@/lib/images/thumbnail";
 import { paymentsApi } from "@/features/payments/api";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { orderSettlementApi, ordersApi } from "../api";
@@ -368,7 +369,13 @@ function ShopOrderCard({
                   className="block size-20 overflow-hidden rounded-lg border border-border/60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={proof.url} alt="" className="size-full object-cover" loading="lazy" />
+                  <img
+                    src={attachmentThumbnailUrl(proof.url, 192) ?? proof.url}
+                    alt=""
+                    className="size-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </a>
               ))}
             </div>
