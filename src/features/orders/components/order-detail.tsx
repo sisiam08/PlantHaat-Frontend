@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { QueryError } from "@/components/feedback/query-error";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Price } from "@/components/product/price";
 import { ProductLine } from "@/components/product/quantity-line";
@@ -94,9 +95,10 @@ export function OrderDetail({
     <div className="grid gap-5">
       <PageHeader
         title={detail.orderNumber}
-        description={`${formatDateTime(detail.placedAt, locale)} · ${
+        description={`${formatDateTime(detail.placedAt, locale)} A· ${
           detail.paymentMethod === "ADVANCE" ? tCheckout("advance") : tCheckout("cod")
         }`}
+        back={<BackLink href="/orders">{t("title")}</BackLink>}
         actions={<Badge>{t(`status.${detail.overallStatus}`)}</Badge>}
       />
 

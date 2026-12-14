@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BackLink } from "@/components/layout/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,8 @@ import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { Price } from "@/components/product/price";
+import { ComplaintComposer } from "@/features/complaints/components/complaint-composer";
+import { ComplaintThread } from "@/features/complaints/components/complaint-thread";
 import { adminApi, adminSettlementApi } from "../api";
 import { complaintStatusVariant } from "../status";
 import type { ComplaintStatus } from "../types";
@@ -45,6 +48,7 @@ export function ComplaintDetail({ id }: { id: string }) {
   const tType = useTranslations("admin.complaintType");
   const tErrors = useTranslations("errors");
   const tp4 = useTranslations("part4.dispute");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const queryClient = useQueryClient();
 
@@ -70,6 +74,10 @@ export function ComplaintDetail({ id }: { id: string }) {
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.admin.complaints() });
     await queryClient.invalidateQueries({ queryKey: queryKeys.admin.complaints({ id }) });
+    // Keep the buyer/seller views and dashboard counters in step as well.
+    await queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    await queryClient.invalidateQueries({ queryKey: ["seller", "complaints"] });
+    await queryClient.invalidateQueries({ queryKey: ["admin", "panels"] });
   };
 
   const status = useMutation({
@@ -78,7 +86,8 @@ export function ComplaintDetail({ id }: { id: string }) {
         status: newStatus,
         resolutionNote: resolutionNote.trim() || undefined,
       }),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(queryKeys.admin.complaints({ id }), updated);
       await invalidate();
       toast.success(t("updated"));
     },
@@ -92,7 +101,8 @@ export function ComplaintDetail({ id }: { id: string }) {
         resolutionNote: resolutionNote.trim() || undefined,
         refundAmount: refundAmount.trim() ? Number(refundAmount) : undefined,
       }),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(queryKeys.admin.complaints({ id }), updated);
       await invalidate();
       toast.success(t("resolved"));
     },
@@ -110,10 +120,13 @@ export function ComplaintDetail({ id }: { id: string }) {
             : undefined,
         refundTrxId: refundTrxId.trim() || undefined,
       }),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
       setDecisionReason("");
       setDecisionAmount("");
       setRefundTrxId("");
+      // Apply the server's post-decision record immediately; the refetch then
+      // reconciles any related order/refund panels in the background.
+      queryClient.setQueryData(queryKeys.admin.complaints({ id }), updated);
       await invalidate();
       toast.success(tp4("decisionSaved"));
     },
@@ -152,6 +165,7 @@ export function ComplaintDetail({ id }: { id: string }) {
 
   return (
     <div className="grid gap-5">
+      <BackLink href="/admin/complaints">{t("title")}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">{complaint.ticketNumber}</h1>
@@ -347,6 +361,9 @@ export function ComplaintDetail({ id }: { id: string }) {
           </div>
 
           <p className="text-xs text-muted-foreground">{tp4("decisionWarning")}</p>
+          {decision === "RETURN_TO_SELLER" ? (
+            <p className="text-xs text-muted-foreground">{tp4("returnAdminNote")}</p>
+          ) : null}
           <div>
             <Button
               type="button"
@@ -446,71 +463,47 @@ export function ComplaintDetail({ id }: { id: string }) {
 
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("conversation")}</h2>
-        {(complaint.comments ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
-        ) : (
-          <div className="grid gap-2">
-            {(complaint.comments ?? []).map((item) => (
-              <Card key={item.id} className="rounded-2xl">
-                <CardContent className="grid gap-1 text-sm">
-                  <span className="text-xs text-muted-foreground">
-                    {item.authorRole}
-                    {item.isInternal ? ` · ${t("internalNote")}` : ""} ·{" "}
-                    {formatLatinDateTime(item.createdAt)}
-                  </span>
-                  <span>{item.body}</span>
-                  {item.attachments?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {item.attachments.map((photo) => (
-                        <button
-                          key={photo.id}
-                          type="button"
-                          onClick={() => setEvidenceUrl(photo.url)}
-                          className="overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                          aria-label={tp4("evidence")}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photo.url} alt="" className="h-16 w-16 object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-2">
-          <Label htmlFor="adminComplaintComment">
-            {t("commentLabel")}
-            <RequiredMark />
-          </Label>
-          <Textarea
-            id="adminComplaintComment"
-            value={commentBody}
-            onChange={(event) => setCommentBody(event.target.value)}
-            rows={3}
-            placeholder={t("commentPlaceholder")}
-            aria-required
-          />
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="isInternal"
-              checked={isInternal}
-              onCheckedChange={(value) => setIsInternal(value === true)}
-            />
-            <Label htmlFor="isInternal">{t("internalNote")}</Label>
-          </div>
-          <Button
-            variant="cta"
-            className="w-fit"
-            disabled={commentBody.trim().length < 1 || comment.isPending}
-            onClick={() => comment.mutate()}
-          >
-            {t("send")}
-          </Button>
-        </div>
+        <ComplaintThread
+          comments={complaint.comments ?? []}
+          viewerRole="ADMIN"
+          labels={{
+            you: tc("you"),
+            customer: tc("customer"),
+            seller: tc("seller"),
+            admin: tc("admin"),
+            system: t("conversation"),
+            internal: t("internalNote"),
+            noMessages: t("noMessages"),
+            attachments: tp4("evidence"),
+          }}
+          onAttachment={setEvidenceUrl}
+        />
+        <ComplaintComposer
+          textareaId="adminComplaintComment"
+          value={commentBody}
+          onChange={setCommentBody}
+          onSend={() => comment.mutate()}
+          pending={comment.isPending}
+          placeholder={t("commentPlaceholder")}
+          sendLabel={t("send")}
+          hint={tc("messageHint")}
+          label={
+            <>
+              {t("commentLabel")}
+              <RequiredMark />
+            </>
+          }
+          leading={
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="isInternal"
+                checked={isInternal}
+                onCheckedChange={(value) => setIsInternal(value === true)}
+              />
+              <Label htmlFor="isInternal">{t("internalNote")}</Label>
+            </div>
+          }
+        />
       </section>
 
       <Dialog

@@ -7,8 +7,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 
 import { SellerOrdersList } from "@/features/seller/components/seller-orders-list";
-import { getSellerOrdersServer, getSellerPanelsServer } from "@/features/seller/server";
-import { resolveDashboardRange } from "@/server/dashboard-range";
+import { getSellerOrdersServer } from "@/features/seller/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("seller.orders");
@@ -42,19 +41,7 @@ async function SellerOrdersData({
   const status = typeof sp.status === "string" ? sp.status : "";
   const pageRaw = typeof sp.page === "string" ? Number(sp.page) : 1;
   const page = Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1;
-  const range = await resolveDashboardRange("30d");
-  const [initialData, initialPanels] = await Promise.all([
-    getSellerOrdersServer({ status, page, limit: 20 }),
-    getSellerPanelsServer(range),
-  ]);
+  const initialData = await getSellerOrdersServer({ status, page, limit: 20 });
 
-  return (
-    <SellerOrdersList
-      initialStatus={status}
-      initialPage={page}
-      initialData={initialData}
-      initialPanels={initialPanels}
-      initialRange={{ ...range, preset: "30d", compare: true }}
-    />
-  );
+  return <SellerOrdersList initialStatus={status} initialPage={page} initialData={initialData} />;
 }

@@ -34,10 +34,11 @@ test("seller uploads delivery proof and dispute response photos; buyer and admin
   page,
   playwright,
 }) => {
-  const sellerApi = await loginApi(playwright, SELLER);
-  const buyerApi = await loginApi(playwright, BUYER);
-  const adminApi = await loginApi(playwright, ADMIN);
-  await adminApi.patch("/api/v1/admin/settings", {
+  // The test stack intentionally uses a 10-second access-token TTL. This spec
+  // spans a long browser/upload flow, so each late API step gets a fresh
+  // session instead of reusing a cookie that will be expired by then.
+  const adminSetup = await loginApi(playwright, ADMIN);
+  const settings = await adminSetup.patch("/api/v1/admin/settings", {
     data: {
       values: {
         "return.photoRequired": false,
@@ -46,10 +47,13 @@ test("seller uploads delivery proof and dispute response photos; buyer and admin
       },
     },
   });
+  expect(settings.ok(), await settings.text()).toBe(true);
 
-  const order = await placeOrder(buyerApi, "COD", "Test Fern House");
+  const buyerOrder = await loginApi(playwright, BUYER);
+  const order = await placeOrder(buyerOrder, "COD", "Test Fern House");
   const shopOrderId = order.shopOrders[0].id;
-  await markShipped(sellerApi, shopOrderId);
+  const sellerShip = await loginApi(playwright, SELLER);
+  await markShipped(sellerShip, shopOrderId);
 
   await loginPage(page, SELLER);
   await page.goto(`${BASE}/seller/orders/${shopOrderId}`, { waitUntil: "domcontentloaded" });
@@ -59,13 +63,16 @@ test("seller uploads delivery proof and dispute response photos; buyer and admin
   await page.getByRole("button", { name: /confirm: delivered/i }).click();
   await expect(page.locator("[data-delivery-proofs] img").first()).toBeVisible({ timeout: 30_000 });
 
-  const adminOrder = await adminApi.get(`/api/v1/admin/orders/${shopOrderId}`);
+  const adminRead = await loginApi(playwright, ADMIN);
+  const adminOrder = await adminRead.get(`/api/v1/admin/orders/${shopOrderId}`);
+  expect(adminOrder.ok(), await adminOrder.text()).toBe(true);
   const orderView = (await adminOrder.json()).data as {
     deliveryProofs: { url: string }[];
   };
   expect(orderView.deliveryProofs.length).toBe(1);
 
-  const complaintResponse = await buyerApi.post("/api/v1/complaints", {
+  const buyerReport = await loginApi(playwright, BUYER);
+  const complaintResponse = await buyerReport.post("/api/v1/complaints", {
     data: {
       shopOrderId,
       type: "WRONG_ITEM",
@@ -83,9 +90,13 @@ test("seller uploads delivery proof and dispute response photos; buyer and admin
   await expect(page.getByText("Packing photo attached")).toBeVisible({ timeout: 30_000 });
 
   let buyerView: { comments: { attachments: { url: string }[] }[] } = { comments: [] };
+  const buyerPoll = await loginApi(playwright, BUYER);
   await expect
     .poll(async () => {
-      const response = await buyerApi.get(`/api/v1/complaints/${complaintId}`);
+      const response = await buyerPoll.get(`/api/v1/complaints/${complaintId}`);
+      if (!response.ok()) {
+        throw new Error(`complaint poll ${response.status()}: ${await response.text()}`);
+      }
       buyerView = (await response.json()).data as typeof buyerView;
       return buyerView.comments.length;
     }, { timeout: 30_000 })

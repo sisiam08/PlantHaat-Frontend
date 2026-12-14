@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,40 @@ const MEANING_CLASS: Record<Meaning, string> = {
   bad: "text-offer",
   neutral: "text-muted-foreground",
 };
+
+/**
+ * Count-up for real numeric KPI values only. It never animates on first paint,
+ * never invents a zero while loading, and becomes instant for reduced motion.
+ */
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(value);
+  const previous = useRef(value);
+
+  useEffect(() => {
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = previous.current;
+    previous.current = value;
+    if (reduced || from === value || !Number.isFinite(value)) {
+      setDisplay(value);
+      return;
+    }
+    const duration = 450;
+    const startedAt = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(from + (value - from) * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <>{display.toLocaleString("en-US")}</>;
+}
 
 function directionOf(delta: KpiDelta): "up" | "down" | "flat" {
   if (delta.direction) return delta.direction;
@@ -104,7 +138,7 @@ export function KpiCard({
           featured && "text-sidebar-foreground",
         )}
       >
-        {value}
+        {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
       </p>
       {delta ? (
         <p className="flex flex-wrap items-center gap-1 text-xs">

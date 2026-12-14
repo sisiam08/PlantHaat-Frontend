@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Banknote,
   Bell,
@@ -27,7 +27,7 @@ import { DonutChart } from "@/components/dashboard/donut-chart";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { LineAreaChart } from "@/components/dashboard/line-area-chart";
 import { Gauge, ProgressBar } from "@/components/dashboard/progress";
-import { presetBounds } from "@/components/dashboard/range";
+import { isInitialRange, presetBounds } from "@/components/dashboard/range";
 import { ChartSkeleton, KpiSkeleton } from "@/components/dashboard/skeletons";
 import { QueryError } from "@/components/feedback/query-error";
 import { Badge } from "@/components/ui/badge";
@@ -112,10 +112,14 @@ export function DashboardClient({
     enabled: approved,
     retry: false,
   });
+  // Seed only the server-rendered period; otherwise a new period key would be
+  // treated as fresh with the old period's payload and never fetched.
+  const seeded = isInitialRange(range, initialRange);
   const panels = useQuery({
     queryKey: queryKeys.seller.panels({ from: range.from, to: range.to }),
     queryFn: () => sellerApi.getPanels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
+    initialData: seeded ? initialPanels : undefined,
+    placeholderData: keepPreviousData,
     enabled: approved,
     retry: false,
   });

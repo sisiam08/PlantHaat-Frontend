@@ -41,10 +41,12 @@ export interface CreateAddressInput {
   /** Optional: the server uses the authenticated account phone when omitted. */
   phone?: string;
   districtId: number;
-  thanaId?: string;
+  /** `null` explicitly clears the thana on update; omitting it keeps the value. */
+  thanaId?: string | null;
   area: string;
   addressLine: string;
-  postalCode?: string;
+  /** `null` explicitly clears the postal code on update. */
+  postalCode?: string | null;
   cityScope?: "CITY" | "OUTSIDE" | "NA";
   isDefault?: boolean;
 }

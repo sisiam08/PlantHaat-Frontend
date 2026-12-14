@@ -21,12 +21,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-provider";
 import { formatCount } from "@/lib/format/number";
 import { formatRelativeLatin } from "@/lib/format/date";
-import { queryKeys } from "@/lib/api/query-keys";
 import type { NotificationItem } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { notificationsApi } from "../api";
 import { LOCALIZED_TYPES, notificationHref } from "../notification-content";
 import { useUnreadCount } from "../use-unread-count";
+import { NotificationDetailDialog } from "./notification-detail-dialog";
 
 function useDesktop(): boolean {
   const [desktop, setDesktop] = useState(false);
@@ -47,7 +47,6 @@ function NotificationRow({
   item: NotificationItem;
   onOpen: (item: NotificationItem) => void;
 }) {
-  const t = useTranslations("notifications");
   const tTypes = useTranslations("notifications.types");
   const locale = useLocale();
   const localized = LOCALIZED_TYPES.has(item.type);
@@ -78,9 +77,10 @@ function NotificationRow({
 
 function PanelBody({ onClose }: { onClose: () => void }) {
   const t = useTranslations("notifications");
-  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [detail, setDetail] = useState<NotificationItem | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const list = useInfiniteQuery({
@@ -104,11 +104,13 @@ function PanelBody({ onClose }: { onClose: () => void }) {
 
   const open = (item: NotificationItem) => {
     if (item.readAt === null) markRead.mutate(item.id);
-    const href = notificationHref(item);
+    const href = notificationHref(item, user?.role);
     if (href) {
       onClose();
       router.push(href);
+      return;
     }
+    setDetail(item);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -185,6 +187,7 @@ function PanelBody({ onClose }: { onClose: () => void }) {
           {t("seeAll")}
         </Link>
       </div>
+      <NotificationDetailDialog item={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }

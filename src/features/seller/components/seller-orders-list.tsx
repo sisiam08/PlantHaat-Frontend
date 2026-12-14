@@ -4,16 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 import { Price } from "@/components/product/price";
 
-import { BarChart } from "@/components/dashboard/bar-chart";
-import { ChartCard } from "@/components/dashboard/chart-card";
 import { DataTable, type DataColumn } from "@/components/dashboard/data-table";
-import { DateRangePicker, type DateRangeValue } from "@/components/dashboard/date-range-picker";
-import { KpiCard } from "@/components/dashboard/kpi-card";
-import { KpiSkeleton, TableSkeleton } from "@/components/dashboard/skeletons";
-import { presetBounds } from "@/components/dashboard/range";
+import { TableSkeleton } from "@/components/dashboard/skeletons";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryError } from "@/components/feedback/query-error";
 import { Badge } from "@/components/ui/badge";
@@ -23,22 +17,12 @@ import { formatLatinDateTime } from "@/lib/format/date";
 import { PaymentBadge } from "@/features/payments/components/payment-badge";
 import { sellerApi } from "../api";
 import { orderStatusVariant } from "../status";
-import type { SellerPanels, SellerShopOrderView } from "../types";
+import type { SellerShopOrderView } from "../types";
 
 const PAGE_SIZE = 20;
 
 const FILTERS = [
   "ALL",
-  "PENDING",
-  "CONFIRMED",
-  "PACKED",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-  "FAILED_DELIVERY",
-] as const;
-
-const STATUS_ORDER = [
   "PENDING",
   "CONFIRMED",
   "PACKED",
@@ -57,24 +41,16 @@ export function SellerOrdersList({
   initialStatus,
   initialPage,
   initialData,
-  initialPanels,
-  initialRange,
 }: {
   initialStatus: string;
   initialPage: number;
   initialData?: { data: SellerShopOrderView[]; meta?: unknown };
-  initialPanels?: SellerPanels;
-  initialRange?: DateRangeValue;
 }) {
   const t = useTranslations("seller.orders");
-  const td = useTranslations("admin.dashboard");
   const tStatus = useTranslations("seller.orderStatus");
   const tMethod = useTranslations("admin.paymentMethod");
   const locale = useLocale();
   const router = useRouter();
-  const [range, setRange] = useState<DateRangeValue>(
-    initialRange ?? { ...presetBounds("30d"), preset: "30d", compare: true },
-  );
 
   const activeStatus = (FILTERS as readonly string[]).includes(initialStatus)
     ? initialStatus
@@ -95,13 +71,6 @@ export function SellerOrdersList({
     retry: false,
   });
 
-  const panels = useQuery({
-    queryKey: queryKeys.seller.panels({ from: range.from, to: range.to }),
-    queryFn: () => sellerApi.getPanels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
-    retry: false,
-  });
-
   const go = (status: string, nextPage: number) => {
     const params = new URLSearchParams();
     if (status !== "ALL") params.set("status", status);
@@ -112,16 +81,6 @@ export function SellerOrdersList({
 
   const items = orders.data?.data ?? [];
   const meta = orders.data?.meta;
-  const data = panels.data;
-  const labels = {
-    viewData: td("viewData"),
-    viewChart: td("viewChart"),
-    exportCsv: td("exportCsv"),
-  };
-  const statusCounts = new Map(
-    (data?.ordersByStatus ?? []).map((row) => [row.key, row.count]),
-  );
-  const statusTotal = STATUS_ORDER.reduce((sum, key) => sum + (statusCounts.get(key) ?? 0), 0);
 
   const columns: DataColumn<SellerShopOrderView>[] = [
     {
@@ -206,123 +165,6 @@ export function SellerOrdersList({
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-5">
-      <DateRangePicker
-        value={range}
-        onChange={setRange}
-        labels={{
-          period: td("period"),
-          today: td("today"),
-          days7: td("days7"),
-          days30: td("days30"),
-          days90: td("days90"),
-          custom: td("custom"),
-          from: td("from"),
-          to: td("to"),
-          compare: td("compare"),
-        }}
-      />
-
-      <div
-        role="region"
-        aria-label={t("title")}
-        tabIndex={0}
-        className="flex min-w-0 snap-x gap-3 overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4"
-      >
-        {panels.isLoading || !data ? (
-          Array.from({ length: 4 }, (_, index) => (
-            <KpiSkeleton key={index} className="min-w-[15rem] snap-start sm:min-w-0" />
-          ))
-        ) : (
-          <>
-            <KpiCard
-              className="min-w-[15rem] snap-start sm:min-w-0"
-              label={t("orderRevenue")}
-              value={<Price value={data.kpis.revenue.current} locale={locale} size="xl" />}
-              delta={
-                range.compare
-                  ? { value: data.kpis.revenue.deltaPct, meaning: "good", label: td("previous") }
-                  : undefined
-              }
-              sparkline={data.series.map((point) => toNumber(point.revenue))}
-            />
-            <KpiCard
-              className="min-w-[15rem] snap-start sm:min-w-0"
-              label={t("ordersCount")}
-              value={data.kpis.orders.current}
-              delta={
-                range.compare
-                  ? { value: data.kpis.orders.deltaPct, meaning: "neutral", label: td("previous") }
-                  : undefined
-              }
-              sparkline={data.series.map((point) => point.orders)}
-            />
-            <KpiCard
-              className="min-w-[15rem] snap-start sm:min-w-0"
-              label={t("orderAov")}
-              value={<Price value={data.kpis.aov.current} locale={locale} size="xl" />}
-              delta={
-                range.compare
-                  ? { value: data.kpis.aov.deltaPct, meaning: "neutral", label: td("previous") }
-                  : undefined
-              }
-            />
-            <KpiCard
-              className="min-w-[15rem] snap-start sm:min-w-0"
-              label={t("orderDelivered")}
-              value={data.kpis.deliveredOrders.current}
-              delta={
-                range.compare
-                  ? {
-                      value: data.kpis.deliveredOrders.deltaPct,
-                      meaning: "good",
-                      label: td("previous"),
-                    }
-                  : undefined
-              }
-              sparkline={data.series.map((point) => point.delivered)}
-            />
-          </>
-        )}
-      </div>
-
-      <ChartCard
-        title={t("ordersByStatus")}
-        summary={td("summaryStatus", { total: statusTotal, count: STATUS_ORDER.length })}
-        labels={labels}
-        loading={panels.isLoading}
-        error={
-          panels.isError
-            ? { message: t("loadError"), retryLabel: td("retry"), onRetry: () => void panels.refetch() }
-            : undefined
-        }
-        empty={!panels.isLoading && statusTotal === 0 ? { message: t("empty") } : undefined}
-        table={{
-          columns: [
-            { key: "status", label: t("actions") },
-            { key: "count", label: t("items"), align: "end" },
-          ],
-          rows: STATUS_ORDER.map((key) => ({
-            status: tStatus(key as never),
-            count: statusCounts.get(key) ?? 0,
-          })),
-        }}
-        csvName="seller-orders-by-status"
-      >
-        <BarChart
-          orientation="horizontal"
-          summary={td("summaryStatus", { total: statusTotal, count: STATUS_ORDER.length })}
-          labels={STATUS_ORDER.map((key) => tStatus(key as never))}
-          series={[
-            {
-              key: "count",
-              label: t("items"),
-              values: STATUS_ORDER.map((key) => statusCounts.get(key) ?? 0),
-              colorIndex: 0,
-            },
-          ]}
-        />
-      </ChartCard>
-
       <div className="flex flex-wrap gap-1">
         {FILTERS.map((filter) => (
           <Button

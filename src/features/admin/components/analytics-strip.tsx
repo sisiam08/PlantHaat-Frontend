@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -11,7 +11,7 @@ import { DonutChart } from "@/components/dashboard/donut-chart";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { LineAreaChart } from "@/components/dashboard/line-area-chart";
 import { ProgressBar } from "@/components/dashboard/progress";
-import { presetBounds } from "@/components/dashboard/range";
+import { isInitialRange, presetBounds } from "@/components/dashboard/range";
 import { KpiSkeleton } from "@/components/dashboard/skeletons";
 import { Price } from "@/components/product/price";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -54,10 +54,14 @@ export function AnalyticsStrip({
     },
   );
 
+  const seeded = isInitialRange(range, initialRange);
   const panels = useQuery({
-    queryKey: queryKeys.admin.panels({ section, from: range.from, to: range.to }),
+    // Same key as the dashboard: the payload is the full panels object, so the
+    // section must not create a parallel cache entry with a different period.
+    queryKey: queryKeys.admin.panels({ from: range.from, to: range.to }),
     queryFn: () => adminApi.panels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
+    initialData: seeded ? initialPanels : undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 

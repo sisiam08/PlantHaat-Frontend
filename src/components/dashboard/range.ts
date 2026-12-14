@@ -48,6 +48,21 @@ export function customBounds(fromDay: string, toDay: string): DateRange {
   };
 }
 
+/**
+ * Server-seeded analytics data is valid only for the exact period it was
+ * fetched for. Passing it as `initialData` to a new period key makes React
+ * Query treat the wrong period as fresh for `staleTime` and skip the request.
+ */
+export function isInitialRange(
+  range: { from: string; to: string; preset?: string },
+  initialRange?: { from: string; to: string; preset?: string },
+): boolean {
+  if (initialRange) {
+    return range.from === initialRange.from && range.to === initialRange.to;
+  }
+  return range.preset === "30d";
+}
+
 /** `YYYY-MM-DD` parts of an ISO instant in Asia/Dhaka (for date inputs). */
 export function dhakaInputDate(iso: string): string {
   const date = new Date(iso);

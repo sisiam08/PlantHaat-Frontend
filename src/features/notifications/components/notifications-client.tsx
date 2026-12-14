@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,8 @@ import type { NotificationItem } from "@/lib/api/types";
 import { LOCALIZED_TYPES, notificationHref } from "../notification-content";
 import { notificationsApi } from "../api";
 import { useUnreadCount } from "../use-unread-count";
+import { useAuth } from "@/features/auth/auth-provider";
+import { NotificationDetailDialog } from "./notification-detail-dialog";
 
 export function NotificationsClient() {
   const t = useTranslations("notifications");
@@ -23,6 +26,8 @@ export function NotificationsClient() {
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [detail, setDetail] = useState<NotificationItem | null>(null);
 
   const list = useQuery({
     queryKey: queryKeys.notifications(),
@@ -47,10 +52,12 @@ export function NotificationsClient() {
     if (item.readAt === null) {
       markRead.mutate(item.id);
     }
-    const href = notificationHref(item);
+    const href = notificationHref(item, user?.role);
     if (href) {
       router.push(href);
+      return;
     }
+    setDetail(item);
   };
 
   return (
@@ -79,7 +86,7 @@ export function NotificationsClient() {
           const localized = LOCALIZED_TYPES.has(item.type);
           const title = localized ? tTypes(`${item.type}.title`) : item.title;
           const body = localized ? tTypes(`${item.type}.body`) : item.body;
-          const href = notificationHref(item);
+          const href = notificationHref(item, user?.role);
           return (
             <Card key={item.id}>
               <CardContent className="flex items-start justify-between gap-4">
@@ -96,7 +103,16 @@ export function NotificationsClient() {
                       {title}
                     </Link>
                   ) : (
-                    <span className={cn("text-sm", isUnread && "font-semibold")}>{title}</span>
+                    <button
+                      type="button"
+                      onClick={() => open(item)}
+                      className={cn(
+                        "inline-flex min-h-11 items-center text-left text-sm hover:underline",
+                        isUnread && "font-semibold",
+                      )}
+                    >
+                      {title}
+                    </button>
                   )}
                   <span className="text-sm text-muted-foreground">{body}</span>
                 </div>
@@ -116,6 +132,7 @@ export function NotificationsClient() {
           );
         })}
       </div>
+      <NotificationDetailDialog item={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }

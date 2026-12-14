@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -9,7 +9,7 @@ import { ChartCard } from "@/components/dashboard/chart-card";
 import { DateRangePicker, type DateRangeValue } from "@/components/dashboard/date-range-picker";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { ProgressBar } from "@/components/dashboard/progress";
-import { presetBounds } from "@/components/dashboard/range";
+import { isInitialRange, presetBounds } from "@/components/dashboard/range";
 import { KpiSkeleton } from "@/components/dashboard/skeletons";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatCount } from "@/lib/format/number";
@@ -40,10 +40,13 @@ export function SellerHealthStrip({
     initialRange ?? { ...presetBounds("30d"), preset: "30d", compare: true },
   );
 
+  const seeded = isInitialRange(range, initialRange);
   const panels = useQuery({
-    queryKey: queryKeys.seller.panels({ section, from: range.from, to: range.to }),
+    // Same key as the dashboard: the payload is the full panels object.
+    queryKey: queryKeys.seller.panels({ from: range.from, to: range.to }),
     queryFn: () => sellerApi.getPanels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
+    initialData: seeded ? initialPanels : undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   });
   const data = panels.data;

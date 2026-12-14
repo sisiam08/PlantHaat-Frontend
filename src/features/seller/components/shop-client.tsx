@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,14 +23,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
-import {
-  FormField,
-  RequiredMark,
-} from "@/features/auth/components/form-field";
+import { FormField } from "@/features/auth/components/form-field";
 import { uploadsApi } from "@/features/uploads/api";
 import { apiGet } from "@/lib/api/client";
 import type { District } from "@/lib/api/types";
 import { locationsApi, selectableThanas } from "@/features/locations/api";
+import { SearchableSelect } from "@/features/locations/searchable-select";
 import { ApiError } from "@/lib/api/common";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
@@ -201,6 +199,38 @@ function ShopForm({ shop }: { shop: SellerShop }) {
   const pickupIncomplete =
     !pickupDistrictId || (requiresThana && !pickupThanaId);
 
+  const platformSettings = useQuery({
+    queryKey: ["settings", "public"],
+    queryFn: () =>
+      apiGet<Record<string, unknown>>("/settings/public").then((result) => result.data),
+    staleTime: 60 * 1000,
+  });
+  const platformCod = platformSettings.data?.["payment.cod.enabled"] !== false;
+  const advanceProviderLive = [
+    "payment.bkash.enabled",
+    "payment.nagad.enabled",
+    "payment.rocket.enabled",
+    "payment.upay.enabled",
+  ].some((key) => platformSettings.data?.[key] === true);
+  const platformAdvance =
+    platformSettings.data?.["payment.advance.enabled"] === true && advanceProviderLive;
+
+  const locale = useLocale();
+  const tCommon = useTranslations("common");
+  const districtOptions = (districts.data ?? []).map((district) => {
+    const nameBn = (district as { nameBn?: string }).nameBn;
+    return {
+      value: String(district.id),
+      label: locale === "bn" && nameBn ? nameBn : district.name,
+      searchText: `${district.name} ${nameBn ?? ""}`,
+    };
+  });
+  const thanaOptions = selectableThanas(thanas.data ?? []).map((thana) => ({
+    value: thana.id,
+    label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
+    searchText: `${thana.name} ${thana.nameBn ?? ""}`,
+  }));
+
   return (
     <div className="grid gap-6">
       <Card>
@@ -221,55 +251,37 @@ function ShopForm({ shop }: { shop: SellerShop }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label={t("phone")} inputMode="tel" {...form.register("phone")} />
-              <div className="grid gap-1.5">
-                <Label htmlFor="pickupDistrictId">
-                  {t("district")}
-                  <RequiredMark />
-                </Label>
-                <select
-                  id="pickupDistrictId"
-                  aria-required
-                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
-                  value={pickupDistrictId}
-                  onChange={(event) => {
-                    const id = event.target.value;
-                    const name =
-                      districts.data?.find((district) => String(district.id) === id)
-                        ?.name ?? "";
-                    form.setValue("pickupDistrictId", id);
-                    form.setValue("pickupThanaId", "");
-                    form.setValue("district", name);
-                  }}
-                >
-                  <option value="">{t("selectDistrict")}</option>
-                  {(districts.data ?? []).map((district) => (
-                    <option key={district.id} value={district.id}>
-                      {district.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SearchableSelect
+                id="pickupDistrictId"
+                label={t("district")}
+                required
+                value={pickupDistrictId}
+                onChange={(id) => {
+                  const name =
+                    districts.data?.find((district) => String(district.id) === id)?.name ?? "";
+                  form.setValue("pickupDistrictId", id, { shouldValidate: true });
+                  form.setValue("pickupThanaId", "");
+                  form.setValue("district", name);
+                }}
+                options={districtOptions}
+                placeholder={t("selectDistrict")}
+                searchLabel={tCommon("searchLocation", { location: t("district") })}
+                emptyLabel={tCommon("noLocationMatch", { location: t("district") })}
+              />
             </div>
             {requiresThana ? (
-              <div className="grid gap-1.5">
-                <Label htmlFor="pickupThanaId">
-                  {t("pickupThana")}
-                  <RequiredMark />
-                </Label>
-                <select
-                  id="pickupThanaId"
-                  aria-required
-                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
-                  {...form.register("pickupThanaId")}
-                >
-                  <option value="">{t("selectThana")}</option>
-                  {selectableThanas(thanas.data ?? []).map((thana) => (
-                    <option key={thana.id} value={thana.id}>
-                      {thana.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SearchableSelect
+                key={`pickup-thana-${pickupDistrictId}`}
+                id="pickupThanaId"
+                label={t("pickupThana")}
+                required
+                value={pickupThanaId}
+                onChange={(value) => form.setValue("pickupThanaId", value, { shouldValidate: true })}
+                options={thanaOptions}
+                placeholder={t("selectThana")}
+                searchLabel={tCommon("searchLocation", { location: t("pickupThana") })}
+                emptyLabel={tCommon("noLocationMatch", { location: t("pickupThana") })}
+              />
             ) : null}
             {pickupIncomplete ? (
               <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
@@ -285,24 +297,38 @@ function ShopForm({ shop }: { shop: SellerShop }) {
             <FormField label={t("address")} {...form.register("address")} />
             <div className="grid gap-2">
               <span className="text-sm font-medium">{t("paymentMethods")}</span>
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <Checkbox
-                  checked={form.watch("acceptsCod")}
-                  onCheckedChange={(value) =>
-                    form.setValue("acceptsCod", value === true, { shouldValidate: true })
-                  }
-                />
-                {t("acceptCod")}
-              </label>
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <Checkbox
-                  checked={form.watch("acceptsAdvance")}
-                  onCheckedChange={(value) =>
-                    form.setValue("acceptsAdvance", value === true, { shouldValidate: true })
-                  }
-                />
-                {t("acceptAdvance")}
-              </label>
+              <div className="grid gap-1">
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={form.watch("acceptsCod")}
+                    disabled={!platformCod || save.isPending}
+                    onCheckedChange={(value) =>
+                      form.setValue("acceptsCod", value === true, { shouldValidate: true })
+                    }
+                  />
+                  {t("acceptCod")}
+                </label>
+                <p className="text-xs text-muted-foreground">{t("codHelp")}</p>
+                {!platformCod ? (
+                  <p className="text-xs text-warning-foreground">{t("platformDisabled")}</p>
+                ) : null}
+              </div>
+              <div className="grid gap-1">
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={form.watch("acceptsAdvance")}
+                    disabled={!platformAdvance || save.isPending}
+                    onCheckedChange={(value) =>
+                      form.setValue("acceptsAdvance", value === true, { shouldValidate: true })
+                    }
+                  />
+                  {t("acceptAdvance")}
+                </label>
+                <p className="text-xs text-muted-foreground">{t("advanceHelp")}</p>
+                {!platformAdvance ? (
+                  <p className="text-xs text-warning-foreground">{t("advanceUnavailable")}</p>
+                ) : null}
+              </div>
               {form.formState.errors.acceptsCod ? (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.acceptsCod.message}

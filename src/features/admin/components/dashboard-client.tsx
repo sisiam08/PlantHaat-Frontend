@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowDownToLine,
   Banknote,
@@ -27,7 +27,7 @@ import { DonutChart } from "@/components/dashboard/donut-chart";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { LineAreaChart } from "@/components/dashboard/line-area-chart";
 import { Gauge, ProgressBar } from "@/components/dashboard/progress";
-import { presetBounds } from "@/components/dashboard/range";
+import { isInitialRange, presetBounds } from "@/components/dashboard/range";
 import { ChartSkeleton, KpiSkeleton } from "@/components/dashboard/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,10 +69,16 @@ export function DashboardClient({
     },
   );
 
+  // `initialData` is seeded for the server's period only. Passing it to every
+  // new period key would mark the wrong period fresh for `staleTime` and skip
+  // the fetch (the "change period, nothing updates" bug).
+  const seeded = isInitialRange(range, initialRange);
+
   const panels = useQuery({
     queryKey: queryKeys.admin.panels({ from: range.from, to: range.to }),
     queryFn: () => adminApi.panels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
+    initialData: seeded ? initialPanels : undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
@@ -80,6 +86,7 @@ export function DashboardClient({
   const overview = useQuery({
     queryKey: queryKeys.admin.analytics({ from: range.from, to: range.to }),
     queryFn: () => adminApi.analytics({ from: range.from, to: range.to }),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
@@ -561,7 +568,7 @@ export function DashboardClient({
               <>
                 <span className="text-xs text-muted-foreground">{stat.label}</span>
                 <span className="mt-1 block font-heading text-lg font-semibold tabular-nums">
-                  {overview.isLoading ? "…" : stat.value}
+                  {overview.data ? stat.value : "-"}
                 </span>
               </>
             );

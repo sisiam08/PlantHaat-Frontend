@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,7 +12,7 @@ import { DataTable, type DataColumn } from "@/components/dashboard/data-table";
 import { DateRangePicker, type DateRangeValue } from "@/components/dashboard/date-range-picker";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { KpiSkeleton, TableSkeleton } from "@/components/dashboard/skeletons";
-import { presetBounds } from "@/components/dashboard/range";
+import { isInitialRange, presetBounds } from "@/components/dashboard/range";
 import { Price } from "@/components/product/price";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,10 +97,12 @@ export function OrdersList({
     retry: false,
   });
 
+  const seeded = isInitialRange(range, initialRange);
   const panels = useQuery({
     queryKey: queryKeys.admin.panels({ from: range.from, to: range.to }),
     queryFn: () => adminApi.panels({ from: range.from, to: range.to }),
-    initialData: initialPanels,
+    initialData: seeded ? initialPanels : undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 

@@ -15,7 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +24,7 @@ import { StarRating } from "@/features/catalog/components/product-card";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { reviewsApi, type ReviewView } from "../api";
+import { RatingStars } from "./rating-stars";
 
 export function ReviewsList({ slug }: { slug: string }) {
   const t = useTranslations("reviews");
@@ -91,14 +91,12 @@ function ReviewEditDialog({ slug, review }: { slug: string; review: ReviewView }
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(review.rating);
-  const [title, setTitle] = useState(review.title ?? "");
   const [comment, setComment] = useState(review.comment ?? "");
 
   const update = useMutation({
     mutationFn: () =>
       reviewsApi.update(review.id, {
         rating,
-        title: title.trim() || undefined,
         comment: comment.trim() || undefined,
       }),
     onSuccess: async () => {
@@ -125,26 +123,11 @@ function ReviewEditDialog({ slug, review }: { slug: string; review: ReviewView }
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-1.5">
-            <Label htmlFor={`rating-${review.id}`}>{t("rating")}</Label>
-            <select
-              id={`rating-${review.id}`}
+            <Label>{t("rating")}</Label>
+            <RatingStars
               value={rating}
-              onChange={(event) => setRating(Number(event.target.value))}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              {[5, 4, 3, 2, 1].map((value) => (
-                <option key={value} value={value}>
-                  {"★".repeat(value)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`title-${review.id}`}>{t("title")}</Label>
-            <Input
-              id={`title-${review.id}`}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={setRating}
+              idPrefix={`edit-rating-${review.id}`}
             />
           </div>
           <div className="grid gap-1.5">

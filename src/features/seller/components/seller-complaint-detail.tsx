@@ -8,15 +8,14 @@ import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
 import { uploadsApi } from "@/features/uploads/api";
-import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
+import { ComplaintComposer } from "@/features/complaints/components/complaint-composer";
+import { ComplaintThread } from "@/features/complaints/components/complaint-thread";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { sellerApi } from "../api";
@@ -28,6 +27,8 @@ export function SellerComplaintDetail({ id }: { id: string }) {
   const tStatus = useTranslations("seller.complaintStatus");
   const tType = useTranslations("seller.complaintType");
   const tErrors = useTranslations("errors");
+  const tc = useTranslations("common");
+  const td = useTranslations("part4.dispute");
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -102,6 +103,12 @@ export function SellerComplaintDetail({ id }: { id: string }) {
               {tp4("decision", { decision: complaint.decision })}
             </p>
           ) : null}
+          {(complaint as { refundAmount?: string | null }).refundAmount ? (
+            <p className="text-xs">
+              {td("decisionRefundPartial")}: ৳
+              {(complaint as { refundAmount?: string | null }).refundAmount}
+            </p>
+          ) : null}
           {complaint.attachments.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {complaint.attachments.map((attachment) => (
@@ -130,110 +137,105 @@ export function SellerComplaintDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
 
+      {complaint.decision && complaint.decision !== "PENDING" ? (
+        <Card className="rounded-2xl border-primary/30">
+          <CardContent className="grid gap-1 text-sm">
+            <h2 className="font-semibold">{td("decision")}</h2>
+            <p className="font-medium">
+              {complaint.decision === "REJECTED"
+                ? td("decisionReject")
+                : complaint.decision === "REFUND_FULL"
+                  ? td("decisionRefundFull")
+                  : complaint.decision === "REFUND_PARTIAL"
+                    ? td("decisionRefundPartial")
+                    : td("decisionReturn")}
+            </p>
+            {(complaint as { decidedAt?: string | null }).decidedAt ? (
+              <p className="text-xs text-muted-foreground">
+                {formatLatinDateTime((complaint as { decidedAt?: string | null }).decidedAt!)}
+              </p>
+            ) : null}
+            {complaint.decision === "RETURN_TO_SELLER" ? (
+              <p className="text-muted-foreground">{td("returnSellerNote")}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("conversation")}</h2>
-        {(complaint.comments ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
-        ) : (
-          <div className="grid gap-2">
-            {(complaint.comments ?? []).map((item) => (
-              <Card key={item.id} className="rounded-2xl">
-                <CardContent className="grid gap-1 text-sm">
-                  <span className="text-xs text-muted-foreground">
-                    {item.authorRole} · {formatLatinDateTime(item.createdAt)}
-                  </span>
-                  <span>{item.body}</span>
-                  {(item as { attachments?: { id: string; url: string }[] }).attachments?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {(item as { attachments?: { id: string; url: string }[] }).attachments!.map(
-                        (photo) => (
-                          <a
-                            key={photo.id}
-                            href={photo.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={t("responsePhotos")}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={photo.url}
-                              alt=""
-                              className="h-16 w-16 rounded-lg object-cover"
-                            />
-                          </a>
-                        ),
-                      )}
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="responsePhotos">{t("responsePhotos")}</Label>
-            <p className="text-xs text-muted-foreground">{t("responsePhotosHelp")}</p>
-            <FileInput
-              id="responsePhotos"
-
-              accept="image/*"
-              multiple
-              disabled={uploading || attachments.length >= 5}
-              onChange={async (event) => {
-                const files = Array.from(event.target.files ?? []).slice(0, 5 - attachments.length);
-                event.target.value = "";
-                if (files.length === 0) return;
-                setUploading(true);
-                try {
-                  const uploaded: string[] = [];
-                  for (const file of files) {
-                    const stored = await uploadsApi.image(file, "complaint");
-                    uploaded.push(stored.url);
-                  }
-                  setAttachments((current) => [...current, ...uploaded].slice(0, 5));
-                } catch (error) {
-                  toastApiError(error, tErrors);
-                } finally {
-                  setUploading(false);
-                }
-              }}
-            />
-            {attachments.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {attachments.map((url) => (
-                  <button
-                    key={url}
-                    type="button"
-                    className="h-16 w-16 overflow-hidden rounded-lg border border-border/60"
-                    onClick={() =>
-                      setAttachments((current) => current.filter((item) => item !== url))
+        <ComplaintThread
+          comments={complaint.comments ?? []}
+          viewerRole="SELLER"
+          labels={{
+            you: tc("you"),
+            customer: tc("customer"),
+            seller: tc("seller"),
+            admin: tc("admin"),
+            system: t("conversation"),
+            internal: tc("admin"),
+            noMessages: t("noMessages"),
+            attachments: t("responsePhotos"),
+          }}
+        />
+        <ComplaintComposer
+          value={body}
+          onChange={setBody}
+          onSend={() => comment.mutate()}
+          pending={comment.isPending}
+          placeholder={t("commentPlaceholder")}
+          sendLabel={t("send")}
+          hint={tc("messageHint")}
+          leading={
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor="responsePhotos">{t("responsePhotos")}</Label>
+              <p className="text-xs text-muted-foreground">{t("responsePhotosHelp")}</p>
+              <FileInput
+                id="responsePhotos"
+                className="w-full min-w-0 max-w-full"
+                accept="image/*"
+                multiple
+                disabled={uploading || attachments.length >= 5}
+                onChange={async (event) => {
+                  const files = Array.from(event.target.files ?? []).slice(0, 5 - attachments.length);
+                  event.target.value = "";
+                  if (files.length === 0) return;
+                  setUploading(true);
+                  try {
+                    const uploaded: string[] = [];
+                    for (const file of files) {
+                      const stored = await uploadsApi.image(file, "complaint");
+                      uploaded.push(stored.url);
                     }
-                    aria-label={t("removePhoto")}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="" className="size-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <Textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={3}
-            placeholder={t("commentPlaceholder")}
-          />
-          <Button
-            variant="cta"
-            className="w-fit"
-            disabled={body.trim().length < 1 || comment.isPending}
-            onClick={() => comment.mutate()}
-          >
-            {t("send")}
-          </Button>
-        </div>
+                    setAttachments((current) => [...current, ...uploaded].slice(0, 5));
+                  } catch (error) {
+                    toastApiError(error, tErrors);
+                  } finally {
+                    setUploading(false);
+                  }
+                }}
+              />
+              {attachments.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {attachments.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      className="h-16 w-16 overflow-hidden rounded-lg border border-border/60"
+                      onClick={() =>
+                        setAttachments((current) => current.filter((item) => item !== url))
+                      }
+                      aria-label={t("removePhoto")}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="size-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          }
+        />
       </section>
     </div>
   );

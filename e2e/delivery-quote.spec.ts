@@ -192,43 +192,43 @@ test.describe("delivery quotes", () => {
     await addToCart(page, V_MONSTERA, 1);
     await page.goto("/checkout", { waitUntil: "domcontentloaded" });
     await expect(
-      page.getByText("This Dhaka address has no thana yet."),
+      page.locator("#main").getByText("This Dhaka address has no thana yet."),
     ).toBeVisible();
     const place = page.getByRole("button", { name: /Place order/i }).first();
     await expect(place).toBeDisabled();
     await assertNoOverflow(page);
   });
 
-  test("COD_ONLY removes Advance at checkout and is restored afterwards", async ({
+  test("seller disabling Advance removes it at checkout and is restored afterwards", async ({
     page,
     playwright,
   }) => {
     const sellerApi = await apiContext(playwright);
     const login = await sellerApi.post("/api/v1/auth/login", { data: SELLER });
     expect(login.ok()).toBeTruthy();
-    const setMode = (paymentMode: "COD_ONLY" | "COD_AND_ADVANCE") =>
-      sellerApi.put("/api/v1/seller/delivery-conditions/INSIDE_DHAKA", {
-        data: {
-          paymentMode,
-          estimatedDaysMin: 1,
-          estimatedDaysMax: 3,
-          freeDeliveryEnabled: false,
-          isActive: true,
-        },
-      });
-    const condition = await setMode("COD_ONLY");
-    expect(condition.ok()).toBeTruthy();
+    const setAcceptsAdvance = (acceptsAdvance: boolean) =>
+      sellerApi.patch("/api/v1/seller/shop", { data: { acceptsAdvance } });
+    const disabled = await setAcceptsAdvance(false);
+    expect(disabled.ok()).toBeTruthy();
 
     try {
+      const persisted = await sellerApi.get("/api/v1/seller/shop");
+      expect(persisted.ok()).toBeTruthy();
+      expect((await persisted.json()).data.acceptsAdvance).toBe(false);
+
       await setLocale(page, "en");
       await signIn(page, BUYER1.email, BUYER1.password);
       await clearCart(page);
       await addToCart(page, V_MONSTERA, 1);
       await page.goto("/checkout", { waitUntil: "domcontentloaded" });
-      await expect(page.locator('[data-payment-option="COD"]')).toBeVisible();
-      await expect(page.locator('[data-payment-option="ADVANCE"]')).toHaveCount(0);
+      // Hydration can briefly keep the previous checkout tree mounted hidden;
+      // assert against the selector the customer can actually see.
+      const codOption = page.locator('[data-payment-option="COD"]:visible');
+      await expect(codOption).toHaveCount(1, { timeout: 10_000 });
+      await expect(codOption).toBeVisible();
+      await expect(page.locator('[data-payment-option="ADVANCE"]:visible')).toHaveCount(0);
     } finally {
-      const restore = await setMode("COD_AND_ADVANCE");
+      const restore = await setAcceptsAdvance(true);
       expect(restore.ok()).toBeTruthy();
       await sellerApi.dispose();
     }

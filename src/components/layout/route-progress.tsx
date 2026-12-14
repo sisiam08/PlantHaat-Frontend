@@ -104,7 +104,7 @@ export function RouteProgress() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5">
       <div
-        className="h-full rounded-r-full bg-gradient-to-r from-primary via-primary to-cta transition-[width,opacity] duration-200 ease-out"
+        className="h-full rounded-r-full bg-cta shadow-[0_0_6px_var(--cta)] transition-[width,opacity] duration-200 ease-out"
         style={{ width: `${progress}%`, opacity: visible ? 1 : 0 }}
       />
     </div>

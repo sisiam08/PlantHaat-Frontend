@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Price } from "@/components/product/price";
 
+import { BackLink } from "@/components/layout/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -148,6 +149,7 @@ export function SellerDetail({ id }: { id: string }) {
 
   return (
     <div className="grid gap-5">
+      <BackLink href="/admin/sellers">{t("title")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-xl font-bold">{data.businessName}</h1>

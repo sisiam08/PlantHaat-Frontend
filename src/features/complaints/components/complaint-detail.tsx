@@ -1,28 +1,30 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { QueryError } from "@/components/feedback/query-error";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { toastApiError } from "@/features/auth/components/error-toast";
 import { RequiredMark } from "@/features/auth/components/form-field";
 import { queryKeys } from "@/lib/api/query-keys";
 import { formatLatinDateTime } from "@/lib/format/date";
 import { complaintsApi } from "../api";
+import { ComplaintComposer } from "./complaint-composer";
+import { ComplaintThread } from "./complaint-thread";
 
 export function ComplaintDetail({ id }: { id: string }) {
   const t = useTranslations("complaints");
   const tErrors = useTranslations("errors");
   const tp4 = useTranslations("part4.complaintTimeline");
+  const td = useTranslations("part4.dispute");
+  const tc = useTranslations("common");
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
 
@@ -54,6 +56,14 @@ export function ComplaintDetail({ id }: { id: string }) {
       <PageHeader
         title={t(`types.${complaint.type}`)}
         description={formatLatinDateTime(complaint.createdAt)}
+        back={
+          <Link
+            href="/complaints"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          >
+            {t("title")}
+          </Link>
+        }
         actions={<Badge>{t(`status.${complaint.status}`)}</Badge>}
       />
 
@@ -129,66 +139,74 @@ export function ComplaintDetail({ id }: { id: string }) {
         </section>
       ) : null}
 
+      {complaint.decision && complaint.decision !== "PENDING" ? (
+        <Card className="rounded-2xl border-primary/30">
+          <CardContent className="grid gap-1 text-sm">
+            <h2 className="font-semibold">{td("decision")}</h2>
+            <p className="font-medium">
+              {complaint.decision === "REJECTED"
+                ? td("decisionReject")
+                : complaint.decision === "REFUND_FULL"
+                  ? td("decisionRefundFull")
+                  : complaint.decision === "REFUND_PARTIAL"
+                    ? td("decisionRefundPartial")
+                    : td("decisionReturn")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {formatLatinDateTime(complaint.decidedAt ?? complaint.updatedAt)}
+            </p>
+            {complaint.refundAmount ? (
+              <p>
+                {t("resolution")}: ৳{complaint.refundAmount}
+              </p>
+            ) : null}
+            <p className="text-muted-foreground">
+              {complaint.decision === "RETURN_TO_SELLER"
+                ? td("returnBuyerNote")
+                : t("finalized")}
+            </p>
+          </CardContent>
+        </Card>
+      ) : complaint.sellerResponseDueAt && complaint.status === "OPEN" ? (
+        <p className="rounded-xl bg-secondary/40 px-3 py-2 text-sm text-muted-foreground">
+          {tp4("sellerResponseDue", {
+            date: formatLatinDateTime(complaint.sellerResponseDueAt),
+          })}
+        </p>
+      ) : null}
+
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("conversation")}</h2>
-        {(complaint.comments ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
-        ) : (
-          <div className="grid gap-2">
-            {(complaint.comments ?? []).map((item) => (
-              <Card key={item.id}>
-                <CardContent className="grid gap-1 text-sm">
-                  <span className="text-xs text-muted-foreground">
-                    {item.authorRole} · {formatLatinDateTime(item.createdAt)}
-                  </span>
-                  <span>{item.body}</span>
-                  {item.attachments?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {item.attachments.map((photo) => (
-                        <a
-                          key={photo.id}
-                          href={photo.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={t("attachmentsTitle")}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photo.url} alt="" className="h-16 w-16 rounded-lg object-cover" />
-                        </a>
-                      ))}
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-2">
-          <Label htmlFor="complaintComment">
-            {t("commentLabel")}
-            <RequiredMark />
-          </Label>
-          <Textarea
-            id="complaintComment"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={3}
-            placeholder={t("commentPlaceholder")}
-            aria-required
-          />
-          <Button
-            variant="cta"
-            disabled={body.trim().length < 1 || comment.isPending}
-            onClick={() => {
-              if (body.trim().length >= 1) {
-                comment.mutate();
-              }
-            }}
-          >
-            {t("send")}
-          </Button>
-        </div>
+        <ComplaintThread
+          comments={complaint.comments ?? []}
+          viewerRole="CUSTOMER"
+          labels={{
+            you: tc("you"),
+            customer: tc("customer"),
+            seller: tc("seller"),
+            admin: tc("admin"),
+            system: tp4("timeline"),
+            internal: tc("admin"),
+            noMessages: t("noMessages"),
+            attachments: t("attachmentsTitle"),
+          }}
+        />
+        <ComplaintComposer
+          textareaId="complaintComment"
+          value={body}
+          onChange={setBody}
+          onSend={() => comment.mutate()}
+          pending={comment.isPending}
+          placeholder={t("commentPlaceholder")}
+          sendLabel={t("send")}
+          hint={tc("messageHint")}
+          label={
+            <>
+              {t("commentLabel")}
+              <RequiredMark />
+            </>
+          }
+        />
       </section>
     </div>
   );

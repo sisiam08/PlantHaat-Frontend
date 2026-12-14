@@ -26,6 +26,7 @@ import {
 import { AdminWriteNotice, useIsAdminPreview } from "@/components/layout/admin-write-notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesApi, type AddressView, type CreateAddressInput } from "@/features/addresses/api";
+import { addressOptionalFields } from "@/features/addresses/payload";
 import { accountApi } from "@/features/account/api";
 import { useAuth } from "@/features/auth/auth-provider";
 import { apiErrorMessage, toastApiError } from "@/features/auth/components/error-toast";
@@ -44,6 +45,10 @@ import { Price } from "@/components/product/price";
 import { cn } from "@/lib/utils";
 import { checkoutApi } from "../api";
 import { resolveCheckoutDistrict } from "../district";
+import {
+  resolvePaymentAvailability,
+  type CheckoutPaymentMethod,
+} from "../payment-availability";
 import { CheckoutSummary } from "./checkout-summary";
 
 interface PriceChangeLine {
@@ -354,10 +359,17 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     setShowForm(true);
   };
 
-  const codEnabled = publicSettings.data?.["payment.cod.enabled"] !== false;
-  const codMax = Number(publicSettings.data?.["order.codMaxAmount"] ?? 0);
-  const codOverLimit = codMax > 0 && Number(cart.data?.grandTotal ?? 0) > codMax;
   const shops = cart.data?.shops ?? [];
+  const [method, setMethod] = useState<CheckoutPaymentMethod>("COD");
+  const payment = resolvePaymentAvailability({
+    settings: publicSettings.data,
+    shops,
+    grandTotal: cart.data?.grandTotal,
+    method,
+  });
+  const { codEnabled, codOverLimit, codAllowedByShops, advanceEnabled, codBlocked, effectiveMethod } =
+    payment;
+  const codMax = Number(publicSettings.data?.["order.codMaxAmount"] ?? 0);
   const districtOptions = (districts.data ?? []).map((district) => ({
     value: String(district.id),
     label: locale === "bn" ? district.nameBn : district.name,
@@ -368,24 +380,6 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     label: locale === "bn" && thana.nameBn ? thana.nameBn : thana.name,
     searchText: `${thana.name} ${thana.nameBn ?? ""}`,
   }));
-  const codAllowedByShops = shops.length > 0 && shops.every((shop) => shop.codAllowed !== false);
-  const advanceAllowedByShops =
-    shops.length > 0 && shops.every((shop) => shop.advanceAllowed !== false);
-  const codBlocked = !codEnabled || codOverLimit || !codAllowedByShops;
-  const advanceEnabled =
-    publicSettings.data?.["payment.advance.enabled"] === true &&
-    (publicSettings.data?.["payment.bkash.enabled"] === true ||
-      publicSettings.data?.["payment.nagad.enabled"] === true ||
-      publicSettings.data?.["payment.rocket.enabled"] === true ||
-      publicSettings.data?.["payment.upay.enabled"] === true) &&
-    advanceAllowedByShops;
-  const [method, setMethod] = useState<"COD" | "ADVANCE">("COD");
-  const effectiveMethod: "COD" | "ADVANCE" =
-    method === "ADVANCE" && !advanceEnabled && !codBlocked
-      ? "COD"
-      : method === "COD" && codBlocked && advanceEnabled
-        ? "ADVANCE"
-        : method;
 
   const placeOrder = useMutation({
     mutationFn: () =>
@@ -480,10 +474,9 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
     const input: CreateAddressInput = {
       ...(phone ? { phone } : {}),
       districtId: Number(values.districtId),
-      thanaId: values.thanaId || undefined,
+      ...addressOptionalFields(values, editingId !== null),
       area: values.area,
       addressLine: values.addressLine,
-      postalCode: values.postalCode || undefined,
       ...(editingId ? {} : { isDefault: list.length === 0 }),
     };
     if (editingId) {
@@ -713,7 +706,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               <span className="min-w-0">
                 <span className="block font-medium">{t("cod")}</span>
                 <span className="block text-sm text-muted-foreground">{t("codNote")}</span>
-                {!codEnabled ? (
+                {!codEnabled || !codAllowedByShops ? (
                   <span className="block text-sm text-destructive">{t("codUnavailable")}</span>
                 ) : codOverLimit ? (
                   <span className="block text-sm text-destructive">
@@ -764,7 +757,7 @@ export function CheckoutClient({ initial }: { initial?: CheckoutInitialData }) {
               </label>
             ) : null}
 
-            {!codEnabled && !advanceEnabled ? (
+            {payment.availableMethods.length === 0 ? (
               <p className="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
                 {t("orderingUnavailable")}
               </p>

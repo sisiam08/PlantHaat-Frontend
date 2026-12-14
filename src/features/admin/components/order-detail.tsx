@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/layout/back-link";
 import { Price } from "@/components/product/price";
 import { ProductLine } from "@/components/product/quantity-line";
 
@@ -91,6 +92,7 @@ export function OrderDetail({ id, cancelId }: { id: string; cancelId?: string })
 
   return (
     <div className="grid gap-5">
+      <BackLink href="/admin/orders">{t("title")}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold">
