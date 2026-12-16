@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -38,5 +38,29 @@ describe("branding assets", () => {
     expect(sources).toContain(BRANDING_ASSETS.appleTouch);
     expect(sources).toContain(BRANDING_ASSETS.favicon);
     expect(data.theme_color).toBe("#2e4b2b");
+  });
+
+  it("ships square Search favicon assets sized in multiples of 48px", () => {
+    const icon = readFileSync(join(process.cwd(), "src", "app", "icon.png"));
+    expect(icon.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    const iconWidth = icon.readUInt32BE(16);
+    const iconHeight = icon.readUInt32BE(20);
+    expect(iconWidth).toBe(iconHeight);
+    expect(iconWidth).toBeGreaterThanOrEqual(48);
+    expect(iconWidth % 48).toBe(0);
+
+    const favicon = readFileSync(join(process.cwd(), "src", "app", "favicon.ico"));
+    expect(favicon.readUInt16LE(0)).toBe(0);
+    expect(favicon.readUInt16LE(2)).toBe(1);
+    const count = favicon.readUInt16LE(4);
+    expect(count).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) {
+      const entry = 6 + index * 16;
+      const width = favicon[entry] || 256;
+      const height = favicon[entry + 1] || 256;
+      expect(width).toBe(height);
+      expect(width).toBeGreaterThanOrEqual(48);
+      expect(width % 48).toBe(0);
+    }
   });
 });
