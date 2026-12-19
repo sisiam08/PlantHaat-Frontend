@@ -214,6 +214,7 @@ test("auth pages are noindexed", async ({ page }) => {
     "/login",
     "/register",
     "/register/seller",
+    "/seller/apply",
     "/forgot-password",
     "/reset-password",
     "/verify-email",

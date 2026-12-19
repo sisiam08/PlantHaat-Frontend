@@ -1,62 +1,11 @@
-import { readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN, BASE, requireStack } from "./part4-helpers";
+import { ADMIN, BASE, loginBrowser, requireStack } from "./part4-helpers";
+import { registerCustomer, verifyEmailFromLog } from "./seller-fixtures";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
 requireStack();
-
-const LOG_PATH = join(tmpdir(), "opencode", "ph-test-api.log");
-
-function verificationToken(email: string): string | null {
-  try {
-    const text = readFileSync(LOG_PATH, "utf8");
-    const at = text.lastIndexOf(`to=${email}`);
-    const segment = at >= 0 ? text.slice(at) : text;
-    const matches = [...segment.matchAll(/verify-email\?token=([A-Za-z0-9_-]+)/g)];
-    return matches[0]?.[1] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-async function registerSeller(playwright: import("@playwright/test").PlaywrightWorkerArgs["playwright"]) {
-  const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const account = {
-    email: `steps_${suffix}@teststack.local`,
-    password: "Str0ngPass1!",
-    name: `Steps Seller ${suffix}`,
-    contactPhone: "01712345678",
-  };
-  const api = await playwright.request.newContext({
-    baseURL: BASE,
-    extraHTTPHeaders: { Origin: BASE },
-  });
-  const response = await api.post("/api/v1/auth/register/seller", { data: account });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  await api.dispose();
-  return account;
-}
-
-async function verifyFromLog(
-  playwright: import("@playwright/test").PlaywrightWorkerArgs["playwright"],
-  email: string,
-) {
-  await expect.poll(() => verificationToken(email), { timeout: 20_000 }).not.toBeNull();
-  const token = verificationToken(email);
-  expect(token).toBeTruthy();
-  const api = await playwright.request.newContext({
-    baseURL: BASE,
-    extraHTTPHeaders: { Origin: BASE },
-  });
-  const response = await api.post("/api/v1/auth/verify-email", { data: { token } });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  await api.dispose();
-}
 
 async function chooseFirstDistrict(page: Page) {
   const district = page.locator("#shopDistrict");
@@ -74,6 +23,10 @@ async function chooseFirstDistrict(page: Page) {
   }
 }
 
+async function nextStep(page: Page) {
+  await page.getByRole("button", { name: /^(Next|পরবর্তী)$/i }).click();
+}
+
 async function uploadDocument(page: Page, type: "NID_FRONT" | "NID_BACK") {
   await page.locator("#docType").selectOption(type);
   await page.locator("#docFile").setInputFiles({
@@ -81,10 +34,9 @@ async function uploadDocument(page: Page, type: "NID_FRONT" | "NID_BACK") {
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% test document\n"),
   });
-  const upload = page.locator('button[data-variant="cta"]').first();
+  const upload = page.getByRole("button", { name: /^(Upload|আপলোড)$/i });
   await expect(upload).toBeEnabled({ timeout: 20_000 });
   await upload.click();
-  await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(`[data-doc-type="${type}"]`)).toBeVisible({
     timeout: 30_000,
   });
@@ -92,44 +44,47 @@ async function uploadDocument(page: Page, type: "NID_FRONT" | "NID_BACK") {
 
 async function runWizard(page: Page, payout: "skip" | "add" = "skip") {
   await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
-  await expect(page.locator("#fullName")).toBeVisible({ timeout: 30_000 });
-  await page.locator("#fullName").fill("Rahim Uddin");
-  await page.locator("#contactPhone").fill("01712345678");
+  await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
+  await page.locator("#personalFullName").fill("Rahim Uddin");
+  await page.locator("#personalPhone").fill("01712345678");
   await page.locator("#personalAddress").fill("Mirpur, Dhaka");
-  await page.locator('form button[type="submit"]').click();
-  await expect(page).toHaveURL(/step=shop/, { timeout: 30_000 });
+  await nextStep(page);
 
+  await expect(page.locator("#shopName")).toBeVisible({ timeout: 30_000 });
   await page.locator("#shopName").fill("Steps Test Shop");
   await page.locator("#shopPhone").fill("01812345678");
   await page.locator("#shopAbout").fill("Seasonal plants.");
   await chooseFirstDistrict(page);
   await page.locator("#shopAddress").fill("Zindabazar, Sylhet");
-  await page.locator('form button[type="submit"]').click();
-  await expect(page).toHaveURL(/step=documents/, { timeout: 30_000 });
+  await nextStep(page);
 
+  await expect(page.locator("#docType")).toBeVisible({ timeout: 30_000 });
   await uploadDocument(page, "NID_FRONT");
-  await page.reload({ waitUntil: "networkidle" });
   await uploadDocument(page, "NID_BACK");
-  await page.getByRole("button", { name: /save and continue|সংরক্ষণ করে এগিয়ে যান/i }).click();
-  await expect(page).toHaveURL(/step=payout/, { timeout: 30_000 });
+  await nextStep(page);
+
+  await expect(page.locator("#payoutMethod")).toBeVisible({ timeout: 30_000 });
   if (payout === "add") {
-    await page.getByRole("button", { name: /add account|অ্যাকাউন্ট যোগ করুন/i }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 30_000 });
-    // Let the wizard's step-normalization effect run; the dialog must survive it.
-    await page.waitForTimeout(1_000);
-    await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(/step=payout/);
-    await expect(page).toHaveURL(/payout=new/);
-    await page.getByLabel(/account holder name|অ্যাকাউন্টধারীর নাম/i).fill("Wizard Payout");
-    await page.getByLabel(/account number|অ্যাকাউন্ট নম্বর/i).fill("01712345678");
-    await page.getByRole("button", { name: /save account|অ্যাকাউন্ট সংরক্ষণ/i }).click();
-    await expect(dialog).toBeHidden({ timeout: 30_000 });
-    await expect(page.getByText("Wizard Payout").first()).toBeVisible({ timeout: 30_000 });
+    await page.locator("#payoutAccountName").fill("Wizard Payout");
+    await page.locator("#payoutAccountNumber").fill("01712345678");
+    await page.getByRole("button", { name: /^(Add account|অ্যাকাউন্ট যোগ করুন)$/i }).click();
+    const row = page.locator('[data-payout-method="BKASH"]');
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row).toContainText("Wizard Payout");
+    await expect(row).toContainText("****5678");
+    await expect(page.getByText(/^(Complete|সম্পন্ন)$/).first()).toBeVisible();
+    await page.getByRole("button", { name: /^(Continue|এগিয়ে যান)$/i }).click();
+  } else {
+    await expect(page.getByText(/^(Pending|পেন্ডিং)$/).first()).toBeVisible();
+    await page.getByRole("button", { name: /^(Skip for now|এখন বাদ দিন)$/i }).click();
   }
-  await page.getByRole("button", { name: /skip for now|এখন বাদ দিন/i }).click();
-  await expect(page).toHaveURL(/step=review/, { timeout: 30_000 });
-  await page.getByRole("button", { name: /submit application|আবেদন জমা দিন/i }).click();
+
+  const submit = page.getByRole("button", { name: /^(Submit application|আবেদন জমা দিন)$/i });
+  await expect(submit).toBeVisible({ timeout: 30_000 });
+  if (payout === "add") {
+    await expect(page.getByText("Wizard Payout").first()).toBeVisible();
+  }
+  await submit.click();
   await expect(page.getByText(/under review|পর্যালোচনাধীন/i).first()).toBeVisible({
     timeout: 30_000,
   });
@@ -142,22 +97,20 @@ async function runEmailGatedScenario(
   width: number,
   payout: "skip" | "add" = "skip",
 ) {
-  const account = await registerSeller(playwright);
-  await page.setViewportSize({ width, height: 900 });
-  await page.context().addCookies([
-    { name: "NEXT_LOCALE", value: locale, domain: "localhost", path: "/" },
-  ]);
-  const login = await page.context().request.post(`${BASE}/api/v1/auth/login`, {
-    data: { email: account.email, password: account.password },
-    headers: { origin: BASE },
+  const account = await registerCustomer(playwright, {
+    prefix: "steps",
+    name: `Steps Seller ${Date.now()}`,
+    verify: false,
   });
-  expect(login.ok(), await login.text()).toBeTruthy();
+  await page.setViewportSize({ width, height: 900 });
+  await loginBrowser(page.context(), account, locale);
 
   await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
-  await expect(page.getByText(/verify your email to continue|ইমেইল যাচাই করুন/i).first()).toBeVisible({
+  await expect(page.getByText(/verify your email|ইমেইল যাচাই করুন/i).first()).toBeVisible({
     timeout: 30_000,
   });
-  await verifyFromLog(playwright, account.email);
+  await expect(page.locator("#personalFullName")).toHaveCount(0);
+  await verifyEmailFromLog(playwright, account.email);
   await page.reload({ waitUntil: "networkidle" });
   await runWizard(page, payout);
 
@@ -188,14 +141,17 @@ async function runEmailGatedScenario(
 
 for (const locale of ["en", "bn"] as const) {
   for (const width of [360, 1280]) {
-    test(`email-gated ordered seller wizard ${locale} ${width}`, async ({ page, playwright }) => {
+    test(`email-gated unified seller wizard ${locale} ${width}`, async ({ page, playwright }) => {
       await runEmailGatedScenario(page, playwright, locale, width);
     });
   }
 }
 
 for (const width of [360, 1280]) {
-  test(`payout account dialog stays open in the wizard ${width}`, async ({ page, playwright }) => {
+  test(`inline payout account in the wizard completes the step ${width}`, async ({
+    page,
+    playwright,
+  }) => {
     await runEmailGatedScenario(page, playwright, "en", width, "add");
   });
 }

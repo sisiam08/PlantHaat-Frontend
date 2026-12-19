@@ -1,42 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { BASE, API, loginBrowser, requireStack } from "./part4-helpers";
+import { BASE, loginBrowser, requireStack } from "./part4-helpers";
+import { registerCustomer } from "./seller-fixtures";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 requireStack();
 
-async function registerDraftSeller(playwright: {
-  request: {
-    newContext: (options?: {
-      baseURL?: string;
-      extraHTTPHeaders?: Record<string, string>;
-    }) => Promise<import("@playwright/test").APIRequestContext>;
-  };
-}) {
-  const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const account = {
-    email: `draft_${suffix}@teststack.local`,
-    password: "Str0ngPass1!",
-    name: `Draft Seller ${suffix}`,
-    contactPhone: "01712345678",
-  };
-  const api = await playwright.request.newContext({
-    baseURL: API,
-    extraHTTPHeaders: { Origin: BASE },
-  });
-  const response = await api.post("/api/v1/auth/register/seller", { data: account });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  await api.dispose();
-  return account;
-}
-
-test("an unverified seller sees the blurred panel, cannot dismiss the status dialog and makes no approved-only calls", async ({
+test("an unverified customer cannot enter the seller panel and sees the email gate on the application", async ({
   page,
   playwright,
 }) => {
-  const account = await registerDraftSeller(playwright);
+  const account = await registerCustomer(playwright, {
+    prefix: "unverified",
+    name: "Unverified Customer",
+    verify: false,
+  });
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   const login = await page.evaluate(async (creds) => {
     const response = await fetch("/api/v1/auth/login", {
@@ -60,33 +40,26 @@ test("an unverified seller sees the blurred panel, cannot dismiss the status dia
     }
   });
 
+  // A customer account is not a seller yet: the seller panel redirects away
+  // instead of mounting approved-only pages or the legacy draft dialog.
   await page.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
-  const dialog = page.getByTestId("seller-unverified-dialog");
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(page).toHaveURL(/\/seller\/products$/);
-  await expect(dialog.locator('a[href="/seller/apply"]')).toBeVisible();
-  await expect(page.locator('nav a[href="/seller/products"]')).toHaveCount(0);
-  await expect(page.locator('nav a[href="/seller/apply"]')).toBeVisible();
+  await expect(page).not.toHaveURL(/\/seller\/products/);
+  await expect(page.getByTestId("seller-unverified-dialog")).toHaveCount(0);
+
+  // The unified application page renders the email verification gate.
+  await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/seller\/apply$/);
+  await expect(page.getByText(/verify your email to continue/i).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator("#personalFullName")).toHaveCount(0);
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Boolean(document.activeElement?.closest('[data-testid="seller-unverified-dialog"]')),
-      ),
-    )
-    .toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeVisible();
-
   expect(approvedCalls, approvedCalls.join("\n")).toEqual([]);
-
-  await dialog.locator('a[href="/"]').click();
-  await expect(page).toHaveURL(/\/$/);
 });
 
-test("an approved seller sees the real seller products page", async ({ page, playwright }) => {
+test("an approved seller sees the real seller products page", async ({ page }) => {
   await loginBrowser(page.context(), { email: "seller1@teststack.local", password: "TestSeller123!" });
   await page.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
   await expect(page.getByTestId("seller-unverified-dialog")).toHaveCount(0);

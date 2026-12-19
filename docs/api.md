@@ -141,7 +141,7 @@ contracts.
 | Reviews/Q&A | product reviews, order-item review, questions/answers/replies/reports; backend returns `editableUntil` and `canEdit` |
 | Payments | `/advance-payments/*`, uploads for proof |
 | Refunds/complaints | `/refunds/cases` with `shopOrderId` + `orderItemId`, `/complaints` |
-| Seller | `/seller/application*`, shop, delivery conditions/zones, products/variants/images/stock, orders, courier, reviews, complaints, analytics, earnings, wallet/withdrawals |
+| Seller | `GET /seller/application`, `POST /seller/application/submit` (single atomic submission; contract in backend `docs/api.md`), shop, delivery conditions/zones, products/variants/images/stock, orders, courier, reviews, complaints, analytics, earnings, wallet/withdrawals |
 | Admin | users, sellers, shops, products, categories, orders, payments, refunds, complaints, settings, content, delivery rates, courier, calendar, audit, reconciliation |
 | Realtime | `POST /realtime/ticket` then Socket.IO `/realtime` |
 | Uploads | `/uploads/images`, `/uploads/documents`, draft discard |

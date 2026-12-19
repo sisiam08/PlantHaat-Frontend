@@ -242,7 +242,15 @@ Account/orders:
 
 Seller:
 
-- Five-step onboarding wizard with email verification gate and status-specific screens.
+- Unified `/seller/apply` wizard (personal, shop, documents, payout, review) for guests and
+  existing customers: guests register/login inline as `CUSTOMER` (never `SELLER`), unverified
+  users see the email gate, and `APPROVED`/`PENDING`/`SUSPENDED`/`REJECTED`/admin accounts
+  see their status card. Progress is memory-only React state keyed by user + submitted
+  record, so refresh, navigation or tab close abandons it; nothing is written to storage,
+  cookies, URL or the server until the single atomic `POST /seller/application/submit`.
+  Only `REJECTED` applications prefill (payout accounts never prefill — they are masked at
+  rest). Payout status derives from locally saved accounts: saved = Complete, skipped =
+  Pending (non-blocking). `/register/seller` redirects to `/seller/apply`.
 - Approved sellers get operational pages; unapproved sellers get a status screen.
 - Product/order/wallet pages are server-seeded and client-refreshed.
 - Destructive actions use dialogs with pending/disabled states.

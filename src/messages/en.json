@@ -1299,6 +1299,19 @@
     "apply": {
       "title": "Become a seller",
       "subtitle": "Complete the steps below and submit for review.",
+      "memoryNotice": "Your progress stays in this tab only. Leaving or refreshing the page before you submit starts the application over.",
+      "progressLabel": "Application progress",
+      "fixErrors": "Check the highlighted details",
+      "adminTitle": "Admin accounts cannot apply",
+      "adminBody": "Seller applications belong to customer accounts. Use the admin panel to review seller applications.",
+      "adminCta": "Open admin panel",
+      "authGate": {
+        "title": "Sign in or create an account",
+        "body": "Use an existing customer account or create one to continue. Seller access is only granted after PlantHaat reviews your completed application.",
+        "tabsLabel": "Account access",
+        "loginTab": "Log in",
+        "registerTab": "Register"
+      },
       "steps": {
         "you": "You and your shop",
         "documents": "Documents",
@@ -1400,8 +1413,14 @@
         "submitting": "Submitting…",
         "submitted": "Application submitted for review",
         "fullName": "Full name",
+        "sellerType": "Seller type",
+        "tradeLicenseNo": "Trade license",
         "payout": "Payout step",
-        "complete": "Completed"
+        "complete": "Completed",
+        "pending": "Pending",
+        "payoutAccounts": "Payout accounts",
+        "payoutPendingHint": "No payout account saved. This step stays pending and does not block submission; you can add one later.",
+        "confirmHint": "Submitting sends the complete application for review. Your in-tab progress is cleared."
       },
       "lockedHint": "Complete the earlier steps to unlock this one.",
       "saveAndContinue": "Save and continue",
@@ -1422,7 +1441,10 @@
         "autoRefresh": "This page checks automatically when you return."
       },
       "payout": {
-        "hint": "Payout details are optional during onboarding. You can add or change them later.",
+        "hint": "Payout details are optional. Add an account now and it will be marked complete, or skip it and keep it pending; you can add or change accounts after approval.",
+        "statusLabel": "Payout status",
+        "statusComplete": "Complete",
+        "statusPending": "Pending",
         "continue": "Continue",
         "skip": "Skip for now"
       }
@@ -1507,7 +1529,8 @@
       "validation": {
         "accountName": "Enter the account holder name",
         "accountNumber": "Enter the account number",
-        "accountNumberBd": "Enter a valid Bangladeshi mobile number (01XXXXXXXXX)."
+        "accountNumberBd": "Enter a valid Bangladeshi mobile number (01XXXXXXXXX).",
+        "accountNumberRocket": "Enter a Rocket number with 11 or 12 digits"
       },
       "dialogHint": "Add a payout destination without leaving this list."
     },
@@ -2251,8 +2274,8 @@
       "noDocuments": "No documents.",
       "loadingDocument": "Loading…",
       "viewDocument": "View",
-        "openDocument": "Open",
-        "openDocumentHint": "Opens the PDF in a new tab.",
+      "openDocument": "Open",
+      "openDocumentHint": "Opens the PDF in a new tab.",
       "noLedger": "No ledger entries.",
       "fundsUpdated": "Funds updated",
       "duesPayment": "Dues payment",

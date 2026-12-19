@@ -2,7 +2,6 @@ import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/common";
 import type { SellerEarningsReport } from "./earnings-report-types";
 import type {
-  AddDocumentInput,
   CourierPickupInput,
   CourierStatsResult,
   SellerCourierClaim,
@@ -27,7 +26,6 @@ import type {
   SellerCancellationRequestView,
   SellerComplaintView,
   SellerDashboardCounters,
-  SellerDocumentView,
   SellerEarnings,
   SellerProductListItem,
   SellerProductView,
@@ -35,13 +33,10 @@ import type {
   SellerReviewView,
   SellerShopOrderView,
   SetVacationInput,
+  SubmitSellerApplicationInput,
   TransitionOrderInput,
-  UpdateApplicationInput,
   UpdateProductInput,
   UpdateShopInput,
-  UpdateOnboardingInput,
-  UpdatePersonalStepInput,
-  UpdateShopStepInput,
   UpdateVariantInput,
 } from "./types";
 
@@ -85,37 +80,14 @@ export const sellerApi = {
   dashboard: () =>
     apiGet<SellerDashboardCounters>("/seller/dashboard").then((result) => result.data),
 
-  // Onboarding application
-  startApplication: () =>
-    apiPost<SellerApplication>("/seller/application/start").then((result) => result.data),
+  // Seller onboarding: progress stays in client memory; only the complete
+  // application is submitted atomically for review.
   getApplication: () =>
     apiGet<SellerApplication>("/seller/application").then((result) => result.data),
-  updateApplication: (input: UpdateApplicationInput) =>
-    apiPatch<SellerApplication>("/seller/application", input).then((result) => result.data),
-  updateOnboarding: (input: UpdateOnboardingInput) =>
-    apiPatch<SellerApplication>("/seller/application/you", input).then((result) => result.data),
-  updatePersonal: (input: UpdatePersonalStepInput) =>
-    apiPatch<SellerApplication>("/seller/application/personal", input).then(
+  submitApplication: (input: SubmitSellerApplicationInput) =>
+    apiPost<SellerApplication>("/seller/application/submit", input).then(
       (result) => result.data,
     ),
-  updateShopStep: (input: UpdateShopStepInput) =>
-    apiPatch<SellerApplication>("/seller/application/shop", input).then(
-      (result) => result.data,
-    ),
-  acknowledgePayout: () =>
-    apiPost<SellerApplication>("/seller/application/payout/acknowledge").then(
-      (result) => result.data,
-    ),
-  addDocument: (input: AddDocumentInput) =>
-    apiPost<SellerDocumentView>("/seller/application/documents", input).then(
-      (result) => result.data,
-    ),
-  removeDocument: (id: string) =>
-    apiDelete<unknown>(`/seller/application/documents/${encodeURIComponent(id)}`).then(
-      () => undefined,
-    ),
-  submitApplication: () =>
-    apiPost<SellerApplication>("/seller/application/submit").then((result) => result.data),
 
   // Shop
   getShop: () => apiGet<SellerShop>("/seller/shop").then((result) => result.data),

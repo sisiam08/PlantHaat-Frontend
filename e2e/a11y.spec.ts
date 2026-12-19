@@ -20,6 +20,7 @@ const GUEST_ROUTES = [
   "/login",
   "/register",
   "/register/seller",
+  "/seller/apply",
   "/forgot-password",
   "/policies/delivery",
   "/this-page-does-not-exist",

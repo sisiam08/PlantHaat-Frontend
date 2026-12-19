@@ -35,7 +35,7 @@ export type PayoutStatus = Schemas["SellerPayoutDto"]["status"];
 
 export type SellerDocumentView = Schemas["SellerDocumentDto"];
 export type SellerApplicationShopSummary = Schemas["SellerShopRefDto"];
-export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & {
+export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop" | "steps" | "currentStep"> & {
   personalPhone: string;
   personalAddress: string;
   fullName: string;
@@ -44,6 +44,7 @@ export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & 
   payoutAcknowledgedAt: string | null;
   steps: { personal: boolean; shop: boolean; documents: boolean; payout: boolean };
   currentStep: "email" | "personal" | "shop" | "documents" | "payout" | "review";
+  documents: (SellerDocumentView & { fileKey: string })[];
   shop:
     | (NonNullable<Schemas["SellerApplicationDto"]["shop"]> & {
         phone?: string | null;
@@ -54,40 +55,34 @@ export type SellerApplication = Omit<Schemas["SellerApplicationDto"], "shop"> & 
       })
     | null;
 };
-export type UpdateApplicationInput = Schemas["UpdateApplicationDto"];
-export interface UpdateOnboardingInput {
-  sellerType?: SellerType;
-  contactPhone?: string;
-  businessAddress?: string;
-  tradeLicenseNo?: string;
-  shopName?: string;
-  shopDescription?: string;
-  shopPhone?: string;
-  shopDistrict?: string;
-  pickupDistrictId?: number;
-  pickupThanaId?: string;
-  shopAddress?: string;
-  logoUrl?: string;
-  bannerUrl?: string;
+
+/** One atomic payload for the final seller application submission. */
+export interface SubmitSellerApplicationInput {
+  personal: {
+    fullName: string;
+    sellerType: SellerType;
+    contactPhone: string;
+    businessAddress: string;
+    tradeLicenseNo?: string;
+  };
+  shop: {
+    shopName: string;
+    shopPhone: string;
+    shopDescription?: string;
+    pickupDistrictId: number;
+    pickupThanaId?: string;
+    shopAddress: string;
+    logoUrl?: string;
+    bannerUrl?: string;
+  };
+  documents: { type: SellerDocumentType; fileKey: string }[];
+  payoutAccounts?: {
+    method: PayoutMethod;
+    accountName: string;
+    accountNumber: string;
+    isDefault?: boolean;
+  }[];
 }
-export interface UpdatePersonalStepInput {
-  fullName?: string;
-  sellerType?: SellerType;
-  contactPhone?: string;
-  businessAddress?: string;
-  tradeLicenseNo?: string;
-}
-export interface UpdateShopStepInput {
-  shopName?: string;
-  shopPhone?: string;
-  shopDescription?: string;
-  pickupDistrictId?: number;
-  pickupThanaId?: string;
-  shopAddress?: string;
-  logoUrl?: string | null;
-  bannerUrl?: string | null;
-}
-export type AddDocumentInput = Schemas["AddDocumentDto"];
 
 export type SellerShop = Schemas["SellerShopDto"] & {
   acceptsCod: boolean;

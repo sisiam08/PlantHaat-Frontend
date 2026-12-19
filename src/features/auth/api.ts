@@ -2,8 +2,6 @@ import { api, apiDelete, apiGet, apiPost } from "@/lib/api/client";
 import { unwrap, type SuccessEnvelope } from "@/lib/api/common";
 import type { AuthSessionResponse, PublicUser } from "@/lib/api/types";
 
-export type SellerType = "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
-
 export interface MeResponse {
   user: PublicUser;
   accessTokenExpiresAt?: number;
@@ -19,12 +17,6 @@ export interface RegisterInput {
   password: string;
   name: string;
   phone?: string;
-}
-
-export interface RegisterSellerInput extends RegisterInput {
-  contactPhone: string;
-  sellerType?: SellerType;
-  businessAddress?: string;
 }
 
 export interface SessionItem {
@@ -57,8 +49,6 @@ export const authApi = {
     apiPost<AuthSessionResponse>("/auth/login", input).then((result) => result.data),
   register: (input: RegisterInput) =>
     apiPost<AuthSessionResponse>("/auth/register", input).then((result) => result.data),
-  registerSeller: (input: RegisterSellerInput) =>
-    apiPost<AuthSessionResponse>("/auth/register/seller", input).then((result) => result.data),
   logout: () => apiPost<null>("/auth/logout").then(() => undefined),
   logoutAll: () => apiPost<null>("/auth/logout-all").then(() => undefined),
   sessions: () => apiGet<SessionItem[]>("/auth/sessions").then((result) => result.data),

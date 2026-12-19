@@ -6,23 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 import bn from "@/messages/bn.json";
 import en from "@/messages/en.json";
 
-vi.mock("@/features/seller/api", () => ({
-  sellerApi: {
-    getShop: () =>
-      Promise.resolve({
-        name: "Green Valley",
-        phone: "01712345678",
-        description: "",
-        pickupDistrictId: 1,
-        pickupThanaId: null,
-        address: "Dhaka",
-        logoUrl: "",
-        bannerUrl: "",
-      }),
-    updateShopStep: vi.fn(),
-  },
-}));
-
 vi.mock("@/lib/api/client", () => ({
   apiGet: () =>
     Promise.resolve({ data: [{ id: 1, name: "Dhaka", requiresThana: false }] }),
@@ -52,42 +35,35 @@ class ResizeObserverMock {
 }
 globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
 
-import { ShopStep } from "@/features/seller/components/apply-wizard";
-import type { SellerApplication } from "@/features/seller/types";
+import {
+  ShopStep,
+  type WizardData,
+} from "@/features/seller/components/apply-wizard";
 
-const application = {
-  id: "sp1",
-  sellerType: "NURSERY",
-  businessName: "Green Valley",
-  fullName: "Seller",
-  email: "seller@example.com",
-  emailVerified: true,
-  personalPhone: "+8801712345678",
-  personalAddress: "Dhaka",
-  contactPhone: "+8801712345678",
-  tradeLicenseNo: null,
-  businessAddress: "Dhaka",
-  status: "DRAFT",
-  rejectionReason: null,
-  payoutAcknowledgedAt: null,
-  submittedAt: null,
-  reviewedAt: null,
-  verifiedAt: null,
-  documents: [],
-  steps: { personal: true, shop: false, documents: false, payout: false },
-  currentStep: "shop",
-  shop: {
-    id: "shop1",
-    name: "Green Valley",
-    slug: "green-valley",
-    status: "PENDING",
-    phone: "01712345678",
-    district: "Dhaka",
-    pickupDistrictId: 1,
-    pickupThanaId: null,
-    address: "Dhaka",
+const data: WizardData = {
+  personal: {
+    fullName: "Seller",
+    sellerType: "NURSERY",
+    contactPhone: "+8801712345678",
+    businessAddress: "Dhaka",
+    tradeLicenseNo: "",
   },
-} as unknown as SellerApplication;
+  shop: {
+    shopName: "Green Valley",
+    shopPhone: "01712345678",
+    samePhone: false,
+    shopDescription: "",
+    pickupDistrictId: "",
+    pickupDistrictName: "",
+    pickupThanaRequired: false,
+    pickupThanaId: "",
+    shopAddress: "Dhaka",
+    logoUrl: "",
+    bannerUrl: "",
+  },
+  documents: [],
+  payoutAccounts: [],
+};
 
 function renderShop(locale: "en" | "bn") {
   const client = new QueryClient({
@@ -96,12 +72,7 @@ function renderShop(locale: "en" | "bn") {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : bn}>
       <QueryClientProvider client={client}>
-        <ShopStep
-          application={application}
-          samePhone={false}
-          onSamePhoneChange={() => undefined}
-          onSaved={() => undefined}
-        />
+        <ShopStep data={data} errors={{}} onChange={() => undefined} />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );

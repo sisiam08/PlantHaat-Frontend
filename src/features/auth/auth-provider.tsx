@@ -20,7 +20,7 @@ import { broadcastAuth, subscribeAuth } from "@/lib/auth/broadcast";
 import { refreshOnceDetailed } from "@/lib/auth/refresh";
 import { writeSessionHint } from "@/lib/auth/session-hint";
 import { rememberAuthenticated, rememberExpired, rememberGuest } from "@/lib/auth/session-state";
-import { authApi, type LoginInput, type RegisterInput, type RegisterSellerInput } from "./api";
+import { authApi, type LoginInput, type RegisterInput } from "./api";
 
 const REFRESH_SKEW_MS = 60_000;
 const REFRESH_REARM_MS = 10 * 60_000;
@@ -48,7 +48,6 @@ interface AuthContextValue {
   hasSessionHint: boolean;
   login: (input: LoginInput) => Promise<PublicUser>;
   register: (input: RegisterInput) => Promise<RegistrationResult>;
-  registerSeller: (input: RegisterSellerInput) => Promise<RegistrationResult>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -230,20 +229,6 @@ export function AuthProvider({
     [onAuthenticated],
   );
 
-  const registerSeller = useCallback(
-    async (input: RegisterSellerInput) => {
-      const session = await authApi.registerSeller(input);
-      // The seller form performs a full navigation to /seller/apply after the
-      // session exists; a router.refresh here would let the proxy redirect the
-      // auth-entry page to the seller home before onboarding is reachable.
-      const user = await onAuthenticated(session.user, session.accessTokenExpiresAt, {
-        refresh: false,
-      });
-      return { user, verificationEmailSent: session.verificationEmailSent ?? true };
-    },
-    [onAuthenticated],
-  );
-
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -273,7 +258,6 @@ export function AuthProvider({
       hasSessionHint,
       login,
       register,
-      registerSeller,
       logout,
       logoutAll,
       refreshUser,
@@ -284,7 +268,6 @@ export function AuthProvider({
       hasSessionHint,
       login,
       register,
-      registerSeller,
       logout,
       logoutAll,
       refreshUser,

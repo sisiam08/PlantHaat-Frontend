@@ -1,7 +1,7 @@
 ﻿import { expect, test, type Page } from "@playwright/test";
 
 import { BASE, loginBrowser, requireStack } from "./part4-helpers";
-import { SELLER_PASSWORD, verificationToken } from "./seller-fixtures";
+import { registerCustomer } from "./seller-fixtures";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
@@ -17,37 +17,6 @@ function uploadRoot(page: Page, inputId: string) {
   return page.locator(
     `xpath=//input[@id="${inputId}"]/ancestor::div[contains(@class,"grid") and contains(@class,"gap-1.5")][1]`,
   );
-}
-
-async function registerAndVerify(
-  page: Page,
-  playwright: import("@playwright/test").PlaywrightWorkerArgs["playwright"],
-) {
-  const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const account = {
-    email: `uploads_${suffix}@teststack.local`,
-    password: SELLER_PASSWORD,
-    name: `Upload Seller ${suffix}`,
-    contactPhone: "01712345678",
-  };
-  const api = await playwright.request.newContext({
-    baseURL: BASE,
-    extraHTTPHeaders: { Origin: BASE },
-  });
-  const registered = await api.post("/api/v1/auth/register/seller", { data: account });
-  expect(registered.ok(), await registered.text()).toBeTruthy();
-  await expect.poll(() => verificationToken(account.email), { timeout: 20_000 }).not.toBeNull();
-  const verified = await api.post("/api/v1/auth/verify-email", {
-    data: { token: verificationToken(account.email) },
-  });
-  expect(verified.ok(), await verified.text()).toBeTruthy();
-  await api.dispose();
-  await loginBrowser(
-    page.context(),
-    { email: account.email, password: account.password },
-    "en",
-  );
-  return account;
 }
 
 async function chooseDistrict(page: Page) {
@@ -66,20 +35,24 @@ async function chooseDistrict(page: Page) {
   }
 }
 
-test("wizard upload controls cover required, optional, progress, failure, retry, replace, remove and step state", async ({
+test("wizard upload controls cover required, optional, progress, failure, retry, replace, remove and step memory", async ({
   page,
   playwright,
 }) => {
-  const account = await registerAndVerify(page, playwright);
+  const account = await registerCustomer(playwright, {
+    prefix: "uploads",
+    name: "Upload Seller",
+  });
+  await loginBrowser(page.context(), account, "en");
   await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
-  await expect(page.locator("#fullName")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
 
-  await page.locator("#fullName").fill(account.name);
-  await page.locator("#contactPhone").fill(account.contactPhone);
+  await page.locator("#personalFullName").fill(account.name);
+  await page.locator("#personalPhone").fill(account.contactPhone);
   await page.locator("#personalAddress").fill("Mirpur, Dhaka");
-  await page.locator('form button[type="submit"]').click();
-  await expect(page).toHaveURL(/step=shop/, { timeout: 30_000 });
+  await page.getByRole("button", { name: /^Next$/i }).click();
 
+  await expect(page.locator("#shopName")).toBeVisible({ timeout: 30_000 });
   await page.locator("#shopName").fill("Upload Test Shop");
   await page.locator("#shopPhone").fill("01812345678");
   await page.locator("#shopAbout").fill("Upload coverage shop.");
@@ -121,12 +94,13 @@ test("wizard upload controls cover required, optional, progress, failure, retry,
   await chooser.setFiles({ name: "banner-2.png", mimeType: "image/png", buffer: PNG });
   await expect(bannerRoot.locator("img")).toBeVisible({ timeout: 30_000 });
 
-  await page.locator('form button[type="submit"]').click();
-  await expect(page).toHaveURL(/step=documents/, { timeout: 30_000 });
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.locator("#docType")).toBeVisible({ timeout: 30_000 });
 
-  await expect(page.getByText(/Attach both NID front/i)).toBeVisible();
-  const saveAndContinue = page.getByRole("button", { name: /save and continue/i });
-  await expect(saveAndContinue).toBeDisabled();
+  // Document requirements are validated on Next rather than disabling the button.
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.getByText(/Attach both NID front/i).first()).toBeVisible();
+  const uploadButton = page.locator('button[data-variant="cta"]').first();
 
   await page.route("**/api/v1/uploads/documents", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -134,15 +108,16 @@ test("wizard upload controls cover required, optional, progress, failure, retry,
   });
   await page.locator("#docType").selectOption("NID_FRONT");
   await page.setInputFiles("#docFile", { name: "nid-front.pdf", mimeType: "application/pdf", buffer: PDF });
-  await page.locator('button[data-variant="cta"]').first().click();
+  await expect(uploadButton).toBeEnabled();
+  await uploadButton.click();
   await expect(page.getByText(/uploading/i).first()).toBeVisible();
-  await expect(page.locator("div.rounded-2xl.border").filter({ hasText: /NID \(front\)/i }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-doc-type="NID_FRONT"]')).toBeVisible({ timeout: 30_000 });
   await page.unroute("**/api/v1/uploads/documents");
 
   await page.locator("#docType").selectOption("NID_BACK");
   await page.setInputFiles("#docFile", { name: "nid-back.pdf", mimeType: "application/pdf", buffer: PDF });
-  await page.locator('button[data-variant="cta"]').first().click();
-  await expect(page.locator("div.rounded-2xl.border").filter({ hasText: /NID \(back\)/i }).first()).toBeVisible({ timeout: 30_000 });
+  await uploadButton.click();
+  await expect(page.locator('[data-doc-type="NID_BACK"]')).toBeVisible({ timeout: 30_000 });
 
   await page.route("**/api/v1/uploads/documents", (route) =>
     route.fulfill({
@@ -153,39 +128,44 @@ test("wizard upload controls cover required, optional, progress, failure, retry,
   );
   await page.locator("#docType").selectOption("TRADE_LICENSE");
   await page.setInputFiles("#docFile", { name: "trade.pdf", mimeType: "application/pdf", buffer: PDF });
-  await page.locator('button[data-variant="cta"]').first().click();
+  await uploadButton.click();
   await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 20_000 });
   await page.unroute("**/api/v1/uploads/documents");
-  await page.locator('button[data-variant="cta"]').first().click();
-  await expect(page.locator("div.rounded-2xl.border").filter({ hasText: /Trade license/i }).first()).toBeVisible({ timeout: 30_000 });
+  await uploadButton.click();
+  await expect(page.locator('[data-doc-type="TRADE_LICENSE"]')).toBeVisible({ timeout: 30_000 });
 
   await page.locator("#docType").selectOption("OTHER");
   await page.setInputFiles("#docFile", { name: "other.pdf", mimeType: "application/pdf", buffer: PDF });
-  await page.locator('button[data-variant="cta"]').first().click();
-  await expect(page.locator("div.rounded-2xl.border").filter({ hasText: /Other/ }).first()).toBeVisible({ timeout: 30_000 });
-
-  const otherRow = page
-    .locator("div.rounded-2xl.border")
-    .filter({ hasText: /Other/ })
-    .first();
+  await uploadButton.click();
+  const otherRow = page.locator('[data-doc-type="OTHER"]');
+  await expect(otherRow).toBeVisible({ timeout: 30_000 });
   await otherRow.getByRole("button", { name: /remove/i }).click();
-  await expect(page.locator("div.rounded-2xl.border").filter({ hasText: /Other/ })).toHaveCount(0);
+  await expect(page.locator('[data-doc-type="OTHER"]')).toHaveCount(0);
 
-  await expect(saveAndContinue).toBeEnabled();
-  await saveAndContinue.click();
-  await expect(page).toHaveURL(/step=payout/, { timeout: 30_000 });
-  await page.getByRole("button", { name: /skip for now/i }).click();
-  await expect(page).toHaveURL(/step=review/, { timeout: 30_000 });
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.locator("#payoutMethod")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Skip for now$/i }).click();
+  const submit = page.getByRole("button", { name: /^Submit application$/i });
+  await expect(submit).toBeVisible({ timeout: 30_000 });
 
-  await page.locator("ol button").first().click();
-  await expect(page.locator("#fullName")).toHaveValue(account.name);
-  await page.locator("ol button").nth(1).click();
+  // Walking backward proves step state lives in memory, not in a URL or draft.
+  await page.getByRole("button", { name: /^Back$/i }).click();
+  await expect(page.locator("#payoutMethod")).toBeVisible();
+  await page.getByRole("button", { name: /^Back$/i }).click();
+  await expect(page.locator("#docType")).toBeVisible();
+  await page.getByRole("button", { name: /^Back$/i }).click();
   await expect(page.locator("#shopName")).toHaveValue("Upload Test Shop");
   await expect(uploadRoot(page, "shopBanner").locator("img")).toBeVisible();
-  await page.locator("ol button").last().click();
-  await page.getByRole("button", { name: /submit application/i }).click();
+  await page.getByRole("button", { name: /^Back$/i }).click();
+  await expect(page.locator("#personalFullName")).toHaveValue(account.name);
+
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.locator("#shopName")).toBeVisible();
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.locator("#docType")).toBeVisible();
+  await page.getByRole("button", { name: /^Next$/i }).click();
+  await expect(page.locator("#payoutMethod")).toBeVisible();
+  await page.getByRole("button", { name: /^Skip for now$/i }).click();
+  await submit.click();
   await expect(page.getByText(/under review/i).first()).toBeVisible({ timeout: 30_000 });
 });
-
-
-

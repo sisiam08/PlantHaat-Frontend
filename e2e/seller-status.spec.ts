@@ -19,7 +19,7 @@ async function assertNoAxeViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-test("pending seller is gated, admin approval unlocks the panel, suspension locks it again", async ({
+test("pending seller is gated from the panel, approval unlocks it and suspension locks it again", async ({
   browser,
   playwright,
 }) => {
@@ -27,15 +27,18 @@ test("pending seller is gated, admin approval unlocks the panel, suspension lock
 
   const sellerContext = await browser.newContext();
   const sellerPage = await sellerContext.newPage();
-  const pendingDialog = await openSellerPage(sellerPage, seller.account);
-  await expect(pendingDialog).toBeVisible({ timeout: 30_000 });
-  await expect(pendingDialog).toContainText(/under review/i);
-  await expect(pendingDialog.locator('a[href="/seller/apply"]')).toBeVisible();
-  await assertNoAxeViolations(sellerPage);
+  await loginBrowser(sellerContext, seller.account, "en");
+
+  // A pending applicant is still a CUSTOMER: the panel redirects away instead
+  // of mounting approved-only pages or the legacy draft dialog.
+  await sellerPage.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
+  await expect(sellerPage).not.toHaveURL(/\/seller\/products/);
+  await expect(sellerPage.getByTestId("seller-unverified-dialog")).toHaveCount(0);
 
   await sellerPage.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
   await expect(sellerPage.getByText(/under review/i).first()).toBeVisible({ timeout: 30_000 });
-  await expect(sellerPage.locator("#fullName")).toHaveCount(0);
+  await expect(sellerPage.locator("#personalFullName")).toHaveCount(0);
+  await assertNoAxeViolations(sellerPage);
 
   const adminContext = await browser.newContext();
   await loginBrowser(adminContext, ADMIN, "en");
@@ -48,14 +51,14 @@ test("pending seller is gated, admin approval unlocks the panel, suspension lock
     timeout: 30_000,
   });
 
-  const unlockedContext = await browser.newContext();
-  const unlockedPage = await unlockedContext.newPage();
-  await loginBrowser(unlockedContext, { email: seller.account.email, password: seller.account.password }, "en");
-  await unlockedPage.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
-  await expect(unlockedPage.getByTestId("seller-unverified-dialog")).toHaveCount(0, {
+  // The same browser session must reach the seller panel after approval
+  // without logging in again.
+  await sellerPage.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
+  await expect(sellerPage).toHaveURL(/\/seller\/products/);
+  await expect(sellerPage.getByTestId("seller-unverified-dialog")).toHaveCount(0, {
     timeout: 30_000,
   });
-  await expect(unlockedPage.locator('nav a[href="/seller/products"]')).toBeVisible();
+  await expect(sellerPage.locator('nav a[href="/seller/products"]')).toBeVisible();
 
   await adminPage.reload({ waitUntil: "networkidle" });
   await adminPage.getByRole("button", { name: /^suspend$/i }).first().click();
@@ -74,9 +77,29 @@ test("pending seller is gated, admin approval unlocks the panel, suspension lock
   await expect(suspendedDialog).toContainText(/suspended/i);
   await assertNoAxeViolations(suspendedPage);
 
+  await suspendedPage.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
+  await expect(suspendedPage.getByText(/^Suspended$/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(suspendedPage.locator("#personalFullName")).toHaveCount(0);
+
   const publicApi = await playwright.request.newContext({ baseURL: BASE });
   const publicShop = await publicApi.get(`/api/v1/shops/${seller.shopSlug}`);
   expect(publicShop.status()).toBe(404);
+  const suspendedRetry = await publicApi.post("/api/v1/auth/login", {
+    data: { email: seller.account.email, password: seller.account.password },
+    headers: { Origin: BASE },
+  });
+  expect(suspendedRetry.ok(), await suspendedRetry.text()).toBeTruthy();
+  const blockedPayout = await publicApi.post("/api/v1/seller/payout-accounts", {
+    headers: { Origin: BASE },
+    data: {
+      method: "BKASH",
+      accountName: "Suspended Seller",
+      accountNumber: "01712345678",
+    },
+  });
+  expect([403, 409]).toContain(blockedPayout.status());
   await publicApi.dispose();
 
   const sellerApi = await playwright.request.newContext({
@@ -90,12 +113,11 @@ test("pending seller is gated, admin approval unlocks the panel, suspension lock
   await sellerApi.dispose();
 
   await sellerContext.close();
-  await unlockedContext.close();
   await suspendedContext.close();
   await adminContext.close();
 });
 
-test("rejected seller sees the reason, keeps submitted data and can resubmit", async ({
+test("rejected seller sees the reason and prefilled data, stays out of the panel and can resubmit", async ({
   browser,
   playwright,
 }) => {
@@ -113,32 +135,40 @@ test("rejected seller sees the reason, keeps submitted data and can resubmit", a
 
   const sellerContext = await browser.newContext();
   const sellerPage = await sellerContext.newPage();
-  const rejectedDialog = await openSellerPage(sellerPage, seller.account);
-  await expect(rejectedDialog).toBeVisible({ timeout: 30_000 });
-  await expect(rejectedDialog).toContainText(/needs changes/i);
-  await expect(rejectedDialog).toContainText("NID photo is blurry");
-  await expect(rejectedDialog.locator('a[href="/seller/apply"]')).toBeVisible();
-  await assertNoAxeViolations(sellerPage);
+  await loginBrowser(sellerContext, seller.account, "en");
 
-  await sellerPage.goto(`${BASE}/seller/apply?step=personal`, { waitUntil: "networkidle" });
+  // Rejection keeps the applicant a customer: the seller panel stays closed.
+  await sellerPage.goto(`${BASE}/seller/products`, { waitUntil: "networkidle" });
+  await expect(sellerPage).not.toHaveURL(/\/seller\/products/);
+  await expect(sellerPage.getByTestId("seller-unverified-dialog")).toHaveCount(0);
+
+  await sellerPage.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
   await expect(sellerPage.getByText(/application rejected/i).first()).toBeVisible({
     timeout: 30_000,
   });
-  await expect(sellerPage.locator("#fullName")).toHaveValue(seller.account.name);
+  await expect(sellerPage.getByText(/NID photo is blurry/i).first()).toBeVisible();
+  await expect(sellerPage.locator("#personalFullName")).toHaveValue(seller.account.name);
   await expect(sellerPage.locator("#personalAddress")).toHaveValue("House 12, Mirpur, Dhaka");
 
-  await sellerPage.goto(`${BASE}/seller/apply?step=documents`, { waitUntil: "networkidle" });
-  await expect(
-    sellerPage.locator("div.rounded-2xl").filter({ hasText: /NID \(front\)/i }).first(),
-  ).toBeVisible({ timeout: 30_000 });
-  await expect(
-    sellerPage.locator("div.rounded-2xl").filter({ hasText: /NID \(back\)/i }).first(),
-  ).toBeVisible();
+  await sellerPage.getByRole("button", { name: /^Next$/i }).click();
+  await expect(sellerPage.locator("#shopName")).toHaveValue(seller.shopName, { timeout: 30_000 });
+  await sellerPage.getByRole("button", { name: /^Next$/i }).click();
 
-  await sellerPage.goto(`${BASE}/seller/apply?step=review`, { waitUntil: "networkidle" });
-  await sellerPage.getByRole("button", { name: /submit application/i }).click();
+  await expect(
+    sellerPage.locator('[data-doc-type="NID_FRONT"]').first(),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(sellerPage.locator('[data-doc-type="NID_BACK"]').first()).toBeVisible();
+  await sellerPage.getByRole("button", { name: /^Next$/i }).click();
+
+  await expect(sellerPage.locator("#payoutMethod")).toBeVisible({ timeout: 30_000 });
+  await sellerPage.getByRole("button", { name: /^Skip for now$/i }).click();
+  await sellerPage.getByRole("button", { name: /^Submit application$/i }).click();
   await expect(sellerPage.getByText(/under review/i).first()).toBeVisible({ timeout: 30_000 });
+
+  // Resubmission reused the same profile and shop.
+  await sellerPage.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
+  await expect(sellerPage.getByText(/under review/i).first()).toBeVisible({ timeout: 30_000 });
+  await expect(sellerPage.locator("#personalFullName")).toHaveCount(0);
 
   await sellerContext.close();
 });
-

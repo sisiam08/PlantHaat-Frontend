@@ -68,7 +68,61 @@ export async function sellerApiContext(
   });
 }
 
-export async function uploadDocument(api: APIRequestContext, type: string) {
+/**
+ * Creates a normal customer account through the public registration API.
+ * Seller onboarding never uses /auth/register/seller anymore.
+ */
+export async function verifyEmailFromLog(
+  playwright: PlaywrightWorkerArgs["playwright"],
+  email: string,
+) {
+  await expect.poll(() => verificationToken(email), { timeout: 20_000 }).not.toBeNull();
+  const token = verificationToken(email);
+  expect(token).toBeTruthy();
+  const api = await sellerApiContext(playwright);
+  const verified = await api.post("/api/v1/auth/verify-email", { data: { token } });
+  expect(verified.ok(), await verified.text()).toBeTruthy();
+  await api.dispose();
+}
+
+export async function registerCustomer(
+  playwright: PlaywrightWorkerArgs["playwright"],
+  options: {
+    prefix: string;
+    name?: string;
+    password?: string;
+    contactPhone?: string;
+    verify?: boolean;
+  },
+): Promise<SellerAccount> {
+  const suffix = `${Date.now()}${Math.floor(Math.random() * 10000)}`;
+  const account: SellerAccount = {
+    email: `${options.prefix}_${suffix}@teststack.local`,
+    password: options.password ?? SELLER_PASSWORD,
+    name: options.name ?? `Customer ${suffix}`,
+    contactPhone: options.contactPhone ?? "01712345678",
+  };
+  const api = await sellerApiContext(playwright);
+  try {
+    const registered = await api.post("/api/v1/auth/register", {
+      data: { email: account.email, password: account.password, name: account.name },
+    });
+    expect(registered.ok(), await registered.text()).toBeTruthy();
+    if (options.verify !== false) {
+      await expect.poll(() => verificationToken(account.email), { timeout: 20_000 }).not.toBeNull();
+      const verified = await api.post("/api/v1/auth/verify-email", {
+        data: { token: verificationToken(account.email) },
+      });
+      expect(verified.ok(), await verified.text()).toBeTruthy();
+    }
+  } finally {
+    await api.dispose();
+  }
+  return account;
+}
+
+/** Uploads a private seller document and returns the file key for the final payload. */
+export async function uploadDocument(api: APIRequestContext, type: string): Promise<string> {
   const upload = await api.post("/api/v1/uploads/documents", {
     multipart: {
       file: {
@@ -80,10 +134,8 @@ export async function uploadDocument(api: APIRequestContext, type: string) {
   });
   expect(upload.ok(), await upload.text()).toBeTruthy();
   const { data } = await upload.json();
-  const attached = await api.post("/api/v1/seller/application/documents", {
-    data: { type, fileKey: data.key },
-  });
-  expect(attached.ok(), await attached.text()).toBeTruthy();
+  expect(typeof data.key).toBe("string");
+  return data.key as string;
 }
 
 export async function uploadImage(
@@ -104,6 +156,105 @@ export async function uploadImage(
   return (await upload.json()).data.url as string;
 }
 
+export interface SellerSubmissionPayload {
+  personal: {
+    fullName: string;
+    sellerType: "NURSERY" | "INDIVIDUAL_GROWER" | "RESELLER";
+    contactPhone: string;
+    businessAddress: string;
+    tradeLicenseNo?: string;
+  };
+  shop: {
+    shopName: string;
+    shopPhone: string;
+    shopDescription?: string;
+    pickupDistrictId: number;
+    pickupThanaId?: string;
+    shopAddress: string;
+    logoUrl?: string;
+    bannerUrl?: string;
+  };
+  documents: { type: string; fileKey: string }[];
+  payoutAccounts?: {
+    method: "BKASH" | "NAGAD" | "ROCKET" | "UPAY";
+    accountName: string;
+    accountNumber: string;
+    isDefault?: boolean;
+  }[];
+}
+
+/**
+ * Builds the single atomic submission payload for an authenticated customer:
+ * resolves a pickup district/thana, uploads optional images and required NID
+ * documents, and returns the nested payload for POST /seller/application/submit.
+ */
+export async function prepareSubmissionPayload(
+  api: APIRequestContext,
+  account: Pick<SellerAccount, "name" | "contactPhone">,
+  options: {
+    shopName: string;
+    shopPhone?: string;
+    shopDescription?: string;
+    shopAddress?: string;
+    businessAddress?: string;
+    logoUrl?: string;
+    bannerUrl?: string;
+    withImages?: boolean;
+    extraDocuments?: string[];
+    payoutAccounts?: SellerSubmissionPayload["payoutAccounts"];
+  },
+): Promise<SellerSubmissionPayload> {
+  const districts = (await (await api.get("/api/v1/locations/districts")).json()).data as {
+    id: number;
+    requiresThana?: boolean;
+  }[];
+  const district = districts.find((entry) => !entry.requiresThana) ?? districts[0];
+  expect(district, "pickup district available").toBeTruthy();
+  let thanaId: string | undefined;
+  if (district.requiresThana) {
+    const thanas = (await (
+      await api.get(`/api/v1/locations/thanas?districtId=${district.id}`)
+    ).json()).data as { id: string; selectableByCustomer?: boolean }[];
+    thanaId = thanas.find((entry) => entry.selectableByCustomer !== false)?.id;
+    expect(thanaId, "pickup thana available").toBeTruthy();
+  }
+
+  let logoUrl = options.logoUrl;
+  let bannerUrl = options.bannerUrl;
+  if (options.withImages) {
+    logoUrl ??= await uploadImage(api, "shop-logo");
+    bannerUrl ??= await uploadImage(api, "shop-banner");
+  }
+
+  const documents: SellerSubmissionPayload["documents"] = [];
+  for (const type of ["NID_FRONT", "NID_BACK", ...(options.extraDocuments ?? [])]) {
+    documents.push({ type, fileKey: await uploadDocument(api, type) });
+  }
+
+  return {
+    personal: {
+      fullName: account.name,
+      sellerType: "NURSERY",
+      contactPhone: account.contactPhone,
+      businessAddress: options.businessAddress ?? "House 12, Mirpur, Dhaka",
+    },
+    shop: {
+      shopName: options.shopName,
+      shopPhone: options.shopPhone ?? "01812345678",
+      shopDescription: options.shopDescription ?? "Safe browser test shop.",
+      pickupDistrictId: district.id,
+      ...(thanaId ? { pickupThanaId: thanaId } : {}),
+      shopAddress: options.shopAddress ?? "Test pickup address",
+      ...(logoUrl ? { logoUrl } : {}),
+      ...(bannerUrl ? { bannerUrl } : {}),
+    },
+    documents,
+    ...(options.payoutAccounts && options.payoutAccounts.length > 0
+      ? { payoutAccounts: options.payoutAccounts }
+      : {}),
+  };
+}
+
 export async function createSubmittedSeller(
   playwright: PlaywrightWorkerArgs["playwright"],
   label: string,
@@ -112,95 +263,42 @@ export async function createSubmittedSeller(
     bannerUrl?: string;
     extraDocuments?: string[];
     withImages?: boolean;
+    payoutAccounts?: SellerSubmissionPayload["payoutAccounts"];
   } = {},
 ): Promise<SubmittedSeller> {
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const account: SellerAccount = {
-    email: `status_${label}_${suffix}@teststack.local`,
-    password: SELLER_PASSWORD,
+  const account = await registerCustomer(playwright, {
+    prefix: `status_${label}`,
     name: `Status Seller ${suffix}`,
-    contactPhone: "01712345678",
-  };
-  const api = await sellerApiContext(playwright);
-  const registered = await api.post("/api/v1/auth/register/seller", { data: account });
-  expect(registered.ok(), await registered.text()).toBeTruthy();
-
-  await expect.poll(() => verificationToken(account.email), { timeout: 20_000 }).not.toBeNull();
-  const token = verificationToken(account.email)!;
-  const verified = await api.post("/api/v1/auth/verify-email", { data: { token } });
-  expect(verified.ok(), await verified.text()).toBeTruthy();
-
-  const personal = await api.patch("/api/v1/seller/application/personal", {
-    data: {
-      fullName: account.name,
-      sellerType: "NURSERY",
-      contactPhone: account.contactPhone,
-      businessAddress: "House 12, Mirpur, Dhaka",
-    },
+    password: SELLER_PASSWORD,
   });
-  expect(personal.ok(), await personal.text()).toBeTruthy();
+  const api = await sellerApiContext(playwright);
+  try {
+    const login = await api.post("/api/v1/auth/login", {
+      data: { email: account.email, password: account.password },
+    });
+    expect(login.ok(), await login.text()).toBeTruthy();
 
-  const districts = (await (await api.get("/api/v1/locations/districts")).json()).data as {
-    id: number;
-    requiresThana?: boolean;
-  }[];
-  const district = districts.find((entry) => !entry.requiresThana) ?? districts[0];
-  expect(district).toBeTruthy();
-  let thanaId: string | undefined;
-  if (district.requiresThana) {
-    const thanas = (await (
-      await api.get(`/api/v1/locations/thanas?districtId=${district.id}`)
-    ).json()).data as { id: string; selectableByCustomer: boolean }[];
-    thanaId = thanas.find((entry) => entry.selectableByCustomer !== false)?.id;
-    expect(thanaId).toBeTruthy();
-  }
-
-  const shopName = `Status Shop ${suffix}`;
-  const shop = await api.patch("/api/v1/seller/application/shop", {
-    data: {
+    const shopName = `Status Shop ${suffix}`;
+    const payload = await prepareSubmissionPayload(api, account, {
       shopName,
-      shopPhone: "01812345678",
-      shopDescription: "Safe browser test shop.",
-      pickupDistrictId: district.id,
-      ...(thanaId ? { pickupThanaId: thanaId } : {}),
-      shopAddress: "Test pickup address",
       ...(options.logoUrl ? { logoUrl: options.logoUrl } : {}),
       ...(options.bannerUrl ? { bannerUrl: options.bannerUrl } : {}),
-    },
-  });
-  expect(shop.ok(), await shop.text()).toBeTruthy();
-  const shopSlug = (await shop.json()).data.shop.slug as string;
-
-  if (options.withImages) {
-    const logoUrl = options.logoUrl ?? (await uploadImage(api, "shop-logo"));
-    const bannerUrl = options.bannerUrl ?? (await uploadImage(api, "shop-banner"));
-    const withImages = await api.patch("/api/v1/seller/application/shop", {
-      data: {
-        shopName,
-        shopPhone: "01812345678",
-        shopDescription: "Safe browser test shop.",
-        pickupDistrictId: district.id,
-        ...(thanaId ? { pickupThanaId: thanaId } : {}),
-        shopAddress: "Test pickup address",
-        logoUrl,
-        bannerUrl,
-      },
+      ...(options.withImages ? { withImages: true } : {}),
+      ...(options.extraDocuments ? { extraDocuments: options.extraDocuments } : {}),
+      ...(options.payoutAccounts ? { payoutAccounts: options.payoutAccounts } : {}),
     });
-    expect(withImages.ok(), await withImages.text()).toBeTruthy();
+    const submitted = await api.post("/api/v1/seller/application/submit", { data: payload });
+    expect(submitted.ok(), await submitted.text()).toBeTruthy();
+    const body = await submitted.json();
+    const profileId = body.data.id as string;
+    const shopSlug = body.data.shop?.slug as string;
+    expect(profileId).toBeTruthy();
+    expect(shopSlug).toBeTruthy();
+    return { account, profileId, shopSlug, shopName };
+  } finally {
+    await api.dispose();
   }
-
-  await uploadDocument(api, "NID_FRONT");
-  await uploadDocument(api, "NID_BACK");
-  for (const type of options.extraDocuments ?? []) {
-    await uploadDocument(api, type);
-  }
-  const payout = await api.post("/api/v1/seller/application/payout/acknowledge");
-  expect(payout.ok(), await payout.text()).toBeTruthy();
-  const submitted = await api.post("/api/v1/seller/application/submit");
-  expect(submitted.ok(), await submitted.text()).toBeTruthy();
-  const profileId = (await submitted.json()).data.id as string;
-  await api.dispose();
-  return { account, profileId, shopSlug, shopName };
 }
 
 export async function approveSeller(

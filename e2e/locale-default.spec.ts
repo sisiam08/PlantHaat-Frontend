@@ -76,11 +76,20 @@ test("direct routes and auth redirects preserve a Bangla preference", async ({ p
     await expectBangla(page);
   }
 
-  for (const path of ["/admin", "/seller/dashboard", "/seller/apply", "/checkout"]) {
+  for (const path of ["/admin", "/seller/dashboard", "/checkout"]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/login/);
     await expectBangla(page);
   }
+
+  // The seller application is public for guests, so it stays on its own URL
+  // behind the inline auth gate and keeps the Bangla preference.
+  await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/seller\/apply$/);
+  await expect(page.getByText(/লগ ইন করুন বা অ্যাকাউন্ট খুলুন/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expectBangla(page);
 });
 
 test("an authenticated visitor without a preference opens in English", async ({ browser }) => {

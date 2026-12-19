@@ -131,12 +131,24 @@ function sessionEndResponse(request: NextRequest): NextResponse {
 }
 
 function isAuthEntry(pathname: string): boolean {
+  // /register/seller is a legacy URL that redirects to the public application.
+  if (pathname === "/register/seller") {
+    return false;
+  }
   return (
     pathname === "/login" ||
     pathname.startsWith("/login/") ||
     pathname === "/register" ||
-    pathname === "/register/seller" ||
     pathname.startsWith("/register/")
+  );
+}
+
+/** Guest-accessible onboarding: invalid cookies must not trap the visitor at /login. */
+function isPublicOnboarding(pathname: string): boolean {
+  return (
+    pathname === "/seller/apply" ||
+    pathname.startsWith("/seller/apply/") ||
+    pathname === "/register/seller"
   );
 }
 
@@ -181,6 +193,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const { pathname } = request.nextUrl;
   const authEntry = isAuthEntry(pathname);
+  const publicOnboarding = isPublicOnboarding(pathname);
   let accessToken = readCookie(request, ACCESS_COOKIE, LEGACY_ACCESS_COOKIE);
   let refreshToken = readCookie(request, REFRESH_COOKIE, LEGACY_REFRESH_COOKIE);
 
@@ -192,6 +205,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let refreshAccessMaxAge: number | undefined;
   let refreshMaxAge: number | undefined;
   let failedTransiently = false;
+  let publicSessionInvalid = false;
   if (needsRefresh && refreshToken) {
     try {
       const tokens = await refreshSession(refreshToken);
@@ -210,6 +224,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         // session loading retries and surfaces an honest error instead of the
         // login page.
         failedTransiently = true;
+      } else if (publicOnboarding) {
+        // A dead session must not block the public application. Drop the stale
+        // cookies and let the wizard render its inline guest authentication.
+        accessToken = undefined;
+        refreshToken = undefined;
+        rotated = false;
+        publicSessionInvalid = true;
       } else if (authEntry) {
         // Invalid/revoked session: clear the dead cookies on a redirect so the
         // browser drops them before rendering the guest form (and never loop).
@@ -258,6 +279,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!accessToken && !refreshToken) {
+    if (publicOnboarding) {
+      const response = NextResponse.next();
+      if (publicSessionInvalid) {
+        clearSessionCookies(response);
+      }
+      return response;
+    }
     // A first-time guest is always a quiet login-required redirect. Only a
     // panel/checkout browser with the expired marker keeps the dialog; customer
     // protected pages go to the inline login notice instead.

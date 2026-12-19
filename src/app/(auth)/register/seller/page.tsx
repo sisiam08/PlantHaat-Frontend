@@ -1,23 +1,13 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { AuthCard } from "@/features/auth/components/auth-card";
-import { RegisterSellerForm } from "@/features/auth/components/register-seller-form";
-import { AuthEntryGuard } from "@/features/auth/components/auth-entry-guard";
-import { redirectIfAuthenticated } from "@/server/auth-entry";
-
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("auth");
-  return { title: t("sellerTitle"), robots: { index: false, follow: false } };
+  const t = await getTranslations("seller.apply");
+  return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-export default async function RegisterSellerPage() {
-  await redirectIfAuthenticated(null);
-  const t = await getTranslations("auth");
-  return (
-    <AuthCard title={t("sellerTitle")} subtitle={t("sellerSubtitle")}>
-      <AuthEntryGuard />
-      <RegisterSellerForm />
-    </AuthCard>
-  );
+/** The legacy seller-signup URL now opens the unified application. */
+export default function RegisterSellerPage() {
+  redirect("/seller/apply");
 }
