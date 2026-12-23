@@ -10,11 +10,13 @@ export function Logo({
   variant = "horizontal",
   showText = true,
   tone = "default",
+  href = "/",
 }: {
   className?: string;
   variant?: LogoVariant;
   showText?: boolean;
   tone?: "default" | "sidebar";
+  href?: string;
 }) {
   const resolved = showText ? variant : "symbol";
   const dimensions = LOGO_DIMENSIONS[resolved];
@@ -29,7 +31,7 @@ export function Logo({
 
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         "group inline-flex min-h-11 items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
         className,

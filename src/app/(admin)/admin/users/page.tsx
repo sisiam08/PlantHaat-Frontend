@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AnalyticsStripServer } from "@/features/admin/components/analytics-strip-server";
 import { getTranslations } from "next-intl/server";
 
+import { UserStats } from "@/features/admin/components/user-stats";
 import { UsersList } from "@/features/admin/components/users-list";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,6 +33,7 @@ async function AdminUsersPageBody({ searchParams }: { searchParams: Promise<Reco
     <main className="flex-1">
       <PageContainer width="wide">
       <PageHeader title={t("title")} />
+      <UserStats />
       <AnalyticsStripServer section="people" />
         <UsersList initialRole={role} initialStatus={status} initialPage={page} />
       </PageContainer>

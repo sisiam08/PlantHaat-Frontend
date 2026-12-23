@@ -45,6 +45,7 @@ interface MeData {
   id: string;
   role: string;
   email: string;
+  name: string;
   emailVerifiedAt: string | null;
 }
 
@@ -463,11 +464,11 @@ test("1/3. guest registers inline as CUSTOMER, sees the verification gate, then 
   await expect(page.getByRole("tab", { name: "Log in", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Register", exact: true })).toBeVisible();
 
-  // Inline registration never asks for seller fields and creates a CUSTOMER.
+  // Inline registration never asks for seller fields or a phone and creates a CUSTOMER.
   await page.getByRole("tab", { name: "Register", exact: true }).click();
+  await expect(page.locator("#phone")).toHaveCount(0);
   await page.locator("#name").fill("Guest Wizard Seller");
   await page.locator("#email").fill(email);
-  await page.locator("#phone").fill(`017${suffix().slice(-8)}`);
   await page.locator("#password").fill(SELLER_PASSWORD);
   await page.locator("#confirmPassword").fill(SELLER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
@@ -497,7 +498,7 @@ test("1/3. guest registers inline as CUSTOMER, sees the verification gate, then 
   await verifyEmailFromLog(playwright, email);
   await page.getByRole("button", { name: "Reload status" }).click();
   await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#personalFullName")).toHaveValue("");
+  await expect(page.locator("#personalFullName")).toHaveValue("Guest Wizard Seller");
   await expect(
     page.locator('ol[aria-label="Application progress"] li[aria-current="step"]'),
   ).toContainText("Personal information");
@@ -543,7 +544,7 @@ test("2. existing customer sees the duplicate-email error in inline Register, th
   await page.locator('form button[type="submit"]').click();
 
   await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#personalFullName")).toHaveValue("");
+  await expect(page.locator("#personalFullName")).toHaveValue("Existing Customer");
   const me = await browserMe(page);
   expect(me.id).toBe(existingId);
   expect(me.role).toBe("CUSTOMER");
@@ -608,7 +609,7 @@ test("3. unverified account is gated in the UI and rejected by the submit API un
   await verifyEmailFromLog(playwright, account.email);
   await page.getByRole("button", { name: "Reload status" }).click();
   await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#personalFullName")).toHaveValue("");
+  await expect(page.locator("#personalFullName")).toHaveValue(account.name);
   await expect(
     page.locator('ol[aria-label="Application progress"] li[aria-current="step"]'),
   ).toContainText("Personal information");
@@ -628,21 +629,25 @@ test("9. per-step validation blocks Next on personal, shop (including Dhaka than
   await loginBrowser(page.context(), account, "en");
   await gotoApply(page);
 
-  // Personal validation.
+  // Personal validation. The account name is prefilled; missing phone/address
+  // show inline errors without a duplicate summary alert.
   await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#personalFullName")).toHaveValue("Validation Seller");
   await next(page);
-  await expect(page.getByText("Check the highlighted details")).toBeVisible();
-  await expect(page.locator("#personalFullName")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Check the highlighted details")).toHaveCount(0);
+  await expect(page.locator("#personalFullName")).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#personalPhone")).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#personalAddress")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText("Enter at least 2 characters").first()).toBeVisible();
   await expect(page.getByText("Enter a valid Bangladeshi mobile number").first()).toBeVisible();
+  await expect(page.getByText("This field is required").first()).toBeVisible();
 
   await page.locator("#personalFullName").fill("A");
   await page.locator("#personalPhone").fill("12345");
   await next(page);
   await expect(page.locator("#personalFullName")).toBeVisible();
-  await expect(page.getByText("Check the highlighted details")).toBeVisible();
+  await expect(page.locator("#personalFullName")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Enter at least 2 characters").first()).toBeVisible();
+  await expect(page.getByText("Check the highlighted details")).toHaveCount(0);
 
   await fillPersonal(page, { name: "Validation Seller", phone: "01712345678" });
   await next(page);
@@ -827,10 +832,10 @@ test("10/11/12. wizard progress is memory-only, survives Back/Next, leaves no se
     );
     expect((await readApi<{ data: unknown[] }>(publicSearch)).data).toEqual([]);
 
-    // Reload abandons the in-tab progress and starts at blank step 1.
+    // Reload abandons the in-tab progress and resets step 1 to the account name.
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("#personalFullName")).toHaveValue("");
+    await expect(page.locator("#personalFullName")).toHaveValue(account.name);
     await expect(page.locator("#personalAddress")).toHaveValue("");
     await expect(
       page.locator('ol[aria-label="Application progress"] li[aria-current="step"]'),
@@ -849,18 +854,18 @@ test("10/11/12. wizard progress is memory-only, survives Back/Next, leaves no se
     await page.goto(`${BASE}/about`, { waitUntil: "domcontentloaded" });
     await gotoApply(page);
     await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("#personalFullName")).toHaveValue("");
+    await expect(page.locator("#personalFullName")).toHaveValue(account.name);
     await expect(
       page.locator('ol[aria-label="Application progress"] li[aria-current="step"]'),
     ).toContainText("Personal information");
 
-    // Closing the tab and reopening in the same authenticated context starts blank.
+    // Closing the tab and reopening in the same authenticated context resets step 1.
     await page.locator("#personalFullName").fill("Closed Tab Person");
     await page.close();
     page = await context.newPage();
     await page.goto(`${BASE}/seller/apply`, { waitUntil: "networkidle" });
     await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("#personalFullName")).toHaveValue("");
+    await expect(page.locator("#personalFullName")).toHaveValue(account.name);
     await expect(
       page.locator('ol[aria-label="Application progress"] li[aria-current="step"]'),
     ).toContainText("Personal information");
@@ -916,6 +921,8 @@ test("4/13/15. explicit submission creates a PENDING application visible only to
     const submitted = await apiApplication(api);
     expect(submitted.status).toBe(200);
     expect(submitted.data?.status).toBe("PENDING");
+    expect(submitted.data?.fullName).toBe(fullName);
+    expect(submitted.data?.personalPhone).toBe("+8801712345678");
     expect(submitted.data?.rejectionReason).toBeNull();
     expect(submitted.data?.submittedAt).toBeTruthy();
     expect(submitted.data?.steps).toEqual({
@@ -929,7 +936,9 @@ test("4/13/15. explicit submission creates a PENDING application visible only to
     const shopSlug = submitted.data!.shop!.slug;
     expect(profileId).toBeTruthy();
     expect(shopSlug).toBeTruthy();
-    expect((await apiMe(api)).role).toBe("CUSTOMER");
+    const meAfterSubmit = await apiMe(api);
+    expect(meAfterSubmit.role).toBe("CUSTOMER");
+    expect(meAfterSubmit.name).toBe(fullName);
 
     // Admin visibility + notification begin only after submission.
     expect(await adminPendingContains(admin, (row) => row.id === profileId)).toBe(true);
@@ -1468,7 +1477,7 @@ test("16. normal customer registration still works and the legacy seller signup 
   await page.goto(`${BASE}/register/seller`, { waitUntil: "networkidle" });
   await expect(page).toHaveURL(`${BASE}/seller/apply`, { timeout: 30_000 });
   await expect(page.locator("#personalFullName")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#personalFullName")).toHaveValue("");
+  await expect(page.locator("#personalFullName")).toHaveValue("Normal Customer");
   await context.close();
 });
 
@@ -1501,7 +1510,9 @@ test("17. guest auth, validation errors, wizard steps and status states fit widt
   await checkWidths(page, "personal step");
 
   await next(page);
-  await expect(page.getByText("Check the highlighted details")).toBeVisible();
+  await expect(page.locator("#personalFullName")).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#personalPhone")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Check the highlighted details")).toHaveCount(0);
   await checkWidths(page, "personal validation errors");
 
   const shopName = `Responsive Shop ${suffix()}`;

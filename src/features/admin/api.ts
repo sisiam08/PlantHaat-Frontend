@@ -25,6 +25,7 @@ import type {
   AdminStuckOrder,
   AdminUserDetail,
   AdminUserListItem,
+  AdminUserStats,
   AdminCalendarSettings,
   AdminComplaintView,
   AdminHoliday,
@@ -129,6 +130,7 @@ export const adminApi = {
   /* ───────────────────────── users ───────────────────────── */
   listUsers: (params?: { role?: string; status?: string; page?: number; limit?: number }) =>
     apiGet<AdminUserListItem[]>("/admin/users", qs(params)).then((result) => paginated(result)),
+  userStats: () => apiGet<AdminUserStats>("/admin/users/stats").then((result) => result.data),
   getUser: (id: string) =>
     apiGet<AdminUserDetail>(`/admin/users/${encodeURIComponent(id)}`).then((result) => result.data),
   createAdminUser: (input: { email: string; password: string; name: string }) =>

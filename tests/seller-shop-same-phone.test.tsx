@@ -62,6 +62,7 @@ function makeData(personalPhone: string, samePhone: boolean): WizardData {
       pickupThanaRequired: false,
       pickupThanaId: "",
       shopAddress: "Dhaka",
+      sameAddress: false,
       logoUrl: "",
       bannerUrl: "",
     },
@@ -117,7 +118,12 @@ describe("ShopStep same-as-personal phone (memory only)", () => {
     const phone = await screen.findByLabelText(/^phone/);
     expect(phone).toBeDisabled();
     expect(phone).toHaveValue("+8801712345678");
-    expect(screen.getByRole("checkbox", { name: "samePhone" })).toBeChecked();
+    const checkbox = screen.getByRole("checkbox", { name: "samePhone" });
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toHaveAttribute("data-slot", "checkbox");
+    expect(checkbox).toHaveAttribute("data-state", "checked");
+    expect(checkbox.className).toContain("data-[state=checked]:bg-primary");
+    expect(checkbox.querySelector('[data-slot="checkbox-indicator"] svg')).not.toBeNull();
     expect(screen.getByTestId("same-phone")).toHaveTextContent("true");
   });
 
@@ -130,7 +136,12 @@ describe("ShopStep same-as-personal phone (memory only)", () => {
     await userEvent.type(phone, "01812345678");
 
     expect(screen.getByTestId("shop-phone")).toHaveTextContent("01812345678");
-    expect(screen.getByRole("checkbox", { name: "samePhone" })).not.toBeChecked();
+    const checkbox = screen.getByRole("checkbox", { name: "samePhone" });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toHaveAttribute("data-slot", "checkbox");
+    expect(checkbox).toHaveAttribute("data-state", "unchecked");
+    expect(checkbox.className).toContain("data-[state=unchecked]:bg-card");
+    expect(checkbox.className).not.toContain("data-[state=unchecked]:bg-primary");
   });
 
   it("keeps the typed shop number in memory when toggling on and off", async () => {

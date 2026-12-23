@@ -58,6 +58,7 @@ const data: WizardData = {
     pickupThanaRequired: false,
     pickupThanaId: "",
     shopAddress: "Dhaka",
+    sameAddress: false,
     logoUrl: "",
     bannerUrl: "",
   },
@@ -96,6 +97,9 @@ describe("seller onboarding shop translations", () => {
         "My shop uses the same phone number as my personal number.",
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("My shop uses the same address as my personal address."),
+    ).toBeInTheDocument();
     expect(document.body.textContent ?? "").not.toMatch(/seller\.(shop|apply)\./);
   });
 
@@ -111,6 +115,9 @@ describe("seller onboarding shop translations", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("আমার ব্যক্তিগত নম্বরই দোকানের ফোন নম্বর।"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("আমার ব্যক্তিগত ঠিকানাই দোকানের ঠিকানা।"),
     ).toBeInTheDocument();
     expect(document.body.textContent ?? "").not.toMatch(/seller\.(shop|apply)\./);
   });

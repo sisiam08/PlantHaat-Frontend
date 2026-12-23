@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 
+import { serverEnv } from "@/env/server";
 import { isCheckoutPath, isPanelPath } from "@/lib/auth/paths";
 import { roleAwareReturnTo, sanitizeReturnTo } from "@/lib/navigation";
 import {
@@ -18,6 +19,47 @@ import { BRANDING_ASSETS } from "@/lib/branding";
 
 const REFRESH_SKEW_MS = 30_000;
 const DEFAULT_ACCESS_MAX_AGE = 15 * 60;
+/** Explicit opt-out used by dashboard links to browse the public homepage. */
+const ROOT_STAY_PARAM = "stay";
+
+type AccountLookup =
+  | { kind: "ok"; role?: string; sellerStatus?: string | null }
+  | { kind: "unauthenticated" }
+  | { kind: "transient" };
+
+async function fetchAccount(accessToken: string): Promise<AccountLookup> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), serverEnv.BACKEND_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${serverEnv.API_INTERNAL_URL}/api/v1/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        ...(serverEnv.BFF_SHARED_SECRET ? { "X-BFF-Key": serverEnv.BFF_SHARED_SECRET } : {}),
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (response.status === 401 || response.status === 403) {
+      return { kind: "unauthenticated" };
+    }
+    if (!response.ok) {
+      return { kind: "transient" };
+    }
+    const body = (await response.json()) as {
+      data?: { role?: string; sellerStatus?: string | null };
+    };
+    const account = body.data;
+    if (!account || typeof account.role !== "string") {
+      return { kind: "transient" };
+    }
+    return { kind: "ok", role: account.role, sellerStatus: account.sellerStatus ?? null };
+  } catch {
+    return { kind: "transient" };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function readCookie(request: NextRequest, name: string, legacy: string): string | undefined {
   return request.cookies.get(name)?.value ?? request.cookies.get(legacy)?.value;
@@ -192,6 +234,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const { pathname } = request.nextUrl;
+  const isRoot = pathname === "/";
   const authEntry = isAuthEntry(pathname);
   const publicOnboarding = isPublicOnboarding(pathname);
   let accessToken = readCookie(request, ACCESS_COOKIE, LEGACY_ACCESS_COOKIE);
@@ -224,9 +267,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         // session loading retries and surfaces an honest error instead of the
         // login page.
         failedTransiently = true;
-      } else if (publicOnboarding) {
-        // A dead session must not block the public application. Drop the stale
-        // cookies and let the wizard render its inline guest authentication.
+      } else if (publicOnboarding || isRoot) {
+        // A dead session must not block the public application or homepage.
+        // Drop the stale cookies and render as a guest.
         accessToken = undefined;
         refreshToken = undefined;
         rotated = false;
@@ -266,6 +309,83 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     clearLegacyCookies(response);
     return response;
   };
+
+  const passThrough = (): NextResponse => {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(
+      "cookie",
+      cookieHeaderWith(request, { access: accessToken, refresh: refreshToken }),
+    );
+    requestHeaders.set("x-pathname", pathname + request.nextUrl.search);
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    // A live/renewed session clears the expired marker.
+    response.cookies.set(SESSION_EXPIRED_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+    if (failedTransiently) {
+      response.headers.set("x-auth-refresh", "transient");
+    }
+    if (publicSessionInvalid) {
+      clearSessionCookies(response);
+    }
+    return applyRotatedCookies(response);
+  };
+
+  if (isRoot) {
+    if (!accessToken) {
+      // Public homepage for guests and for visitors whose session just ended.
+      return passThrough();
+    }
+    if (request.nextUrl.searchParams.get(ROOT_STAY_PARAM) === "1") {
+      // Dashboard "Storefront" links opt out of the role redirect so admins
+      // and approved sellers can still intentionally browse the homepage.
+      return passThrough();
+    }
+
+    let account = await fetchAccount(accessToken);
+    if (account.kind === "unauthenticated" && !rotated && refreshToken) {
+      // The access claim may be valid but its session revoked, or the role may
+      // have changed. Rotate once and re-check the database-backed account.
+      try {
+        const tokens = await refreshSession(refreshToken);
+        accessToken = tokens.accessToken;
+        refreshAccessMaxAge = tokens.accessMaxAgeSeconds;
+        refreshMaxAge = tokens.refreshMaxAgeSeconds;
+        if (tokens.refreshToken) {
+          refreshToken = tokens.refreshToken;
+        }
+        rotated = true;
+        account = await fetchAccount(accessToken);
+      } catch (error) {
+        if (error instanceof RefreshError && error.kind === "transient") {
+          failedTransiently = true;
+        } else {
+          accessToken = undefined;
+          refreshToken = undefined;
+          rotated = false;
+          publicSessionInvalid = true;
+        }
+        account = { kind: "transient" };
+      }
+    }
+
+    if (account.kind === "ok") {
+      if (account.role === "ADMIN") {
+        return applyRotatedCookies(NextResponse.redirect(new URL("/admin", request.url)));
+      }
+      if (account.role === "SELLER" && account.sellerStatus === "APPROVED") {
+        return applyRotatedCookies(
+          NextResponse.redirect(new URL("/seller/dashboard", request.url)),
+        );
+      }
+      return passThrough();
+    }
+    if (account.kind === "unauthenticated") {
+      accessToken = undefined;
+      refreshToken = undefined;
+      rotated = false;
+      publicSessionInvalid = true;
+    }
+    return passThrough();
+  }
 
   if (authEntry) {
     if (accessToken && !failedTransiently) {
@@ -352,25 +472,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return applyRotatedCookies(NextResponse.redirect(new URL(roleHome(role), request.url)));
   }
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(
-    "cookie",
-    cookieHeaderWith(request, { access: accessToken, refresh: refreshToken }),
-  );
-  requestHeaders.set("x-pathname", pathname + request.nextUrl.search);
-
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
-  // A live/renewed session clears the expired marker.
-  response.cookies.set(SESSION_EXPIRED_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
-  if (failedTransiently) {
-    response.headers.set("x-auth-refresh", "transient");
-  }
-  applyRotatedCookies(response);
-  return response;
+  return passThrough();
 }
 
 export const config = {
   matcher: [
+    "/",
     "/checkout/:path*",
     "/orders/:path*",
     "/account/:path*",

@@ -10,6 +10,7 @@ import { Price } from "@/components/product/price";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -669,11 +670,9 @@ function RefundCaseDialog({
                   />
                 </div>
                 <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
+                  <Checkbox
                     checked={trxIdOverride}
-                    onChange={(event) => setTrxIdOverride(event.target.checked)}
+                    onCheckedChange={(checked) => setTrxIdOverride(checked === true)}
                   />
                   {t("trxIdOverride")}
                 </label>

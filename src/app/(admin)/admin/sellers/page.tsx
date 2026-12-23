@@ -6,6 +6,7 @@ import { AnalyticsStripServer } from "@/features/admin/components/analytics-stri
 import { getTranslations } from "next-intl/server";
 
 import { SellersList } from "@/features/admin/components/sellers-list";
+import { UserStats } from "@/features/admin/components/user-stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("admin.sellers");
@@ -31,6 +32,7 @@ async function AdminSellersPageBody({ searchParams }: { searchParams: Promise<Re
     <main className="flex-1">
       <PageContainer width="wide">
       <PageHeader title={t("title")} />
+      <UserStats />
       <AnalyticsStripServer section="people" />
         <SellersList initialStatus={status} initialPage={page} />
       </PageContainer>

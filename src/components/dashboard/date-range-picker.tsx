@@ -2,6 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 import { customBounds, dhakaInputDate, presetBounds, type DateRange, type RangePreset } from "./range";
@@ -115,11 +116,9 @@ export function DateRangePicker({
         />
       </label>
       <label className="ms-auto inline-flex min-h-8 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={value.compare}
-          onChange={(event) => onChange({ ...value, compare: event.target.checked })}
-          className="size-4 rounded border-input accent-[var(--primary)]"
+          onCheckedChange={(checked) => onChange({ ...value, compare: checked === true })}
         />
         {labels.compare}
       </label>

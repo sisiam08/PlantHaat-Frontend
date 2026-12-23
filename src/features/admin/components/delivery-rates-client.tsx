@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -375,11 +376,10 @@ export function DeliveryRatesClient() {
               </select>
             </div>
             <label className="flex min-h-10 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={staleOnly}
-                onChange={(event) => {
-                  setStaleOnly(event.target.checked);
+                onCheckedChange={(checked) => {
+                  setStaleOnly(checked === true);
                   setPage(1);
                 }}
               />
@@ -563,11 +563,10 @@ export function DeliveryRatesClient() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={override.available ?? true}
-                onChange={(event) =>
-                  setOverride((prev) => ({ ...prev, available: event.target.checked }))
+                onCheckedChange={(checked) =>
+                  setOverride((prev) => ({ ...prev, available: checked === true }))
                 }
               />
               {t("available")}
@@ -741,15 +740,15 @@ export function DeliveryRatesClient() {
                       </td>
                       <td className="px-2 py-2 sm:px-3">
                         <label className="flex items-center gap-1 text-xs sm:gap-2">
-                          <input
-                            type="checkbox"
+                          <Checkbox
+                            aria-label={`${t("selectable")}: ${thana.name}`}
                             checked={thana.selectableByCustomer}
                             disabled={updateThana.isPending}
-                            onChange={(event) =>
+                            onCheckedChange={(checked) =>
                               updateThana.mutate({
                                 id: thana.id,
                                 zone: thana.dhakaZone ?? "CITY",
-                                selectableByCustomer: event.target.checked,
+                                selectableByCustomer: checked === true,
                               })
                             }
                           />

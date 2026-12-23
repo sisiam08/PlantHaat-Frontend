@@ -75,6 +75,19 @@ class ResizeObserverMock {
   disconnect() {}
 }
 globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: vi.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+});
 Element.prototype.scrollIntoView = vi.fn();
 
 import { ApplyWizard } from "@/features/seller/components/apply-wizard";
@@ -131,6 +144,18 @@ describe("ApplyWizard gates", () => {
     expect(document.getElementById("personalFullName")).toBeNull();
   });
 
+  it("does not ask for a phone number in the inline register form", async () => {
+    authState.user = null;
+    renderWizard();
+    await screen.findByText(en.seller.apply.authGate.title);
+    await userEvent.click(
+      screen.getByRole("tab", { name: en.seller.apply.authGate.registerTab }),
+    );
+    expect(screen.getByLabelText(new RegExp(`^${en.auth.name}`, "i"))).toBeInTheDocument();
+    expect(document.getElementById("phone")).toBeNull();
+    expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument();
+  });
+
   it("shows the email verification gate to unverified customers", async () => {
     authState.user = user({ emailVerifiedAt: null });
     renderWizard();
@@ -165,6 +190,7 @@ describe("ApplyWizard memory-only wizard", () => {
     authState.user = user();
     renderWizard();
     const name = await screen.findByLabelText(/full name/i);
+    await userEvent.clear(name);
     await userEvent.type(name, "Unique Memory Person");
     await userEvent.type(screen.getByLabelText(/personal phone/i), "01712345678");
     await userEvent.type(screen.getByLabelText(/personal address/i), "Mirpur, Dhaka");
@@ -172,14 +198,80 @@ describe("ApplyWizard memory-only wizard", () => {
     expect(await screen.findByLabelText(/shop name/i)).toBeInTheDocument();
   }
 
-  it("blocks Next with blank personal details and shows the error summary", async () => {
+  it("prefills the personal full name from the authenticated account", async () => {
+    authState.user = user({ name: "Wizard Seller" });
+    renderWizard();
+    expect(await screen.findByLabelText(/full name/i)).toHaveValue("Wizard Seller");
+  });
+
+  it("submits an edited prefilled account name as the application full name", async () => {
+    authState.user = user({ name: "Wizard Seller" });
+    renderWizard();
+    const fullName = await screen.findByLabelText(/full name/i);
+    expect(fullName).toHaveValue("Wizard Seller");
+    await userEvent.clear(fullName);
+    await userEvent.type(fullName, "Edited Account Seller");
+    await userEvent.type(screen.getByLabelText(/personal phone/i), "01712345678");
+    await userEvent.type(screen.getByLabelText(/personal address/i), "Mirpur, Dhaka");
+    await userEvent.click(screen.getByRole("button", { name: /^next$/i }));
+
+    await userEvent.type(await screen.findByLabelText(/shop name/i), "Edited Shop");
+    await userEvent.type(document.getElementById("shopPhone") as HTMLElement, "01812345678");
+    await waitFor(() =>
+      expect(
+        (document.getElementById("shopDistrict") as HTMLSelectElement).options.length,
+      ).toBeGreaterThan(1),
+    );
+    await userEvent.selectOptions(document.getElementById("shopDistrict") as HTMLElement, "2");
+    await userEvent.type(
+      document.getElementById("shopAddress") as HTMLElement,
+      "Zindabazar, Sylhet",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^next$/i }));
+
+    await screen.findByLabelText(/document type/i);
+    for (const type of ["NID_FRONT", "NID_BACK"]) {
+      await userEvent.selectOptions(screen.getByLabelText(/document type/i), type);
+      const fileInput = document.getElementById("docFile") as HTMLInputElement;
+      await userEvent.upload(
+        fileInput,
+        new File(["x"], `${type}.pdf`, { type: "application/pdf" }),
+      );
+      await userEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+      await waitFor(() =>
+        expect(document.querySelector(`[data-doc-type="${type}"]`)).not.toBeNull(),
+      );
+    }
+    await userEvent.click(screen.getByRole("button", { name: /^next$/i }));
+
+    expect(await screen.findByText(en.seller.apply.payout.statusPending)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /skip for now/i }));
+    expect(await screen.findByRole("button", { name: /^Submit application$/i })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /^Submit application$/i }));
+
+    await waitFor(() => expect(sellerApiMock.submitApplication).toHaveBeenCalledTimes(1));
+    const payload = sellerApiMock.submitApplication.mock.calls[0][0] as {
+      personal: { fullName: string; contactPhone: string };
+    };
+    expect(payload.personal.fullName).toBe("Edited Account Seller");
+    expect(payload.personal.contactPhone).toBe("01712345678");
+    expect(screen.queryByText(/Check the highlighted details/i)).not.toBeInTheDocument();
+  });
+
+  it("blocks Next with missing personal details and shows inline errors without a summary alert", async () => {
     authState.user = user();
     renderWizard();
-    await screen.findByLabelText(/full name/i);
+    const name = await screen.findByLabelText(/full name/i);
+    await userEvent.clear(name);
     await userEvent.click(screen.getByRole("button", { name: /^next$/i }));
-    expect(await screen.findByText(en.seller.apply.fixErrors)).toBeInTheDocument();
+    expect(
+      await screen.findByText(en.seller.validation.phone),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(en.seller.validation.required).length).toBeGreaterThan(0);
     expect(screen.getAllByText(en.seller.apply.steps.personal).length).toBeGreaterThan(0);
     expect(document.getElementById("personalFullName")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/Check the highlighted details/i)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
   it("keeps typed values only in memory and writes nothing to storage", async () => {
@@ -191,23 +283,27 @@ describe("ApplyWizard memory-only wizard", () => {
     expect(JSON.stringify(localStorage)).not.toContain("Unique Memory Person");
   });
 
-  it("starts blank again after unmount and remount (reload/abandonment)", async () => {
+  it("resets to the account name after unmount and remount (reload/abandonment)", async () => {
     const first = await (async () => {
-      authState.user = user();
+      authState.user = user({ name: "Wizard Seller" });
       const view = renderWizard();
-      await userEvent.type(await screen.findByLabelText(/full name/i), "Transient Person");
+      const name = await screen.findByLabelText(/full name/i);
+      await userEvent.clear(name);
+      await userEvent.type(name, "Transient Person");
       view.unmount();
       return view;
     })();
     expect(first).toBeTruthy();
     renderWizard();
-    expect(await screen.findByLabelText(/full name/i)).toHaveValue("");
+    expect(await screen.findByLabelText(/full name/i)).toHaveValue("Wizard Seller");
   });
 
   it("derives payout Complete/Pending from the actual saved accounts in Review", async () => {
     authState.user = user();
     renderWizard();
-    await userEvent.type(await screen.findByLabelText(/full name/i), "Payout Seller");
+    const fullName = await screen.findByLabelText(/full name/i);
+    await userEvent.clear(fullName);
+    await userEvent.type(fullName, "Payout Seller");
     await userEvent.type(screen.getByLabelText(/personal phone/i), "01712345678");
     await userEvent.type(screen.getByLabelText(/personal address/i), "Mirpur, Dhaka");
     await userEvent.click(screen.getByRole("button", { name: /^next$/i }));

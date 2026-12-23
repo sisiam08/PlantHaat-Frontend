@@ -1301,7 +1301,6 @@
       "subtitle": "Complete the steps below and submit for review.",
       "memoryNotice": "Your progress stays in this tab only. Leaving or refreshing the page before you submit starts the application over.",
       "progressLabel": "Application progress",
-      "fixErrors": "Check the highlighted details",
       "adminTitle": "Admin accounts cannot apply",
       "adminBody": "Seller applications belong to customer accounts. Use the admin panel to review seller applications.",
       "adminCta": "Open admin panel",
@@ -1373,6 +1372,7 @@
         "samePhone": "My shop uses the same phone number as my personal number.",
         "district": "District",
         "address": "Address",
+        "sameAddress": "My shop uses the same address as my personal address.",
         "logoUrl": "Logo",
         "bannerUrl": "Banner",
         "logoHelp": "Recommended 512 × 512 px, square (1:1). WebP, PNG or JPEG, max 5 MB. Keep the logo centered with padding; the full image is shown without cropping.",
@@ -2230,6 +2230,18 @@
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
       "SUSPENDED": "Suspended"
+    },
+    "userStats": {
+      "title": "User and seller statistics",
+      "loadError": "Could not load user statistics.",
+      "retry": "Try again",
+      "allUsers": "All Users",
+      "customers": "Customers",
+      "approvedSellers": "Approved Sellers",
+      "admins": "Admins",
+      "pendingApplications": "Pending Applications",
+      "rejectedApplications": "Rejected Applications",
+      "suspendedSellers": "Suspended Sellers"
     },
     "sellers": {
       "title": "Sellers",
@@ -3094,11 +3106,24 @@
     "auditLogs": {
       "title": "Audit logs",
       "loadError": "Could not load audit logs.",
-      "empty": "No audit logs.",
+      "errorTitle": "Audit logs could not be loaded",
+      "retry": "Try again",
+      "empty": "No audit logs yet.",
+      "emptyFiltered": "No audit logs match these filters.",
       "entityType": "Entity type",
       "action": "Action",
       "actor": "Actor",
-      "apply": "Filter"
+      "actorId": "Actor ID",
+      "actorRole": "Actor role",
+      "entity": "Entity",
+      "systemActor": "System",
+      "unknown": "Unknown",
+      "ipAddress": "IP address",
+      "userAgent": "User agent",
+      "before": "Before",
+      "after": "After",
+      "apply": "Filter",
+      "clear": "Clear filters"
     },
     "settings": {
       "title": "Settings",

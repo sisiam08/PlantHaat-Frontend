@@ -169,6 +169,17 @@ export interface AdminUserDetail extends AdminUserListItem {
   sellerProfile: { id: string; status: SellerStatus; businessName: string } | null;
 }
 
+export interface AdminUserStats {
+  allUsers: number;
+  customers: number;
+  sellers: number;
+  approvedSellers: number;
+  admins: number;
+  pendingApplications: number;
+  rejectedApplications: number;
+  suspendedSellers: number;
+}
+
 /* ───────────────────────── Shops ───────────────────────── */
 
 export interface AdminShopListItem {

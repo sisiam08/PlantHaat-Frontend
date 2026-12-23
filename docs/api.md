@@ -102,7 +102,12 @@ httpOnly, `SameSite=Lax`, and secure in production. The browser never reads toke
 Three refresh layers cooperate:
 
 1. `src/proxy.ts` refreshes before protected routes render when access is missing or within
-   30 seconds of expiry.
+   30 seconds of expiry. On `/` it looks up the authoritative backend account when an access
+   token is present: `ADMIN` is redirected to `/admin`, an approved `SELLER` to
+   `/seller/dashboard`; customers and pending/rejected/suspended applicants stay on the public
+   homepage. `/?stay=1` (used by dashboard logo/Storefront links) opts out for manual
+   homepage browsing. Dead sessions on `/` clear cookies and render as guests; transient lookup
+   failures fall through without redirecting.
 2. The BFF gateway refreshes on upstream 401 and replays the request once; streamed uploads
    pre-refresh before forwarding.
 3. The browser client and `AuthProvider` refresh proactively, on focus/long idle, and as a

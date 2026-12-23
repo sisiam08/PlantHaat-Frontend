@@ -54,6 +54,9 @@ Proxy responsibilities:
 - Redirect guests to login with a safe `returnTo`.
 - Send dead sessions to `/session-expired` for panels/checkout.
 - Apply coarse role routing for `/admin` and `/seller`.
+- On `/`, server-side auth/account lookup sends `ADMIN` to `/admin` and approved `SELLER`
+  accounts to `/seller/dashboard`, keeps customers and unapproved applicants on the public
+  homepage, and respects `/?stay=1` for deliberate manual homepage browsing from dashboards.
 - Forward refreshed cookies to the request and response.
 - Clear expired markers and set the current pathname header.
 

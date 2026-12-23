@@ -398,10 +398,10 @@ export function DashboardShell({
     <div className="flex min-h-dvh flex-1 bg-background">
       <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col gap-4 overflow-visible bg-sidebar px-2 py-4 text-sidebar-foreground md:flex lg:w-64 lg:overflow-y-auto lg:px-3 lg:py-5">
         <div className="grid place-items-center px-0 lg:hidden">
-          <Logo variant="symbol" tone="sidebar" />
+          <Logo variant="symbol" tone="sidebar" href="/?stay=1" />
         </div>
         <div className="hidden px-2 lg:block">
-          <Logo variant="horizontal" tone="sidebar" />
+          <Logo variant="horizontal" tone="sidebar" href="/?stay=1" />
         </div>
         <DashboardNav role={role} badges={badges} />
       </aside>
@@ -421,7 +421,7 @@ export function DashboardShell({
               <SheetContent side="left" className="w-72 bg-sidebar text-sidebar-foreground">
                 <SheetHeader>
                   <SheetTitle className="text-sidebar-foreground">
-                    <Logo variant="horizontal" tone="sidebar" />
+                    <Logo variant="horizontal" tone="sidebar" href="/?stay=1" />
                   </SheetTitle>
                 </SheetHeader>
                 <div className="px-2">
@@ -432,7 +432,7 @@ export function DashboardShell({
           </div>
 
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link href="/">{t("storefront")}</Link>
+            <Link href="/?stay=1">{t("storefront")}</Link>
           </Button>
 
           {activeItem ? (

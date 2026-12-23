@@ -75,6 +75,7 @@ export const queryKeys = {
     products: (filters?: Record<string, unknown>) => ["admin", "products", filters ?? {}] as const,
     categories: ["admin", "categories"] as const,
     users: (filters?: Record<string, unknown>) => ["admin", "users", filters ?? {}] as const,
+    userStats: ["admin", "users", "stats"] as const,
     user: (id: string) => ["admin", "user", id] as const,
     orders: (filters?: Record<string, unknown>) => ["admin", "orders", filters ?? {}] as const,
     payments: (filters?: Record<string, unknown>) => ["admin", "payments", filters ?? {}] as const,

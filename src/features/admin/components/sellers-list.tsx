@@ -23,7 +23,6 @@ const FILTERS: ("ALL" | SellerStatus)[] = [
   "APPROVED",
   "REJECTED",
   "SUSPENDED",
-  "DRAFT",
 ];
 
 export function SellersList({

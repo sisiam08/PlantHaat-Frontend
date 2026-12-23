@@ -35,6 +35,7 @@ import type { District } from "@/lib/api/types";
 import { PAYOUT_METHODS, type PayoutProvider } from "@/lib/payout-methods";
 import { cn } from "@/lib/utils";
 import { sellerApi } from "../api";
+import { isSameAddress, resolveShopAddress } from "../address";
 import { isSamePhone, isValidBdPhone, resolveShopPhone } from "../phone";
 import type {
   PayoutMethod,
@@ -92,6 +93,7 @@ export interface WizardData {
     pickupThanaRequired: boolean;
     pickupThanaId: string;
     shopAddress: string;
+    sameAddress: boolean;
     logoUrl: string;
     bannerUrl: string;
   };
@@ -103,10 +105,10 @@ function localId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function blankData(): WizardData {
+function blankData(initialName = ""): WizardData {
   return {
     personal: {
-      fullName: "",
+      fullName: initialName,
       sellerType: "NURSERY",
       contactPhone: "",
       businessAddress: "",
@@ -122,6 +124,7 @@ function blankData(): WizardData {
       pickupThanaRequired: false,
       pickupThanaId: "",
       shopAddress: "",
+      sameAddress: false,
       logoUrl: "",
       bannerUrl: "",
     },
@@ -130,15 +133,21 @@ function blankData(): WizardData {
   };
 }
 
-function rejectedData(application: SellerApplication, shop: SellerShop | undefined): WizardData {
+function rejectedData(
+  application: SellerApplication,
+  shop: SellerShop | undefined,
+  initialName = "",
+): WizardData {
   const personalPhone = application.personalPhone || application.contactPhone || "";
   const shopPhone = shop?.phone ?? application.shop?.phone ?? "";
+  const personalAddress = application.personalAddress || application.businessAddress || "";
+  const shopAddress = shop?.address ?? application.shop?.address ?? "";
   return {
     personal: {
-      fullName: application.fullName ?? "",
+      fullName: application.fullName?.trim() ? application.fullName : initialName,
       sellerType: application.sellerType ?? "NURSERY",
       contactPhone: personalPhone,
-      businessAddress: application.personalAddress || application.businessAddress || "",
+      businessAddress: personalAddress,
       tradeLicenseNo: application.tradeLicenseNo ?? "",
     },
     shop: {
@@ -152,7 +161,8 @@ function rejectedData(application: SellerApplication, shop: SellerShop | undefin
       pickupDistrictName: shop?.district ?? application.shop?.district ?? "",
       pickupThanaRequired: (shop?.district ?? application.shop?.district) === "Dhaka",
       pickupThanaId: shop?.pickupThanaId ?? application.shop?.pickupThanaId ?? "",
-      shopAddress: shop?.address ?? application.shop?.address ?? "",
+      shopAddress,
+      sameAddress: isSameAddress(personalAddress, shopAddress),
       logoUrl: shop?.logoUrl ?? "",
       bannerUrl: shop?.bannerUrl ?? "",
     },
@@ -201,7 +211,12 @@ function validateShop(
   if (data.shop.pickupThanaRequired && !data.shop.pickupThanaId) {
     errors.pickupThanaId = tCommon("validation.required");
   }
-  if (!data.shop.shopAddress.trim()) errors.shopAddress = tCommon("validation.required");
+  const shopAddress = resolveShopAddress({
+    sameAddress: data.shop.sameAddress,
+    personalAddress: data.personal.businessAddress,
+    shopAddress: data.shop.shopAddress,
+  });
+  if (!shopAddress) errors.shopAddress = tCommon("validation.required");
   if (data.shop.shopDescription.length > MAX_DESCRIPTION) {
     errors.shopDescription = tShop("descriptionTooLong");
   }
@@ -260,7 +275,11 @@ function buildPayload(data: WizardData): SubmitSellerApplicationInput {
         : {}),
       pickupDistrictId: Number(data.shop.pickupDistrictId),
       ...(data.shop.pickupThanaId ? { pickupThanaId: data.shop.pickupThanaId } : {}),
-      shopAddress: data.shop.shopAddress.trim(),
+      shopAddress: resolveShopAddress({
+        sameAddress: data.shop.sameAddress,
+        personalAddress: data.personal.businessAddress,
+        shopAddress: data.shop.shopAddress,
+      }).trim(),
       ...(data.shop.logoUrl.trim() ? { logoUrl: data.shop.logoUrl.trim() } : {}),
       ...(data.shop.bannerUrl.trim() ? { bannerUrl: data.shop.bannerUrl.trim() } : {}),
     },
@@ -434,6 +453,7 @@ export function ApplyWizard() {
       key={wizardKey}
       application={rejectedApplication}
       shop={rejected ? (rejectedShop.data ?? null) : null}
+      initialName={user.name ?? ""}
     />
   );
 }
@@ -441,9 +461,11 @@ export function ApplyWizard() {
 function WizardForm({
   application,
   shop,
+  initialName,
 }: {
   application: SellerApplication | null;
   shop: SellerShop | null;
+  initialName: string;
 }) {
   const t = useTranslations("seller.apply");
   const tCommon = useTranslations("seller");
@@ -456,7 +478,9 @@ function WizardForm({
   // Memory-only progress: state starts blank (or from a rejected submission)
   // and is never written to storage, cookies, URLs or the server before submit.
   const [data, setData] = useState<WizardData>(() =>
-    application ? rejectedData(application, shop ?? undefined) : blankData(),
+    application
+      ? rejectedData(application, shop ?? undefined, initialName)
+      : blankData(initialName),
   );
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -543,19 +567,6 @@ function WizardForm({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-5">
-          {Object.keys(errors).length > 0 ? (
-            <Alert variant="destructive">
-              <AlertTitle>{t("fixErrors")}</AlertTitle>
-              <AlertDescription>
-                <ul className="list-inside list-disc">
-                  {Object.entries(errors).map(([key, message]) => (
-                    <li key={key}>{message}</li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
           {current === "personal" ? (
             <PersonalStep
               data={data}
@@ -950,19 +961,38 @@ export function ShopStep({
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="shopAddress">
+        <Label htmlFor={data.shop.sameAddress ? "shopAddressDisplay" : "shopAddress"}>
           {t("address")}
           <RequiredMark />
         </Label>
-        <Textarea
-          id="shopAddress"
-          rows={2}
-          maxLength={MAX_BUSINESS_ADDRESS}
-          aria-required
-          aria-invalid={errors.shopAddress ? true : undefined}
-          value={data.shop.shopAddress}
-          onChange={(event) => onChange({ shopAddress: event.target.value })}
-        />
+        {data.shop.sameAddress ? (
+          <Textarea
+            id="shopAddressDisplay"
+            rows={2}
+            readOnly
+            disabled
+            value={data.personal.businessAddress}
+          />
+        ) : (
+          <Textarea
+            id="shopAddress"
+            rows={2}
+            maxLength={MAX_BUSINESS_ADDRESS}
+            aria-required
+            aria-invalid={errors.shopAddress ? true : undefined}
+            value={data.shop.shopAddress}
+            onChange={(event) => onChange({ shopAddress: event.target.value })}
+          />
+        )}
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <Checkbox
+            className="mt-0.5"
+            aria-label={t("sameAddress")}
+            checked={data.shop.sameAddress}
+            onCheckedChange={(checked) => onChange({ sameAddress: checked === true })}
+          />
+          <span>{t("sameAddress")}</span>
+        </label>
         <p className="text-xs text-muted-foreground">{t("pickupSame")}</p>
         {errors.shopAddress ? (
           <p className="text-sm text-destructive">{errors.shopAddress}</p>
@@ -1321,6 +1351,11 @@ function ReviewStep({
   const tCommon = useTranslations("seller");
   const tPayouts = useTranslations("seller.payouts");
   const payoutComplete = data.payoutAccounts.length > 0;
+  const shopAddress = resolveShopAddress({
+    sameAddress: data.shop.sameAddress,
+    personalAddress: data.personal.businessAddress,
+    shopAddress: data.shop.shopAddress,
+  });
 
   return (
     <div className="grid gap-4">
@@ -1348,9 +1383,7 @@ function ReviewStep({
         />
         <SummaryRow
           label={t("shopAddress")}
-          value={
-            [data.shop.shopAddress, data.shop.pickupDistrictName].filter(Boolean).join(", ") || "-"
-          }
+          value={[shopAddress, data.shop.pickupDistrictName].filter(Boolean).join(", ") || "-"}
         />
         <SummaryRow label={t("documents")} value={String(data.documents.length)} />
         <SummaryRow
@@ -1515,10 +1548,6 @@ function InlineRegister() {
     .object({
       name: z.string().min(1, t("validation.required")),
       email: z.string().min(1, t("validation.required")).email(t("validation.email")),
-      phone: z
-        .string()
-        .optional()
-        .refine((value) => !value || /^(?:\+?88)?01[3-9]\d{8}$/.test(value), t("validation.phone")),
       password: z
         .string()
         .min(8, t("validation.passwordMin"))
@@ -1538,7 +1567,7 @@ function InlineRegister() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", phone: "", password: "", confirmPassword: "" },
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
   });
   const passwordValue = watch("password");
 
@@ -1549,7 +1578,6 @@ function InlineRegister() {
         name: values.name,
         email: values.email,
         password: values.password,
-        ...(values.phone ? { phone: values.phone } : {}),
       });
       markVerificationSendFailed(!result.verificationEmailSent);
       if (result.verificationEmailSent) {
@@ -1580,14 +1608,6 @@ function InlineRegister() {
         inputMode="email"
         error={errors.email?.message}
         {...register("email")}
-      />
-      <FormField
-        label={t("phone")}
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        error={errors.phone?.message}
-        {...register("phone")}
       />
       <FormField
         label={t("password")}
